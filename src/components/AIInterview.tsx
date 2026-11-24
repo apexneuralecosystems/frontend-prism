@@ -11,10 +11,17 @@ interface TranscriptMessage {
 export function AIInterview() {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
+    const token = searchParams.get('token');
     const jobId = searchParams.get('job_id');
     const email = searchParams.get('email');
 
-    const [status, setStatus] = useState<'ready' | 'calibration' | 'initializing' | 'connecting' | 'active' | 'ending' | 'complete' | 'error'>('ready');
+    const [status, setStatus] = useState<'ready' | 'calibration' | 'initializing' | 'connecting' | 'active' | 'reconnecting' | 'ending' | 'complete' | 'error'>('ready');
+    const [consentGiven, setConsentGiven] = useState(false);
+    const [aiSpeaking, setAiSpeaking] = useState(false);
+    const [candidateSpeaking, setCandidateSpeaking] = useState(false);
+    const [interviewFinishedByAI, setInterviewFinishedByAI] = useState(false);
+    const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+    const [interviewInfo, setInterviewInfo] = useState<{ role?: string; company?: string; round?: string } | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [transcript, setTranscript] = useState<TranscriptMessage[]>([]);
     const [sessionId, setSessionId] = useState<string | null>(null);
@@ -37,8 +44,14 @@ export function AIInterview() {
         'Face STRAIGHT + Eyes EXTREME RIGHT',
     ];
 
-    // Refs for WebSocket and media
-    const wsRef = useRef<WebSocket | null>(null);
+    // Refs for WebRTC and media
+    const pcRef = useRef<RTCPeerConnection | null>(null);
+    const dcRef = useRef<RTCDataChannel | null>(null);
+    const micStreamRef = useRef<MediaStream | null>(null);
+    const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
+    const sessionIdRef = useRef<string | null>(null);
+    const reconnectAttemptsRef = useRef<number>(0);
+    const reconnectingRef = useRef<boolean>(false);
     const cameraStreamRef = useRef<MediaStream | null>(null);
     const screenStreamRef = useRef<MediaStream | null>(null);
     const audioContextRef = useRef<AudioContext | null>(null);
@@ -50,19 +63,16 @@ export function AIInterview() {
     const audioDestinationRef = useRef<MediaStreamAudioDestinationNode | null>(null);
     const liveCameraVideoRef = useRef<HTMLVideoElement | null>(null);
     const transcriptEndRef = useRef<HTMLDivElement>(null);
-    
-    // Audio queue management to prevent overlapping playback
-    const audioQueueRef = useRef<Float32Array[]>([]);
-    const isPlayingRef = useRef<boolean>(false);
-    const currentSourceRef = useRef<AudioBufferSourceNode | null>(null);
-    /** True when user clicked End Interview — avoid showing "Connection closed unexpectedly" in onclose */
+    /** True when the interview is being ended on purpose (no "connection lost" handling) */
     const intentionalEndRef = useRef<boolean>(false);
     /** Guard: prevent double start (multiple sessions / wrong session_id for save-calibration) */
     const startInProgressRef = useRef<boolean>(false);
+    const recordingStartedRef = useRef<boolean>(false);
+    const endInterviewRef = useRef<() => void>(() => {});
 
     useEffect(() => {
-        if (!jobId || !email) {
-            setError('Missing job_id or email parameters');
+        if (!token && (!jobId || !email)) {
+            setError('This interview link is incomplete. Please open the link from your invitation email.');
             setStatus('error');
             return;
         }
@@ -76,7 +86,24 @@ export function AIInterview() {
         return () => {
             cleanup();
         };
-    }, [jobId, email]);
+    }, [token, jobId, email]);
+
+    // Countdown: auto-end the interview when the time limit is reached
+    useEffect(() => {
+        if (status !== 'active' && status !== 'reconnecting') return;
+        const t = setInterval(() => {
+            setRemainingSeconds((prev) => {
+                if (prev === null) return prev;
+                if (prev <= 1) {
+                    clearInterval(t);
+                    endInterviewRef.current();
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+        return () => clearInterval(t);
+    }, [status]);
 
     useEffect(() => {
         // Auto-scroll transcript to bottom
@@ -170,10 +197,7 @@ export function AIInterview() {
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({
-                    job_id: jobId,
-                    email: email
-                })
+                body: JSON.stringify(token ? { token } : { job_id: jobId, email })
             });
 
             if (!response.ok) {
@@ -186,6 +210,9 @@ export function AIInterview() {
 
             const data = await response.json();
             setSessionId(data.session_id);
+            sessionIdRef.current = data.session_id;
+            setRemainingSeconds(typeof data.remaining_seconds === 'number' ? data.remaining_seconds : null);
+            setInterviewInfo({ role: data.role, company: data.company, round: data.round });
 
             // Save calibration images for face/eye review (best-effort; don't block interview on 404)
             if (calibrationImagesToSave && calibrationImagesToSave.length === 4) {
@@ -212,8 +239,8 @@ export function AIInterview() {
             // Request microphone and screen permissions
             await setupMedia();
 
-            // Connect to WebSocket
-            await connectWebSocket(data.ws_url, data.session_id);
+            // Connect to the AI interviewer (WebRTC)
+            await connectRealtime(data.session_id);
 
         } catch (err: any) {
             console.error('Error initializing interview:', err);
@@ -271,7 +298,10 @@ export function AIInterview() {
             }
 
             // --- Microphone (required on both desktop and mobile) ---
-            micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            micStream = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            });
+            micStreamRef.current = micStream;
             console.log('✅ Microphone access granted');
 
             // --- Camera: HD full resolution for separate recording ---
@@ -294,7 +324,7 @@ export function AIInterview() {
             }
 
             // Audio context and AI audio destination
-            const audioContext = new AudioContext({ sampleRate: 24000 });
+            const audioContext = new AudioContext();
             audioContextRef.current = audioContext;
             // Required on iOS: resume after user gesture so playback works
             await audioContext.resume();
@@ -345,291 +375,205 @@ export function AIInterview() {
         }
     };
 
-    const connectWebSocket = async (wsUrl: string, sessionId: string) => {
-        return new Promise<void>((resolve, reject) => {
-            try {
-                setStatus('connecting');
-
-                const ws = new WebSocket(wsUrl);
-                wsRef.current = ws;
-
-                ws.onopen = async () => {
-                    console.log('✅ WebSocket connected');
-                    setStatus('active');
-                    setInterviewStarted(true);
-
-                    // Start main recording
-                    if (mediaRecorderRef.current) {
-                        recordedChunksRef.current = [];
-                        mediaRecorderRef.current.start(1000); // Capture every second
-                        setIsRecording(true);
-                        console.log('🎥 Main recording started');
-                    }
-                    // Start camera recording: raw full HD camera (separate from screen)
-                    const startCameraRecording = () => {
-                        const stream = cameraStreamRef.current;
-                        if (stream && mediaRecorderMimeTypeRef.current) {
-                            const mime = mediaRecorderMimeTypeRef.current;
-                            const rec = new MediaRecorder(stream, { mimeType: mime });
-                            rec.ondataavailable = (e) => {
-                                if (e.data.size > 0) cameraRecordedChunksRef.current.push(e.data);
-                            };
-                            cameraRecordedChunksRef.current = [];
-                            rec.start(1000);
-                            cameraRecorderRef.current = rec;
-                            console.log('🎥 Raw HD camera recording started');
-                        }
-                    };
-                    setTimeout(startCameraRecording, 800);
-
-                    // IMPORTANT: Delay before starting audio capture
-                    // Give the AI time to start speaking first (prevent false speech detection)
-                    console.log('⏳ Waiting 3 seconds before starting microphone...');
-                    setTimeout(async () => {
-                        // Start capturing audio from microphone
-                        await startAudioCapture(ws);
-                        console.log('🎤 Microphone capture started');
-                    }, 3000);  // 3 second delay
-
-                    resolve();
-                };
-
-                ws.onmessage = (event) => {
-                    try {
-                        const data = JSON.parse(event.data);
-                        handleWebSocketMessage(data);
-                    } catch (err) {
-                        console.error('Error parsing WebSocket message:', err);
-                    }
-                };
-
-                ws.onerror = (error) => {
-                    console.error('WebSocket error:', error);
-                    setError('Connection error. Please check your internet connection.');
-                    setStatus('error');
-                    reject(error);
-                };
-
-                ws.onclose = () => {
-                    console.log('🔌 WebSocket closed');
-                    if (!intentionalEndRef.current) {
-                        setError('Connection closed unexpectedly');
-                        setStatus('error');
-                    }
-                };
-
-            } catch (err) {
-                console.error('WebSocket connection error:', err);
-                reject(err);
-            }
-        });
-    };
-
-    const startAudioCapture = async (ws: WebSocket) => {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            const audioContext = audioContextRef.current;
-
-            if (!audioContext) return;
-
-            const source = audioContext.createMediaStreamSource(stream);
-            const processor = audioContext.createScriptProcessor(4096, 1, 1);
-
-            source.connect(processor);
-            processor.connect(audioContext.destination);
-
-            processor.onaudioprocess = (e) => {
-                if (ws.readyState === WebSocket.OPEN) {
-                    const inputData = e.inputBuffer.getChannelData(0);
-                    
-                    // Convert to PCM16
-                    const pcm16 = new Int16Array(inputData.length);
-                    for (let i = 0; i < inputData.length; i++) {
-                        const s = Math.max(-1, Math.min(1, inputData[i]));
-                        pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-                    }
-
-                    // Convert to base64
-                    const base64 = btoa(String.fromCharCode(...new Uint8Array(pcm16.buffer)));
-
-                    // Send to server
-                    ws.send(JSON.stringify({
-                        event: 'media',
-                        media: {
-                            payload: base64
-                        }
-                    }));
-                }
-            };
-
-            // Send start event
-            ws.send(JSON.stringify({
-                event: 'start',
-                streamSid: sessionId
-            }));
-
-        } catch (err) {
-            console.error('Error starting audio capture:', err);
+    const startRecordersOnce = () => {
+        if (recordingStartedRef.current) return;
+        recordingStartedRef.current = true;
+        if (mediaRecorderRef.current) {
+            recordedChunksRef.current = [];
+            mediaRecorderRef.current.start(1000);
+            setIsRecording(true);
         }
-    };
-
-    const handleWebSocketMessage = (data: any) => {
-        const eventType = data.event;
-
-        if (eventType === 'transcription') {
-            // User transcription
-            const message: TranscriptMessage = {
-                timestamp: new Date().toISOString(),
-                role: 'user',
-                text: data.text
-            };
-            setTranscript(prev => [...prev, message]);
-        } else if (eventType === 'ai_response') {
-            // AI response (incremental)
-            setTranscript(prev => {
-                const lastMessage = prev[prev.length - 1];
-                if (lastMessage && lastMessage.role === 'assistant') {
-                    // Append to last AI message
-                    return [
-                        ...prev.slice(0, -1),
-                        { ...lastMessage, text: lastMessage.text + data.text }
-                    ];
-                } else {
-                    // New AI message
-                    return [
-                        ...prev,
-                        {
-                            timestamp: new Date().toISOString(),
-                            role: 'assistant',
-                            text: data.text
-                        }
-                    ];
-                }
-            });
-        } else if (eventType === 'media') {
-            // AI audio chunk
-            playAudioChunk(data.media.payload);
-        } else if (eventType === 'stop_audio') {
-            // User started speaking - STOP AI audio immediately
-            console.log('🛑 User started speaking - stopping AI audio');
-            
-            // Stop current audio source
-            if (currentSourceRef.current) {
+        // Separate raw camera recording (used for face/eye review)
+        setTimeout(() => {
+            const stream = cameraStreamRef.current;
+            if (stream && mediaRecorderMimeTypeRef.current) {
                 try {
-                    currentSourceRef.current.stop();
-                    currentSourceRef.current = null;
+                    const rec = new MediaRecorder(stream, { mimeType: mediaRecorderMimeTypeRef.current });
+                    rec.ondataavailable = (e) => {
+                        if (e.data.size > 0) cameraRecordedChunksRef.current.push(e.data);
+                    };
+                    cameraRecordedChunksRef.current = [];
+                    rec.start(1000);
+                    cameraRecorderRef.current = rec;
                 } catch (e) {
-                    // Already stopped
+                    console.warn('Camera recording could not start:', e);
                 }
             }
-            
-            // Clear audio queue
-            audioQueueRef.current = [];
-            isPlayingRef.current = false;
-        }
+        }, 800);
     };
 
-    const playAudioChunk = (base64Audio: string) => {
-        try {
-            const audioContext = audioContextRef.current;
-            if (!audioContext) return;
-
-            // Decode base64 to PCM16
-            const binaryString = atob(base64Audio);
-            const bytes = new Uint8Array(binaryString.length);
-            for (let i = 0; i < binaryString.length; i++) {
-                bytes[i] = binaryString.charCodeAt(i);
-            }
-
-            const pcm16 = new Int16Array(bytes.buffer);
-
-            // Convert PCM16 to Float32
-            const float32 = new Float32Array(pcm16.length);
-            for (let i = 0; i < pcm16.length; i++) {
-                float32[i] = pcm16[i] / (pcm16[i] < 0 ? 0x8000 : 0x7FFF);
-            }
-
-            // Add to queue instead of playing immediately
-            audioQueueRef.current.push(float32);
-            
-            // Start playing queue if not already playing
-            if (!isPlayingRef.current) {
-                playAudioQueue();
-            }
-
-        } catch (err) {
-            console.error('Error decoding audio chunk:', err);
-        }
+    const closePeer = () => {
+        try { dcRef.current?.close(); } catch (_e) { /* ignore */ }
+        try { pcRef.current?.close(); } catch (_e) { /* ignore */ }
+        dcRef.current = null;
+        pcRef.current = null;
     };
 
-    const playAudioQueue = async () => {
-        const audioContext = audioContextRef.current;
-        const aiAudioDestination = audioDestinationRef.current;
-        
-        if (!audioContext || !aiAudioDestination) return;
-        
-        // Prevent multiple simultaneous playbacks
-        if (isPlayingRef.current) return;
-        
-        isPlayingRef.current = true;
-        
-        while (audioQueueRef.current.length > 0) {
-            const float32 = audioQueueRef.current.shift();
-            if (!float32) continue;
-            
+    /**
+     * WebRTC connection to the AI interviewer.
+     * Mic audio goes straight to OpenAI; the AI voice comes back as an audio track.
+     * Our backend only exchanges the SDP offer/answer (it keeps the API key) and saves the transcript.
+     */
+    const connectRealtime = async (sid: string) => {
+        if (!micStreamRef.current) throw new Error('Microphone is not available.');
+        setStatus((prev) => (prev === 'reconnecting' ? prev : 'connecting'));
+
+        const pc = new RTCPeerConnection();
+        pcRef.current = pc;
+
+        // AI voice -> speakers (+ into the recording)
+        pc.ontrack = (e) => {
+            const [remoteStream] = e.streams;
+            if (!remoteStream) return;
+            if (!remoteAudioRef.current) {
+                remoteAudioRef.current = new Audio();
+                remoteAudioRef.current.autoplay = true;
+            }
+            remoteAudioRef.current.srcObject = remoteStream;
+            remoteAudioRef.current.play().catch(() => {});
+            const ctx = audioContextRef.current;
+            const dest = audioDestinationRef.current;
+            if (ctx && dest) {
+                try { ctx.createMediaStreamSource(remoteStream).connect(dest); } catch (_e) { /* ignore */ }
+            }
+        };
+
+        // Candidate mic -> AI
+        micStreamRef.current.getAudioTracks().forEach((track) => pc.addTrack(track, micStreamRef.current!));
+
+        // Events channel (transcripts, speaking indicators)
+        const dc = pc.createDataChannel('oai-events');
+        dcRef.current = dc;
+        dc.onopen = () => {
+            reconnectAttemptsRef.current = 0;
+            reconnectingRef.current = false;
+            setStatus('active');
+            setInterviewStarted(true);
+            startRecordersOnce();
+            // Ask the AI to speak first (greeting / welcome back)
+            dc.send(JSON.stringify({ type: 'response.create' }));
+        };
+        dc.onmessage = (e) => {
+            try { handleRealtimeEvent(JSON.parse(e.data)); } catch (_err) { /* ignore */ }
+        };
+
+        pc.onconnectionstatechange = () => {
+            const st = pc.connectionState;
+            if ((st === 'failed' || st === 'disconnected') && !intentionalEndRef.current && pcRef.current === pc) {
+                handleConnectionLost();
+            }
+        };
+
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        const res = await fetch(`${API_BASE_URL}/api/ai-interview/rtc-connect`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: sid, sdp: offer.sdp }),
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            closePeer();
+            throw new Error(err.detail || 'Could not connect to the AI interviewer.');
+        }
+        const { sdp } = await res.json();
+        await pc.setRemoteDescription({ type: 'answer', sdp });
+    };
+
+    const handleConnectionLost = async () => {
+        if (reconnectingRef.current || intentionalEndRef.current) return;
+        reconnectingRef.current = true;
+        setStatus('reconnecting');
+        setAiSpeaking(false);
+        closePeer();
+        const sid = sessionIdRef.current;
+        while (reconnectAttemptsRef.current < 3 && !intentionalEndRef.current) {
+            reconnectAttemptsRef.current += 1;
+            await new Promise((r) => setTimeout(r, 2000 * reconnectAttemptsRef.current));
             try {
-                // Create and play audio buffer
-                const audioBuffer = audioContext.createBuffer(1, float32.length, audioContext.sampleRate);
-                audioBuffer.getChannelData(0).set(float32);
-                
-                // Create source and connect
-                const source = audioContext.createBufferSource();
-                source.buffer = audioBuffer;
-                source.connect(audioContext.destination);  // Play to speakers
-                source.connect(aiAudioDestination);  // Send to recording
-                
-                // Store reference to current source so it can be stopped
-                currentSourceRef.current = source;
-                
-                // Wait for this chunk to finish before playing next
-                await new Promise<void>((resolve) => {
-                    source.onended = () => {
-                        currentSourceRef.current = null;
-                        resolve();
-                    };
-                    source.start();
-                });
-                
-            } catch (err) {
-                console.error('Error playing audio from queue:', err);
-                currentSourceRef.current = null;
+                if (!sid) break;
+                await connectRealtime(sid);
+                return; // dc.onopen switches status back to 'active'
+            } catch (e) {
+                console.warn('Reconnect attempt failed:', e);
             }
         }
-        
-        isPlayingRef.current = false;
+        reconnectingRef.current = false;
+        if (!intentionalEndRef.current) {
+            setError('Your connection was lost. Please check your internet and open the interview link again — you will continue where you left off.');
+            setStatus('error');
+        }
+    };
+
+    const handleRealtimeEvent = (ev: any) => {
+        switch (ev.type) {
+            case 'input_audio_buffer.speech_started':
+                setCandidateSpeaking(true);
+                break;
+            case 'input_audio_buffer.speech_stopped':
+                setCandidateSpeaking(false);
+                break;
+            case 'conversation.item.input_audio_transcription.completed': {
+                const text = (ev.transcript || '').trim();
+                if (text) {
+                    setTranscript((prev) => [...prev, { timestamp: new Date().toISOString(), role: 'user', text }]);
+                }
+                break;
+            }
+            case 'response.output_audio_transcript.delta':
+            case 'response.audio_transcript.delta': {
+                setAiSpeaking(true);
+                const delta = ev.delta || '';
+                setTranscript((prev) => {
+                    const last = prev[prev.length - 1];
+                    if (last && last.role === 'assistant' && (last as any).streaming) {
+                        return [...prev.slice(0, -1), { ...last, text: last.text + delta }];
+                    }
+                    return [...prev, { timestamp: new Date().toISOString(), role: 'assistant', text: delta, streaming: true } as any];
+                });
+                break;
+            }
+            case 'response.output_audio_transcript.done':
+            case 'response.audio_transcript.done': {
+                const full = (ev.transcript || '') as string;
+                setTranscript((prev) => {
+                    const last = prev[prev.length - 1];
+                    if (last && last.role === 'assistant' && (last as any).streaming) {
+                        return [...prev.slice(0, -1), { timestamp: last.timestamp, role: 'assistant', text: full || last.text }];
+                    }
+                    return full ? [...prev, { timestamp: new Date().toISOString(), role: 'assistant', text: full }] : prev;
+                });
+                if (/interview is now complete/i.test(full)) setInterviewFinishedByAI(true);
+                break;
+            }
+            case 'output_audio_buffer.stopped':
+            case 'response.done':
+                setAiSpeaking(false);
+                break;
+            case 'error':
+                console.warn('Realtime error:', ev.error);
+                break;
+            default:
+                break;
+        }
     };
 
     const endInterview = async () => {
+        if (intentionalEndRef.current) return;
         try {
             intentionalEndRef.current = true;
             setStatus('ending');
 
-            // 1. End voice agent first: stop AI audio and close WebSocket
-            if (currentSourceRef.current) {
-                try {
-                    currentSourceRef.current.stop();
-                    currentSourceRef.current = null;
-                } catch (_e) { /* already stopped */ }
+            // 1. End voice agent first: close the WebRTC call and stop AI audio
+            closePeer();
+            if (remoteAudioRef.current) {
+                remoteAudioRef.current.pause();
+                remoteAudioRef.current.srcObject = null;
             }
-            audioQueueRef.current = [];
-            isPlayingRef.current = false;
-
-            if (wsRef.current) {
-                try {
-                    wsRef.current.send(JSON.stringify({ event: 'end_session' }));
-                } catch (_e) { /* socket may already be closing */ }
-                wsRef.current.close();
-                wsRef.current = null;
+            if (micStreamRef.current) {
+                micStreamRef.current.getTracks().forEach((t) => t.stop());
+                micStreamRef.current = null;
             }
 
             // 2. Stop recorders first (before stopping streams)
@@ -664,11 +608,7 @@ export function AIInterview() {
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({
-                    session_id: sessionId,
-                    job_id: jobId,
-                    email: email
-                })
+                body: JSON.stringify({ session_id: sessionIdRef.current || sessionId })
             });
 
             setStatus('complete');
@@ -678,6 +618,8 @@ export function AIInterview() {
             setError('Error ending interview: ' + err.message);
         }
     };
+
+    endInterviewRef.current = endInterview;
 
     const uploadRecording = async () => {
         try {
@@ -746,10 +688,12 @@ export function AIInterview() {
             cameraStreamRef.current.getTracks().forEach((t) => t.stop());
             cameraStreamRef.current = null;
         }
-        if (wsRef.current) {
-            wsRef.current.close();
+        closePeer();
+        if (micStreamRef.current) {
+            micStreamRef.current.getTracks().forEach((t) => t.stop());
+            micStreamRef.current = null;
         }
-        if (mediaRecorderRef.current && isRecording) {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
             mediaRecorderRef.current.stop();
         }
         if (audioContextRef.current) {
@@ -789,10 +733,25 @@ export function AIInterview() {
                     <p style={{ color: '#64748b', marginBottom: '28px', fontSize: '15px', lineHeight: 1.5 }}>
                         When you tap Start, you will first take 4 calibration photos for face and eye tracking. Then your browser will ask for microphone and camera access.
                     </p>
+                    <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', textAlign: 'left', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px', marginBottom: '20px', cursor: 'pointer' }}>
+                        <input
+                            type="checkbox"
+                            checked={consentGiven}
+                            onChange={(e) => setConsentGiven(e.target.checked)}
+                            style={{ marginTop: '3px', width: '18px', height: '18px', flexShrink: 0 }}
+                            aria-label="I agree to be recorded"
+                        />
+                        <span style={{ color: '#334155', fontSize: '13px', lineHeight: 1.5 }}>
+                            I understand this interview is conducted by an AI interviewer and that my <strong>audio, camera, screen and transcript will be recorded</strong> and reviewed by the hiring team for this job only.
+                        </span>
+                    </label>
                     <button
                         type="button"
                         onClick={startCalibration}
+                        disabled={!consentGiven}
                         style={{
+                            opacity: consentGiven ? 1 : 0.5,
+                            cursor: consentGiven ? 'pointer' : 'not-allowed',
                             background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                             color: 'white',
                             border: 'none',
@@ -800,7 +759,7 @@ export function AIInterview() {
                             padding: '16px 32px',
                             fontSize: '17px',
                             fontWeight: '700',
-                            cursor: 'pointer',
+                            
                             boxShadow: '0 6px 20px rgba(102, 126, 234, 0.4)',
                             width: '100%'
                         }}
@@ -1051,7 +1010,7 @@ export function AIInterview() {
             flexDirection: 'column'
         }}>
             {/* Header - fixed */}
-            <div style={{
+            <div className="ai-header" style={{
                 flexShrink: 0,
                 background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                 padding: '24px 32px',
@@ -1075,17 +1034,21 @@ export function AIInterview() {
                     </div>
                     <div>
                         <h1 style={{ margin: 0, color: 'white', fontSize: '24px', fontWeight: '700' }}>
-                            AI Interview
+                            AI Interview{interviewInfo?.role ? ` — ${interviewInfo.role}` : ''}
                         </h1>
                         <p style={{ margin: 0, color: 'rgba(255, 255, 255, 0.8)', fontSize: '14px' }}>
                             {status === 'initializing' && 'Initializing...'}
                             {status === 'connecting' && 'Connecting...'}
                             {status === 'active' && isRecording && '🔴 Recording'}
+                            {status === 'reconnecting' && '🟡 Connection lost — reconnecting...'}
+                            {remainingSeconds !== null && (status === 'active' || status === 'reconnecting') && (
+                                <span style={{ marginLeft: '10px' }}>⏱ {Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, '0')} left</span>
+                            )}
                             {status === 'ending' && 'Ending interview...'}
                         </p>
                     </div>
                 </div>
-                {status === 'active' && (
+                {(status === 'active' || status === 'reconnecting') && (
                     <button
                         onClick={endInterview}
                         style={{
@@ -1114,6 +1077,35 @@ export function AIInterview() {
                 )}
             </div>
 
+            {status === 'active' && (
+                <div className="ai-speaking-bar" style={{
+                    flexShrink: 0,
+                    background: aiSpeaking ? '#ede9fe' : candidateSpeaking ? '#dcfce7' : '#f1f5f9',
+                    padding: '10px 32px',
+                    textAlign: 'center',
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    color: aiSpeaking ? '#5b21b6' : candidateSpeaking ? '#166534' : '#475569'
+                }}>
+                    {aiSpeaking ? '🤖 Interviewer is speaking...' : candidateSpeaking ? '🎙️ Listening to you...' : '🎙️ Your turn — speak when ready'}
+                </div>
+            )}
+
+            {interviewFinishedByAI && status === 'active' && (
+                <div style={{
+                    flexShrink: 0,
+                    background: '#d1fae5',
+                    borderBottom: '2px solid #10b981',
+                    padding: '12px 32px',
+                    textAlign: 'center',
+                    fontSize: '15px',
+                    fontWeight: 600,
+                    color: '#065f46'
+                }}>
+                    ✅ The interviewer has finished. Click <strong>End Interview</strong> to submit your interview.
+                </div>
+            )}
+
             {usedScreenShare && screenShareStopped && (status === 'connecting' || status === 'active') && (
                 <div style={{
                     flexShrink: 0,
@@ -1130,7 +1122,7 @@ export function AIInterview() {
             )}
 
             {/* Main Content - fills remaining space, no page scroll */}
-            <div style={{
+            <div className="ai-main" style={{
                 flex: 1,
                 minHeight: 0,
                 display: 'flex',
@@ -1140,7 +1132,7 @@ export function AIInterview() {
                 alignSelf: 'stretch'
             }}>
                 {/* Transcript Panel - only scrollable area */}
-                <div style={{
+                <div className="ai-transcript" style={{
                     flex: 1,
                     minWidth: 0,
                     minHeight: 0,
@@ -1231,7 +1223,7 @@ export function AIInterview() {
                 </div>
 
                 {/* Info Panel - fixed; camera, status, tips */}
-                <div style={{
+                <div className="ai-side" style={{
                     width: '320px',
                     flexShrink: 0,
                     display: 'flex',
@@ -1396,6 +1388,16 @@ export function AIInterview() {
                 @keyframes pulse {
                     0%, 100% { opacity: 1; }
                     50% { opacity: 0.5; }
+                }
+                @media (max-width: 768px) {
+                    .ai-header { padding: 14px 16px !important; gap: 12px; flex-wrap: wrap; }
+                    .ai-header h1 { font-size: 18px !important; }
+                    .ai-main { flex-direction: column-reverse !important; padding: 12px !important; gap: 12px !important; }
+                    .ai-side { width: 100% !important; flex-direction: row !important; gap: 12px !important; }
+                    .ai-side > div:last-child { display: none !important; }
+                    .ai-side > div:first-child { flex: 1; }
+                    .ai-transcript { padding: 16px !important; }
+                    .ai-speaking-bar { padding: 8px 16px !important; }
                 }
             `}</style>
         </div>

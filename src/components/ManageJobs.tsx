@@ -6,6 +6,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch, clearAuthAndRedirect, refreshAccessToken } from '../utils/auth';
 import { API_ENDPOINTS, API_BASE_URL, getStorageUrl, fetchPresignedStorageUrl } from '../config/api';
+import { CandidateName } from './CandidateProfileModal';
 
 interface Job {
     job_id: string;
@@ -56,6 +57,13 @@ export function ManageJobs() {
     const [selectedTeam, setSelectedTeam] = useState<string>('');
     const [selectedLocationType, setSelectedLocationType] = useState<string>('');
     const [isAIInterview, setIsAIInterview] = useState<boolean>(false);
+    const [aiSettings, setAiSettings] = useState({
+        num_questions: 6,
+        difficulty: 'medium',
+        interview_type: 'mixed',
+        duration_minutes: 20,
+        focus_areas: '',
+    });
     
     // Offer form state
     const [showOfferForm, setShowOfferForm] = useState<string | null>(null);
@@ -539,7 +547,8 @@ export function ManageJobs() {
             orgEmail: userData?.email,
             job_id: selectedJobId,
             location_type: isAIInterview ? 'ai_online' : selectedLocationType,
-            is_ai_interview: isAIInterview
+            is_ai_interview: isAIInterview,
+            ...(isAIInterview ? { ai_interview_settings: aiSettings } : {})
         };
         
         console.log('Schedule Interview Details:', scheduleData);
@@ -1019,9 +1028,9 @@ export function ManageJobs() {
             )}
 
             {/* Content: left fixed sidebar + main */}
-            <div style={{ maxWidth: 1360, margin: '0 auto', padding: '24px 32px 40px', display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+            <div className="mj-layout" style={{ maxWidth: 1360, margin: '0 auto', padding: '24px 32px 40px', display: 'flex', gap: 24, alignItems: 'flex-start' }}>
                 {/* Left sidebar - sticky, dropdown + status nav top to bottom */}
-                <aside style={{
+                <aside className="mj-sidebar" style={{
                     width: '280px',
                     flexShrink: 0,
                     position: 'sticky',
@@ -1225,9 +1234,9 @@ export function ManageJobs() {
                                                         e.currentTarget.style.boxShadow = '0 2px 10px rgba(234, 179, 8, 0.15)';
                                                     }}>
                                                         {/* Name/Email on Left, Buttons on Right - SAME LINE */}
-                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '12px' }}>
-                                                            <div style={{ flex: 1, minWidth: 0 }}>
-                                                                <h3 style={{ fontWeight: '600', color: '#854d0e', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.name}</h3>
+                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '12px' , flexWrap: 'wrap' }}>
+                                                            <div style={{ flex: 1, minWidth: '160px' }}>
+                                                                <h3 style={{ fontWeight: '600', color: '#854d0e', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#a16207', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             
@@ -1542,9 +1551,9 @@ export function ManageJobs() {
                                                         transition: 'all 0.15s ease',
                                                         transform: 'translateY(0)'
                                                     }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '12px' }}>
-                                                            <div style={{ flex: 1, minWidth: 0 }}>
-                                                                <h3 style={{ fontWeight: '600', color: '#854d0e', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.name}</h3>
+                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '12px' , flexWrap: 'wrap' }}>
+                                                            <div style={{ flex: 1, minWidth: '160px' }}>
+                                                                <h3 style={{ fontWeight: '600', color: '#854d0e', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#a16207', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
@@ -1727,9 +1736,9 @@ export function ManageJobs() {
                                                         e.currentTarget.style.transform = 'translateY(0)';
                                                         e.currentTarget.style.boxShadow = '0 4px 12px rgba(249, 115, 22, 0.15)';
                                                     }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                                                            <div style={{ flex: 1, minWidth: 0 }}>
-                                                                <h3 style={{ fontWeight: '700', color: '#9a3412', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.name}</h3>
+                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                                                            <div style={{ flex: 1, minWidth: '160px' }}>
+                                                                <h3 style={{ fontWeight: '700', color: '#9a3412', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#c2410c', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -2179,9 +2188,9 @@ export function ManageJobs() {
                                                         e.currentTarget.style.transform = 'translateY(0)';
                                                         e.currentTarget.style.boxShadow = '0 4px 12px rgba(59, 130, 246, 0.2)';
                                                     }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                                                            <div style={{ flex: 1, minWidth: 0 }}>
-                                                                <h3 style={{ fontWeight: '700', color: '#1e40af', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.name}</h3>
+                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                                                            <div style={{ flex: 1, minWidth: '160px' }}>
+                                                                <h3 style={{ fontWeight: '700', color: '#1e40af', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#2563eb', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -2654,9 +2663,9 @@ export function ManageJobs() {
                                                         e.currentTarget.style.transform = 'translateY(0)';
                                                         e.currentTarget.style.boxShadow = '0 4px 12px rgba(34, 197, 94, 0.2)';
                                                     }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                                                            <div style={{ flex: 1, minWidth: 0 }}>
-                                                                <h3 style={{ fontWeight: '700', color: '#15803d', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.name}</h3>
+                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                                                            <div style={{ flex: 1, minWidth: '160px' }}>
+                                                                <h3 style={{ fontWeight: '700', color: '#15803d', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#16a34a', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -3371,9 +3380,9 @@ export function ManageJobs() {
                                                         e.currentTarget.style.transform = 'translateY(0)';
                                                         e.currentTarget.style.boxShadow = '0 4px 12px rgba(249, 115, 22, 0.2)';
                                                     }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                                                            <div style={{ flex: 1, minWidth: 0 }}>
-                                                                <h3 style={{ fontWeight: '700', color: '#c2410c', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.name}</h3>
+                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                                                            <div style={{ flex: 1, minWidth: '160px' }}>
+                                                                <h3 style={{ fontWeight: '700', color: '#c2410c', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#ea580c', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -3689,9 +3698,9 @@ export function ManageJobs() {
                                                         e.currentTarget.style.transform = 'translateY(0)';
                                                         e.currentTarget.style.boxShadow = '0 4px 12px rgba(16, 185, 129, 0.2)';
                                                     }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                                                            <div style={{ flex: 1, minWidth: 0 }}>
-                                                                <h3 style={{ fontWeight: '700', color: '#047857', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.name}</h3>
+                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                                                            <div style={{ flex: 1, minWidth: '160px' }}>
+                                                                <h3 style={{ fontWeight: '700', color: '#047857', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#059669', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -4227,6 +4236,42 @@ export function ManageJobs() {
                                             }}>
                                                 The candidate will be interviewed by our AI system. Team and location are not required for AI interviews.
                                             </p>
+                                        )}
+                                        {isAIInterview && (
+                                            <div style={{ margin: '12px 0 0 32px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))', gap: '10px', minWidth: 0 }}>
+                                                <label style={{ fontSize: '12px', fontWeight: 600, color: '#065f46', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                                    Questions
+                                                    <select value={aiSettings.num_questions} onChange={(e) => setAiSettings({ ...aiSettings, num_questions: Number(e.target.value) })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #a7f3d0', fontSize: '13px', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+                                                        {[4, 5, 6, 7, 8, 10].map((n) => <option key={n} value={n}>{n} questions</option>)}
+                                                    </select>
+                                                </label>
+                                                <label style={{ fontSize: '12px', fontWeight: 600, color: '#065f46', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                                    Duration
+                                                    <select value={aiSettings.duration_minutes} onChange={(e) => setAiSettings({ ...aiSettings, duration_minutes: Number(e.target.value) })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #a7f3d0', fontSize: '13px', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+                                                        {[10, 15, 20, 25, 30, 40].map((n) => <option key={n} value={n}>{n} minutes</option>)}
+                                                    </select>
+                                                </label>
+                                                <label style={{ fontSize: '12px', fontWeight: 600, color: '#065f46', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                                    Difficulty
+                                                    <select value={aiSettings.difficulty} onChange={(e) => setAiSettings({ ...aiSettings, difficulty: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #a7f3d0', fontSize: '13px', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+                                                        <option value="easy">Easy</option>
+                                                        <option value="medium">Medium</option>
+                                                        <option value="hard">Hard</option>
+                                                    </select>
+                                                </label>
+                                                <label style={{ fontSize: '12px', fontWeight: 600, color: '#065f46', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                                    Type
+                                                    <select value={aiSettings.interview_type} onChange={(e) => setAiSettings({ ...aiSettings, interview_type: e.target.value })} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #a7f3d0', fontSize: '13px', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+                                                        <option value="mixed">Technical + Behavioral</option>
+                                                        <option value="technical">Technical</option>
+                                                        <option value="behavioral">Behavioral</option>
+                                                    </select>
+                                                </label>
+                                                <label style={{ gridColumn: '1 / -1', fontSize: '12px', fontWeight: 600, color: '#065f46', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                                    Focus areas (optional)
+                                                    <input type="text" maxLength={300} value={aiSettings.focus_areas} onChange={(e) => setAiSettings({ ...aiSettings, focus_areas: e.target.value })} placeholder="e.g. React, REST APIs, communication" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #a7f3d0', fontSize: '13px', width: '100%', minWidth: 0, boxSizing: 'border-box' }} />
+                                                </label>
+                                            </div>
                                         )}
                                     </div>
                                 )}
@@ -4864,6 +4909,11 @@ export function ManageJobs() {
 
             {/* Add keyframe animations */}
             <style>{`
+                @media (max-width: 860px) {
+                    .mj-layout { flex-direction: column !important; padding: 16px !important; gap: 16px !important; }
+                    .mj-sidebar { width: 100% !important; position: static !important; box-sizing: border-box; }
+                    .mj-layout > main { width: 100%; }
+                }
                 @keyframes spin {
                     from { transform: rotate(0deg); }
                     to { transform: rotate(360deg); }
@@ -4968,10 +5018,10 @@ const ApplicantCard = ({
                 e.currentTarget.style.transform = 'translateY(0)';
             }}>
                 {/* Name/Email on Left, Buttons on Right - SAME LINE */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '12px' }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '12px' , flexWrap: 'wrap' }}>
+                    <div style={{ flex: 1, minWidth: '160px' }}>
                         <h3 style={{ fontWeight: '600', color: '#6b21a8', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {applicant.name || 'Info not given'}
+                            <CandidateName jobId={applicant.job_id} email={applicant.email} name={applicant.name} />
                         </h3>
                         <p style={{ fontSize: '12px', color: '#7e22ce', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {applicant.email}
@@ -5612,7 +5662,7 @@ const ApplicantCard = ({
         }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '16px' }}>
                 <div style={{ flex: 1 }}>
-                    <h3 style={{ fontWeight: '600', color: '#1e293b', fontSize: '16px', margin: 0 }}>{applicant.name || 'Info not given'}</h3>
+                    <h3 style={{ fontWeight: '600', color: '#1e293b', fontSize: '16px', margin: 0 }}><CandidateName jobId={applicant.job_id} email={applicant.email} name={applicant.name} /></h3>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
                         <Mail style={{ width: '14px', height: '14px', color: '#64748b' }} />
                         <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>{applicant.email}</p>

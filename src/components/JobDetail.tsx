@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CompanyName } from './CompanyProfileModal';
 import {
     Briefcase, MapPin, Users, Calendar, IndianRupee, FileText,
     ArrowLeft, UserCheck, X, Menu, UserCircle, LogOut, CheckCircle, AlertCircle
@@ -737,7 +738,7 @@ export function JobDetail() {
                             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                                 <div>
                                     <h2 style={{ fontSize: 24, fontWeight: 600, color: '#1e293b', margin: '0 0 8px 0' }}>{job.role}</h2>
-                                    <p style={{ color: '#64748b', margin: '0 0 4px 0', fontSize: 16, fontWeight: 500 }}>{job.company.name}</p>
+                                    <p style={{ color: '#64748b', margin: '0 0 4px 0', fontSize: 16, fontWeight: 500 }}><CompanyName jobId={job.job_id} name={job.company.name} /></p>
                                     <p style={{ fontSize: 14, color: '#94a3b8', margin: 0 }}>{job.company.email}</p>
                                 </div>
                                 <span style={{

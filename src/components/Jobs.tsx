@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CompanyName } from './CompanyProfileModal';
 import {
     Briefcase, MapPin, Users, Calendar, IndianRupee, FileText,
     CheckCircle, AlertCircle, UserCheck, LogOut, Building2, X, Menu, UserCircle
@@ -27,6 +28,75 @@ interface JobPost {
     notes: string;
     applied_candidates: any[];
     created_at: string;
+    rounds?: CandidateRound[];
+}
+
+interface CandidateRound {
+    round: string;
+    mode: string;
+    date?: string;
+    time?: string;
+    status: 'completed' | 'scheduled' | 'invited';
+    result: string;
+    meeting_link?: string;
+    location?: string;
+    interview_link?: string;
+}
+
+const STATUS_LABELS: Record<string, { label: string; color: string }> = {
+    applied: { label: 'Applied', color: '#2563eb' },
+    processing: { label: 'Under review', color: '#2563eb' },
+    decision_pending: { label: 'Under review', color: '#2563eb' },
+    decision_pending_review: { label: 'Under review', color: '#2563eb' },
+    selected_for_interview: { label: 'In interview process', color: '#7c3aed' },
+    invitation_sent: { label: 'Interview invitation sent', color: '#7c3aed' },
+    selected: { label: 'Selected', color: '#059669' },
+    offer_sent: { label: 'Offer sent', color: '#059669' },
+    offer_accepted: { label: 'Offer accepted', color: '#059669' },
+    rejected: { label: 'Not selected', color: '#64748b' },
+};
+
+function statusLabel(status?: string) {
+    if (!status) return { label: '', color: '#2563eb' };
+    return STATUS_LABELS[status] || { label: status.replace(/_/g, ' '), color: '#2563eb' };
+}
+
+function RoundTimeline({ rounds }: { rounds: CandidateRound[] }) {
+    if (!rounds || rounds.length === 0) return null;
+    const dot = (r: CandidateRound) =>
+        r.status === 'completed'
+            ? (/not selected|did not attend/i.test(r.result) ? '#94a3b8' : '#10b981')
+            : r.status === 'scheduled' ? '#2563eb' : '#f59e0b';
+    return (
+        <div style={{ margin: '4px 0 12px', padding: 12, background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 10 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 8 }}>
+                Interview rounds
+            </div>
+            {rounds.map((r, i) => (
+                <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '6px 0', borderTop: i ? '1px dashed #E2E8F0' : 'none' }}>
+                    <span style={{ width: 10, height: 10, borderRadius: '50%', background: dot(r), marginTop: 5, flexShrink: 0 }} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: '#1e293b' }}>
+                            {r.round} <span style={{ fontWeight: 400, color: '#64748b', fontSize: 12 }}>· {r.mode}</span>
+                        </div>
+                        <div style={{ fontSize: 13, color: '#475569' }}>
+                            {r.result}
+                            {(r.date || r.time) && <span style={{ color: '#94a3b8' }}> · {[r.date, r.time].filter(Boolean).join(' ')}</span>}
+                        </div>
+                        {r.status === 'scheduled' && r.meeting_link && (
+                            <a href={r.meeting_link} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: '#2563eb' }}>Join meeting</a>
+                        )}
+                        {r.status === 'scheduled' && !r.meeting_link && r.location && (
+                            <div style={{ fontSize: 13, color: '#475569' }}>Location: {r.location}</div>
+                        )}
+                        {r.status === 'invited' && r.interview_link && (
+                            <a href={r.interview_link} style={{ fontSize: 13, color: '#7c3aed', fontWeight: 600 }}>Start AI interview</a>
+                        )}
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
 }
 
 function formatPackageLpa(job: JobPost): string {
@@ -114,7 +184,7 @@ const JobCard = ({
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <h3 style={{ fontSize: 18, fontWeight: 600, color: '#111827', margin: '0 0 4px 0' }}>{job.role}</h3>
                     <p style={{ color: '#4B5563', margin: '0 0 2px 0', fontSize: 14, fontWeight: 500 }}>
-                        {job.company.name}
+                        <CompanyName jobId={job.job_id} name={job.company.name} />
                     </p>
                     <p style={{ fontSize: 12, color: '#9CA3AF', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {job.company.email}
@@ -166,6 +236,8 @@ const JobCard = ({
                 </div>
             )}
 
+            {job.rounds && job.rounds.length > 0 && <RoundTimeline rounds={job.rounds} />}
+
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, borderTop: '1px solid #E5E7EB', flexWrap: 'wrap', gap: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <FileText style={{ width: '16px', height: '16px', color: '#64748b' }} />
@@ -191,7 +263,7 @@ const JobCard = ({
                     <div style={{ fontSize: 12, color: '#94a3b8' }}>
                         {applicationStatus ? (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                Status: <span style={{ fontWeight: '600', color: '#2563eb', textTransform: 'capitalize' }}>{applicationStatus}</span>
+                                Status: <span style={{ fontWeight: '600', color: statusLabel(applicationStatus).color }}>{statusLabel(applicationStatus).label}</span>
                             </span>
                         ) : (
                             `Posted ${formatDate(job.created_at)}`

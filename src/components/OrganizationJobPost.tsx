@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch, clearAuthAndRedirect } from '../utils/auth';
+import { CandidateName } from './CandidateProfileModal';
 import { API_ENDPOINTS, API_BASE_URL, getStorageUrl, fetchPresignedStorageUrl } from '../config/api';
 
 // --- Types ---
@@ -940,7 +941,7 @@ const ApplicantsModal = ({
                                 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
                                         <div>
-                                            <h4 style={{ fontWeight: '500', color: '#1e293b', margin: '0 0 4px 0', fontSize: '15px' }}>{candidate.name || candidate.profile?.name}</h4>
+                                            <h4 style={{ fontWeight: '500', color: '#1e293b', margin: '0 0 4px 0', fontSize: '15px' }}><CandidateName jobId={job.job_id} email={candidate.email} name={candidate.name || candidate.profile?.name} /></h4>
                                             <p style={{ fontSize: '14px', color: '#64748b', margin: 0 }}>{candidate.email}</p>
                                             {candidate.status && (
                                                 <p style={{ fontSize: '12px', color: '#0f172a', margin: '4px 0 0 0' }}>
@@ -1645,12 +1646,12 @@ export function OrganizationJobPost() {
         setMessage(null);
 
         try {
-            const res = await fetch(API_ENDPOINTS.ADMIN_MANAGE_JOB_STATUS, {
+            const res = await authenticatedFetch(API_ENDPOINTS.ADMIN_MANAGE_JOB_STATUS, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' }
-            });
+            }, navigate);
 
-            if (res.ok) {
+            if (res && res.ok) {
                 const result = await res.json();
                 setMessage({ type: 'success', text: result.message });
                 // Refresh jobs list
@@ -2751,7 +2752,7 @@ export function OrganizationJobPost() {
                                         onClose={activeTab === 'ongoing' ? handleCloseJob : undefined}
                                         onViewApplicants={handleViewApplicants}
                                         onPushToSalesforce={activeTab === 'closed' ? handlePushToSalesforce : undefined}
-                                        onTriggerWebhook={activeTab === 'closed' ? handleTriggerWebhook : undefined}
+                                        onTriggerWebhook={undefined /* external webhook disabled for now */}
                                         onModify={activeTab === 'open' ? handleOpenModifyJob : undefined}
                                     />
                                 ))}
