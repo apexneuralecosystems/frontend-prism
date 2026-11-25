@@ -8,20 +8,45 @@ import { authenticatedFetch } from '../utils/auth';
  * Clickable candidate name. Opens the candidate's full profile (what they filled in on PRISM)
  * for recruiters. Use anywhere a candidate name is shown on the organization side.
  */
+const SOURCE_LABELS: Record<string, string> = {
+    quick_apply: 'Quick apply',
+    linkedin: 'LinkedIn',
+    naukri: 'Naukri',
+    indeed: 'Indeed',
+    referral: 'Referral',
+    email: 'Email',
+    walk_in: 'Walk-in',
+    other: 'Added by HR',
+};
+
+export function SourceBadge({ source }: { source?: string }) {
+    if (!source || !SOURCE_LABELS[source]) return null;
+    return (
+        <span
+            title="Where this candidate came from"
+            style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, color: '#3730a3', background: '#e0e7ff', borderRadius: 999, padding: '2px 8px', verticalAlign: 'middle', whiteSpace: 'nowrap' }}
+        >
+            {SOURCE_LABELS[source]}
+        </span>
+    );
+}
+
 export function CandidateName({
     jobId,
     email,
     name,
     style,
+    source,
 }: {
     jobId?: string;
     email?: string;
     name?: string;
     style?: React.CSSProperties;
+    source?: string;
 }) {
     const [open, setOpen] = useState(false);
     const label = name || 'Info not given';
-    if (!jobId || !email) return <>{label}</>;
+    if (!jobId || !email) return <>{label}<SourceBadge source={source} /></>;
     return (
         <>
             <button
@@ -52,6 +77,7 @@ export function CandidateName({
             >
                 {label}
             </button>
+            <SourceBadge source={source} />
             {open && <CandidateProfileModal jobId={jobId} email={email} onClose={() => setOpen(false)} />}
         </>
     );
@@ -301,6 +327,11 @@ export function CandidateProfileModal({ jobId, email, onClose }: { jobId: string
                             </>
                         )}
 
+                        {p.from_resume && (
+                            <p style={{ color: '#64748b', fontSize: 12, marginTop: 16 }}>
+                                This candidate applied without a PRISM account. Details above are read from their resume.
+                            </p>
+                        )}
                         {!p.summary && skills.length === 0 && experience.length === 0 && education.length === 0 && (
                             <p style={{ color: '#64748b', fontSize: 14, marginTop: 20 }}>
                                 This candidate has not filled in their PRISM profile yet. Use the resume instead.

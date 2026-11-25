@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ApplyOptionsModal } from './ApplyOptionsModal';
 import { CompanyName } from './CompanyProfileModal';
 import {
     Briefcase, MapPin, Users, Calendar, IndianRupee, FileText,
@@ -53,7 +54,6 @@ export function JobDetail() {
     const [applied, setApplied] = useState(false);
     const [viewerType, setViewerType] = useState<'guest' | 'user' | 'organization'>('guest');
     const [showUnauthApplyModal, setShowUnauthApplyModal] = useState(false);
-    const [countdown, setCountdown] = useState(10);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [menuHovered, setMenuHovered] = useState(false);
 
@@ -127,22 +127,7 @@ export function JobDetail() {
         fetchJob();
     }, [jobId, navigate]);
 
-    // Countdown and redirect when unauthenticated user clicks Apply
-    useEffect(() => {
-        if (!showUnauthApplyModal) return;
-        setCountdown(10);
-        const t = setInterval(() => {
-            setCountdown((c) => {
-                if (c <= 1) {
-                    clearInterval(t);
-                    navigate('/auth');
-                    return 0;
-                }
-                return c - 1;
-            });
-        }, 1000);
-        return () => clearInterval(t);
-    }, [showUnauthApplyModal, navigate]);
+
 
     const handleApply = async (additionalDetails?: string) => {
         if (!jobId || !userData || processing) return;
@@ -893,23 +878,17 @@ export function JobDetail() {
             </div>
 
             {/* Unauthenticated Apply modal: create profile + 10s redirect to signup */}
-            {showUnauthApplyModal && (
-                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
-                    <div style={{ background: '#fff', padding: '24px', borderRadius: '12px', width: 'min(420px, 90vw)', boxShadow: '0 10px 30px rgba(0,0,0,0.2)' }}>
-                        <p style={{ margin: '0 0 16px 0', fontSize: '15px', color: '#334155', lineHeight: 1.6 }}>
-                            Create a profile, upload your resume, and then come back here to apply again.
-                        </p>
-                        <p style={{ margin: 0, fontSize: '14px', color: '#64748b' }}>
-                            Redirecting you to sign up in <strong>{countdown}</strong> second{countdown !== 1 ? 's' : ''}...
-                        </p>
-                        <button
-                            onClick={() => { setShowUnauthApplyModal(false); navigate('/auth'); }}
-                            style={{ marginTop: '16px', padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', cursor: 'pointer', fontWeight: '500' }}
-                        >
-                            Go to Sign up now
-                        </button>
-                    </div>
-                </div>
+            {showUnauthApplyModal && jobId && (
+                <ApplyOptionsModal
+                    jobId={jobId}
+                    jobTitle={job ? `${job.role} · ${job.company?.name || ''}` : undefined}
+                    onClose={() => setShowUnauthApplyModal(false)}
+                    onLogin={() => {
+                        try { sessionStorage.setItem('post_login_redirect', `/jobs/${jobId}`); } catch (_e) { /* ignore */ }
+                        setShowUnauthApplyModal(false);
+                        navigate('/auth');
+                    }}
+                />
             )}
 
             {showApplyForm && (

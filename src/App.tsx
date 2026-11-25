@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { ApplicationTracker } from './components/ApplicationTracker';
 import { Home } from "./components/Home";
 import { UserProfile } from "./components/UserProfile";
 import { OrganizationProfile } from "./components/OrganizationProfile";
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="/jobs/:jobId" element={<JobDetail />} />
         <Route path="/schedule-interview" element={<ScheduleInterview />} />
         <Route path="/ai-interview" element={<AIInterview />} />
+        <Route path="/track/:token" element={<ApplicationTracker />} />
         <Route path="/interview-feedback" element={<InterviewFeedback />} />
         <Route path="/offer-response" element={<OfferResponse />} />
         <Route path="/review-form" element={<ReviewForm />} />

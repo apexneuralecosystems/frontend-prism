@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch, clearAuthAndRedirect, refreshAccessToken } from '../utils/auth';
 import { API_ENDPOINTS, API_BASE_URL, getStorageUrl, fetchPresignedStorageUrl } from '../config/api';
 import { CandidateName } from './CandidateProfileModal';
+import { BulkAddCandidatesModal } from './BulkAddCandidatesModal';
 
 interface Job {
     job_id: string;
@@ -94,6 +95,7 @@ export function ManageJobs() {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [menuHovered, setMenuHovered] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
+    const [showBulkAdd, setShowBulkAdd] = useState(false);
     const [sfPushing, setSfPushing] = useState(false);
     const [sfPushResult, setSfPushResult] = useState<{ jobId: string; alreadyPushed: boolean; message: string } | null>(null);
     const [sfPushError, setSfPushError] = useState<string | null>(null);
@@ -1096,6 +1098,20 @@ export function ManageJobs() {
                     </div>
                     <button
                         type="button"
+                        onClick={() => setShowBulkAdd(true)}
+                        disabled={!selectedJobId}
+                        title={selectedJobId ? 'Add resumes you received from LinkedIn, Naukri, referrals…' : 'Select a job first'}
+                        style={{
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+                            padding: '10px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 600,
+                            color: '#ffffff', background: selectedJobId ? '#2563eb' : '#93c5fd', border: 'none',
+                            cursor: selectedJobId ? 'pointer' : 'not-allowed', marginBottom: '8px'
+                        }}
+                    >
+                        + Add Candidates
+                    </button>
+                    <button
+                        type="button"
                         onClick={handleRefresh}
                         disabled={refreshing}
                         title="Refresh job list and applicants"
@@ -1236,7 +1252,7 @@ export function ManageJobs() {
                                                         {/* Name/Email on Left, Buttons on Right - SAME LINE */}
                                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '12px' , flexWrap: 'wrap' }}>
                                                             <div style={{ flex: 1, minWidth: '160px' }}>
-                                                                <h3 style={{ fontWeight: '600', color: '#854d0e', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
+                                                                <h3 style={{ fontWeight: '600', color: '#854d0e', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#a16207', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             
@@ -1553,7 +1569,7 @@ export function ManageJobs() {
                                                     }}>
                                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '12px' , flexWrap: 'wrap' }}>
                                                             <div style={{ flex: 1, minWidth: '160px' }}>
-                                                                <h3 style={{ fontWeight: '600', color: '#854d0e', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
+                                                                <h3 style={{ fontWeight: '600', color: '#854d0e', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#a16207', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
@@ -1738,7 +1754,7 @@ export function ManageJobs() {
                                                     }}>
                                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                                                             <div style={{ flex: 1, minWidth: '160px' }}>
-                                                                <h3 style={{ fontWeight: '700', color: '#9a3412', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
+                                                                <h3 style={{ fontWeight: '700', color: '#9a3412', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#c2410c', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -2190,7 +2206,7 @@ export function ManageJobs() {
                                                     }}>
                                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                                                             <div style={{ flex: 1, minWidth: '160px' }}>
-                                                                <h3 style={{ fontWeight: '700', color: '#1e40af', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
+                                                                <h3 style={{ fontWeight: '700', color: '#1e40af', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#2563eb', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -2665,7 +2681,7 @@ export function ManageJobs() {
                                                     }}>
                                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                                                             <div style={{ flex: 1, minWidth: '160px' }}>
-                                                                <h3 style={{ fontWeight: '700', color: '#15803d', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
+                                                                <h3 style={{ fontWeight: '700', color: '#15803d', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#16a34a', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -3382,7 +3398,7 @@ export function ManageJobs() {
                                                     }}>
                                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                                                             <div style={{ flex: 1, minWidth: '160px' }}>
-                                                                <h3 style={{ fontWeight: '700', color: '#c2410c', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
+                                                                <h3 style={{ fontWeight: '700', color: '#c2410c', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#ea580c', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -3700,7 +3716,7 @@ export function ManageJobs() {
                                                     }}>
                                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                                                             <div style={{ flex: 1, minWidth: '160px' }}>
-                                                                <h3 style={{ fontWeight: '700', color: '#047857', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} /></h3>
+                                                                <h3 style={{ fontWeight: '700', color: '#047857', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
                                                                 <p style={{ fontSize: '12px', color: '#059669', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                             </div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -4905,6 +4921,15 @@ export function ManageJobs() {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {showBulkAdd && selectedJobId && (
+                <BulkAddCandidatesModal
+                    jobId={selectedJobId}
+                    jobTitle={(() => { const j = ongoingJobs.find((x) => x.job_id === selectedJobId); return j ? `${j.role} · ${j.location}` : ''; })()}
+                    onClose={() => setShowBulkAdd(false)}
+                    onFinished={() => fetchApplicants(selectedJobId)}
+                />
             )}
 
             {/* Add keyframe animations */}

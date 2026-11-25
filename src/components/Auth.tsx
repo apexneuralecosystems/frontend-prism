@@ -49,7 +49,7 @@ export function Auth() {
             if (userData.user_type === "organization") {
                 navigate("/organization-profile");
             } else {
-                navigate("/user-profile");
+                navigate((() => { try { const r = sessionStorage.getItem('post_login_redirect'); if (r && r.startsWith('/jobs/')) { sessionStorage.removeItem('post_login_redirect'); return r; } } catch (_e) { /* ignore */ } return "/user-profile"; })());
             }
         }
     }, [navigate]);
@@ -206,7 +206,7 @@ export function Auth() {
                 if (data.user.user_type === "organization") {
                     navigate("/organization-profile");
                 } else {
-                    navigate("/user-profile");
+                    navigate((() => { try { const r = sessionStorage.getItem('post_login_redirect'); if (r && r.startsWith('/jobs/')) { sessionStorage.removeItem('post_login_redirect'); return r; } } catch (_e) { /* ignore */ } return "/user-profile"; })());
                 }
             }, 1500);
         } catch (err: any) {
@@ -263,7 +263,7 @@ export function Auth() {
             if (data.user.user_type === "organization") {
                 navigate("/organization-profile");
             } else {
-                navigate("/user-profile");
+                navigate((() => { try { const r = sessionStorage.getItem('post_login_redirect'); if (r && r.startsWith('/jobs/')) { sessionStorage.removeItem('post_login_redirect'); return r; } } catch (_e) { /* ignore */ } return "/user-profile"; })());
             }
         } catch (err: any) {
             setError(err.message || "An error occurred during sign in");
