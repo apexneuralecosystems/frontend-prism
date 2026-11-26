@@ -17,6 +17,9 @@ export function AIInterview() {
 
     const [status, setStatus] = useState<'ready' | 'calibration' | 'initializing' | 'connecting' | 'active' | 'reconnecting' | 'ending' | 'complete' | 'error'>('ready');
     const [consentGiven, setConsentGiven] = useState(false);
+    // Pre-interview microphone / background-noise check
+    const [micCheck, setMicCheck] = useState<'idle' | 'checking' | 'noisy' | 'ok' | 'denied'>('idle');
+    const [noiseDb, setNoiseDb] = useState<number | null>(null);
     const [aiSpeaking, setAiSpeaking] = useState(false);
     const [candidateSpeaking, setCandidateSpeaking] = useState(false);
     const [interviewFinishedByAI, setInterviewFinishedByAI] = useState(false);
@@ -69,6 +72,9 @@ export function AIInterview() {
     const startInProgressRef = useRef<boolean>(false);
     const recordingStartedRef = useRef<boolean>(false);
     const endInterviewRef = useRef<() => void>(() => {});
+    // Barge-in filter: only real speech (not a cough/door/background noise) stops the AI
+    const aiSpeakingRef = useRef<boolean>(false);
+    const bargeInTimerRef = useRef<number | null>(null);
 
     useEffect(() => {
         if (!token && (!jobId || !email)) {
@@ -137,6 +143,56 @@ export function AIInterview() {
             if (video) video.srcObject = null;
         };
     }, [status]);
+
+    /**
+     * 3-second background-noise check. The candidate stays silent; we measure the typical
+     * (median) mic level after the browser's own noise suppression.
+     */
+    const NOISY_DB = -45; // dBFS; quiet rooms are usually below -55
+    const runMicCheck = async () => {
+        setMicCheck('checking');
+        setNoiseDb(null);
+        let stream: MediaStream | null = null;
+        let ctx: AudioContext | null = null;
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            });
+            ctx = new AudioContext();
+            await ctx.resume();
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 2048;
+            ctx.createMediaStreamSource(stream).connect(analyser);
+            const buf = new Float32Array(analyser.fftSize);
+            const levels: number[] = [];
+            const until = Date.now() + 3000;
+            while (Date.now() < until) {
+                analyser.getFloatTimeDomainData(buf);
+                let sum = 0;
+                for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+                levels.push(Math.sqrt(sum / buf.length));
+                await new Promise((r) => setTimeout(r, 100));
+            }
+            levels.sort((a, b) => a - b);
+            const median = levels[Math.floor(levels.length / 2)] || 0;
+            const db = Math.round(20 * Math.log10(median + 1e-8));
+            setNoiseDb(db);
+            setMicCheck(db > NOISY_DB ? 'noisy' : 'ok');
+            return db <= NOISY_DB;
+        } catch (e) {
+            console.warn('Mic check failed:', e);
+            setMicCheck('denied');
+            return false;
+        } finally {
+            stream?.getTracks().forEach((t) => t.stop());
+            ctx?.close().catch(() => {});
+        }
+    };
+
+    const startWithMicCheck = async () => {
+        const quiet = await runMicCheck();
+        if (quiet) await startCalibration();
+    };
 
     const startCalibration = async () => {
         setStatus('calibration');
@@ -306,12 +362,22 @@ export function AIInterview() {
 
             // --- Camera: HD full resolution for separate recording ---
             try {
-                cameraStream = await navigator.mediaDevices.getUserMedia({
-                    video: {
-                        width: { ideal: 1280, min: 640 },
-                        height: { ideal: 720, min: 480 },
-                    },
-                });
+                try {
+                    cameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            width: { ideal: 1280, min: 640 },
+                            height: { ideal: 720, min: 480 },
+                        },
+                    });
+                } catch (firstErr) {
+                    // The camera can still be busy right after the calibration photos (or not support HD).
+                    // Wait a moment and retry once with relaxed settings before giving up.
+                    console.warn('Camera first attempt failed, retrying:', firstErr);
+                    await new Promise((r) => setTimeout(r, 800));
+                    cameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+                    });
+                }
                 cameraStreamRef.current = cameraStream;
                 setCameraReady(true);
                 console.log('✅ Camera access granted (HD)');
@@ -510,9 +576,31 @@ export function AIInterview() {
         switch (ev.type) {
             case 'input_audio_buffer.speech_started':
                 setCandidateSpeaking(true);
+                // The AI is talking: stop it only if the candidate keeps speaking (~0.7s),
+                // so short noises (cough, door, keyboard, background voices) don't cut it off.
+                if (aiSpeakingRef.current && bargeInTimerRef.current === null) {
+                    bargeInTimerRef.current = window.setTimeout(() => {
+                        bargeInTimerRef.current = null;
+                        const dc = dcRef.current;
+                        if (dc && dc.readyState === 'open' && aiSpeakingRef.current) {
+                            dc.send(JSON.stringify({ type: 'response.cancel' }));
+                            dc.send(JSON.stringify({ type: 'output_audio_buffer.clear' }));
+                            aiSpeakingRef.current = false;
+                            setAiSpeaking(false);
+                        }
+                    }, 700);
+                }
                 break;
             case 'input_audio_buffer.speech_stopped':
                 setCandidateSpeaking(false);
+                if (bargeInTimerRef.current !== null) {
+                    window.clearTimeout(bargeInTimerRef.current);  // it was only a short noise
+                    bargeInTimerRef.current = null;
+                }
+                break;
+            case 'output_audio_buffer.started':
+                aiSpeakingRef.current = true;
+                setAiSpeaking(true);
                 break;
             case 'conversation.item.input_audio_transcription.completed': {
                 const text = (ev.transcript || '').trim();
@@ -523,6 +611,7 @@ export function AIInterview() {
             }
             case 'response.output_audio_transcript.delta':
             case 'response.audio_transcript.delta': {
+                aiSpeakingRef.current = true;
                 setAiSpeaking(true);
                 const delta = ev.delta || '';
                 setTranscript((prev) => {
@@ -548,8 +637,12 @@ export function AIInterview() {
                 break;
             }
             case 'output_audio_buffer.stopped':
-            case 'response.done':
+            case 'output_audio_buffer.cleared':
+                aiSpeakingRef.current = false;
                 setAiSpeaking(false);
+                break;
+            case 'response.done':
+                // audio may still be playing; output_audio_buffer.stopped marks the real end
                 break;
             case 'error':
                 console.warn('Realtime error:', ev.error);
@@ -731,8 +824,34 @@ export function AIInterview() {
                         AI Interview
                     </h2>
                     <p style={{ color: '#64748b', marginBottom: '28px', fontSize: '15px', lineHeight: 1.5 }}>
-                        When you tap Start, you will first take 4 calibration photos for face and eye tracking. Then your browser will ask for microphone and camera access.
+                        When you tap Start, we'll check your microphone for 3 seconds, then take 4 calibration photos for face and eye tracking.
                     </p>
+                    <div style={{ textAlign: 'left', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '12px 14px', marginBottom: '16px', fontSize: '13px', color: '#1e3a8a', lineHeight: 1.6 }}>
+                        <strong>For the best interview:</strong>
+                        <div>🎧 Use earphones or a headset (stops echo)</div>
+                        <div>🤫 Sit in a quiet room - no TV, music or people talking</div>
+                        <div>⏸️ Take your time - the interviewer waits until you finish</div>
+                    </div>
+                    {micCheck === 'checking' && (
+                        <div role="status" style={{ background: '#f1f5f9', borderRadius: '12px', padding: '12px', marginBottom: '16px', fontSize: '14px', color: '#334155' }}>
+                            🎙️ Checking your microphone… please stay silent for 3 seconds.
+                        </div>
+                    )}
+                    {micCheck === 'noisy' && (
+                        <div role="alert" style={{ background: '#fef3c7', border: '1px solid #f59e0b', borderRadius: '12px', padding: '12px', marginBottom: '16px', fontSize: '14px', color: '#92400e', textAlign: 'left' }}>
+                            <strong>It's quite noisy around you</strong>{noiseDb !== null ? ` (${noiseDb} dB)` : ''}. Background sound can confuse the AI interviewer.
+                            Please move to a quieter place or use earphones, then check again.
+                            <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' }}>
+                                <button type="button" onClick={startWithMicCheck} style={{ background: '#f59e0b', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 14px', fontWeight: 700, cursor: 'pointer' }}>Check again</button>
+                                <button type="button" onClick={startCalibration} style={{ background: 'white', color: '#92400e', border: '1px solid #f59e0b', borderRadius: '8px', padding: '8px 14px', fontWeight: 600, cursor: 'pointer' }}>Continue anyway</button>
+                            </div>
+                        </div>
+                    )}
+                    {micCheck === 'denied' && (
+                        <div role="alert" style={{ background: '#fee2e2', borderRadius: '12px', padding: '12px', marginBottom: '16px', fontSize: '14px', color: '#991b1b' }}>
+                            We couldn't access your microphone. Please allow microphone access in your browser and try again.
+                        </div>
+                    )}
                     <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', textAlign: 'left', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px', marginBottom: '20px', cursor: 'pointer' }}>
                         <input
                             type="checkbox"
@@ -747,11 +866,11 @@ export function AIInterview() {
                     </label>
                     <button
                         type="button"
-                        onClick={startCalibration}
-                        disabled={!consentGiven}
+                        onClick={startWithMicCheck}
+                        disabled={!consentGiven || micCheck === 'checking'}
                         style={{
-                            opacity: consentGiven ? 1 : 0.5,
-                            cursor: consentGiven ? 'pointer' : 'not-allowed',
+                            opacity: consentGiven && micCheck !== 'checking' ? 1 : 0.5,
+                            cursor: consentGiven && micCheck !== 'checking' ? 'pointer' : 'not-allowed',
                             background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                             color: 'white',
                             border: 'none',
