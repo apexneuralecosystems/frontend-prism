@@ -1,7 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowRight, Mail, Lock, User, Key, Loader2, Check, X } from "lucide-react";
+import { Mail, Lock, User, Key, Loader2, Check, X, Building2 } from "lucide-react";
 import { API_ENDPOINTS } from "../config/api";
+import { BrandMark } from "./BrandMark";
+import { ThemeToggle } from "./ThemeToggle";
 
 type AuthState = "signin" | "signup" | "otp";
 
@@ -13,11 +15,86 @@ interface PasswordValidation {
     hasSpecialChar: boolean;
 }
 
+const labelStyle: CSSProperties = {
+    display: "block",
+    fontSize: "14px",
+    fontWeight: 500,
+    color: "var(--text)",
+    marginBottom: "6px"
+};
+
+const iconWrap: CSSProperties = {
+    position: "absolute",
+    top: "50%",
+    left: "12px",
+    transform: "translateY(-50%)",
+    pointerEvents: "none",
+    display: "flex"
+};
+
+const iconStyle: CSSProperties = { height: "16px", width: "16px", color: "var(--text-subtle)" };
+
+const inputStyle: CSSProperties = {
+    width: "100%",
+    paddingLeft: "38px",
+    paddingRight: "12px",
+    height: "40px",
+    fontSize: "14px",
+    color: "var(--text)",
+    background: "var(--surface)",
+    border: "1px solid var(--border-strong)",
+    borderRadius: "10px",
+    outline: "none",
+    transition: "border-color 150ms ease, box-shadow 150ms ease",
+    boxSizing: "border-box"
+};
+
+const authCss = `
+.auth-page { min-height: 100vh; display: grid; grid-template-columns: minmax(420px, 1fr) 1.15fr; background: var(--bg); }
+.auth-aside { position: relative; overflow: hidden; background: #1c1f24; color: #ffffff; border-right: 1px solid var(--border); }
+.auth-aside-grid { position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px);
+  background-size: 44px 44px; -webkit-mask-image: radial-gradient(ellipse 80% 60% at 30% 40%, #000, transparent 80%); mask-image: radial-gradient(ellipse 80% 60% at 30% 40%, #000, transparent 80%); }
+.auth-aside-inner { position: relative; height: 100%; min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 40px 48px; }
+.auth-aside-title { font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; color: #ffffff; margin: 0 0 28px; max-width: 440px; }
+.auth-aside-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.auth-aside-list li { display: flex; align-items: center; gap: 12px; font-size: 15px; color: #c9ccd1; }
+.auth-aside-list svg { width: 16px; height: 16px; color: #2bb3a3; flex-shrink: 0; }
+.auth-main { display: flex; align-items: center; justify-content: center; padding: 72px 24px; }
+.auth-col { width: 100%; max-width: 400px; }
+.auth-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
+.auth-title { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -0.025em; color: var(--text); margin: 0 0 8px; }
+.auth-sub { font-size: 15px; color: var(--text-muted); margin: 0 0 28px; }
+.auth-link { font: inherit; font-weight: 600; color: var(--accent-text); background: none; border: none; padding: 0; cursor: pointer; }
+.auth-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.auth-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 24px; background: var(--surface-3); border: 1px solid var(--border); border-radius: 10px; }
+.auth-seg button { height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text-muted); font-size: 14px; font-weight: 500; cursor: pointer; }
+.auth-seg button svg { width: 15px; height: 15px; }
+.auth-seg button:hover { color: var(--text); }
+.auth-seg button.on { background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: var(--shadow-xs); }
+.auth-ghost { width: 100%; margin-top: 12px; height: 40px; font-size: 14px; color: var(--text-muted); background: none; border: none; border-radius: 10px; cursor: pointer; }
+.auth-ghost:hover { background: var(--surface-3); color: var(--text); }
+.auth-foot { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+@media (max-width: 960px) {
+  .auth-page { grid-template-columns: 1fr; }
+  .auth-aside { display: none; }
+  .auth-main { align-items: flex-start; padding: 72px 16px 48px; }
+  .auth-brand { margin-bottom: 28px; }
+}
+@media (max-width: 480px) {
+  .auth-title { font-size: 24px !important; }
+  .auth-page input { font-size: 16px !important; }
+}
+`;
+
 export function Auth() {
     const navigate = useNavigate();
     const location = useLocation();
     const redirectMessage = (location.state as { message?: string } | null)?.message;
-    const [authState, setAuthState] = useState<AuthState>("signin");
+    // /auth?mode=signup (e.g. "Get Started") opens the sign-up form directly
+    const [authState, setAuthState] = useState<AuthState>(
+        new URLSearchParams(location.search).get("mode") === "signup" ? "signup" : "signin"
+    );
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [successMsg, setSuccessMsg] = useState("");
@@ -272,298 +349,186 @@ export function Auth() {
         }
     };
 
+    const resetValidation = {
+        minLength: false,
+        hasUpperCase: false,
+        hasLowerCase: false,
+        hasNumber: false,
+        hasSpecialChar: false
+    };
+
+    const requirementRows: [boolean, string][] = [
+        [passwordValidation.minLength, "At least 8 characters"],
+        [passwordValidation.hasUpperCase, "At least one uppercase letter (A-Z)"],
+        [passwordValidation.hasLowerCase, "At least one lowercase letter (a-z)"],
+        [passwordValidation.hasNumber, "At least one number (0-9)"],
+        [passwordValidation.hasSpecialChar, "At least one special character (@$!%*?&)"],
+    ];
+
+    const submitBlocked = (authState === "signup" && formData.password && !isPasswordValid(passwordValidation)) || loading;
+
     return (
-        <div style={{
-            minHeight: "100vh",
-            background: "#f9fafb",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            padding: "48px 16px"
-        }}>
-            <div style={{
-                margin: "0 auto",
-                width: "100%",
-                maxWidth: "440px"
-            }}>
-                {redirectMessage && (
-                    <div style={{
-                        marginBottom: "20px",
-                        padding: "12px 16px",
-                        borderRadius: "8px",
-                        background: "#eff6ff",
-                        border: "1px solid #bfdbfe",
-                        color: "#1e40af",
-                        fontSize: "14px",
-                        textAlign: "center"
-                    }}>
-                        {redirectMessage}
+        <div className="auth-page">
+            <style>{authCss}</style>
+            <div style={{ position: 'fixed', top: 16, right: 16, zIndex: 20 }}><ThemeToggle /></div>
+
+            <aside className="auth-aside" aria-hidden="true">
+                <div className="auth-aside-grid" />
+                <div className="auth-aside-inner">
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <BrandMark size={32} radius={8} />
+                        <span style={{ fontSize: 15, fontWeight: 600, color: "#ffffff" }}>PRISM</span>
                     </div>
-                )}
-                <div style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    gap: "12px",
-                    marginBottom: "32px"
-                }}>
-                    <div style={{
-                        width: "40px",
-                        height: "40px",
-                        background: "linear-gradient(135deg, #0052FF 0%, #00A3FF 100%)",
-                        borderRadius: "8px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center"
-                    }}>
-                        <span style={{
-                            color: "white",
-                            fontWeight: "700",
-                            fontSize: "20px"
-                        }}>A</span>
-                    </div>
+
                     <div>
-                        <h2 style={{
-                            fontSize: "24px",
-                            fontWeight: "700",
-                            color: "#111827",
-                            margin: "0",
-                            lineHeight: "1"
-                        }}>PRISM</h2>
-                        <p style={{
-                            fontSize: "11px",
-                            color: "#0052FF",
-                            fontWeight: "600",
-                            margin: "2px 0 0 0",
-                            letterSpacing: "0.5px"
-                        }}>Authentication</p>
+                        <p className="auth-aside-title">Hire with clarity, from the first resume to the final offer.</p>
+                        <ul className="auth-aside-list">
+                            <li><Check />AI resume screening against your best people</li>
+                            <li><Check />Voice interviews with structured scoring</li>
+                            <li><Check />Scheduling, feedback and offers in one place</li>
+                        </ul>
                     </div>
+
+                    <p style={{ margin: 0, fontSize: 13, color: "#8d949e" }}>Precision Recruitment Intelligence & Selection Mechanism</p>
                 </div>
+            </aside>
 
-                <h2 style={{
-                    marginTop: "0",
-                    marginBottom: "24px",
-                    textAlign: "center",
-                    fontSize: "28px",
-                    fontWeight: "800",
-                    color: "#111827",
-                    lineHeight: "1.2"
-                }}>
-                    {authState === "signin" && "Sign in to your account"}
-                    {authState === "signup" && "Create your account"}
-                    {authState === "otp" && "Verify your email"}
-                </h2>
-
-                {authState !== "otp" && (
-                    <div style={{
-                        marginBottom: "20px",
-                        display: "flex",
-                        justifyContent: "center"
-                    }}>
+            <main className="auth-main">
+                <div className="auth-col">
+                    {redirectMessage && (
                         <div style={{
-                            background: "#e5e7eb",
-                            padding: "4px",
-                            borderRadius: "8px",
-                            display: "inline-flex"
+                            marginBottom: "24px",
+                            padding: "12px 14px",
+                            borderRadius: "10px",
+                            background: "var(--accent-soft)",
+                            border: "1px solid var(--accent-border)",
+                            color: "var(--accent-text)",
+                            fontSize: "14px",
+                            lineHeight: 1.5
                         }}>
+                            {redirectMessage}
+                        </div>
+                    )}
+
+                    <div className="auth-brand">
+                        <BrandMark size={36} radius={9} />
+                        <div>
+                            <h2 style={{ fontSize: "16px", fontWeight: 600, color: "var(--text)", margin: 0, lineHeight: 1.2 }}>PRISM</h2>
+                            <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0, lineHeight: 1.3 }}>Authentication</p>
+                        </div>
+                    </div>
+
+                    <h2 className="auth-title">
+                        {authState === "signin" && "Sign in to your account"}
+                        {authState === "signup" && "Create your account"}
+                        {authState === "otp" && "Verify your email"}
+                    </h2>
+
+                    <p className="auth-sub">
+                        {authState === "signin" && (
+                            <>
+                                New here?{' '}
+                                <button className="auth-link" onClick={() => {
+                                    setAuthState("signup");
+                                    setPasswordValidation(resetValidation);
+                                }}>
+                                    Create an account
+                                </button>
+                            </>
+                        )}
+                        {authState === "signup" && (
+                            <>
+                                Already have an account?{' '}
+                                <button className="auth-link" onClick={() => {
+                                    setAuthState("signin");
+                                    setPasswordValidation(resetValidation);
+                                }}>
+                                    Sign in
+                                </button>
+                            </>
+                        )}
+                        {authState === "otp" && (
+                            <span>We sent a code to {formData.email}</span>
+                        )}
+                    </p>
+
+                    {authState !== "otp" && (
+                        <div className="auth-seg" role="group" aria-label="Account type">
                             <button
                                 onClick={() => setUserType("user")}
-                                style={{
-                                    padding: "8px 24px",
-                                    borderRadius: "6px",
-                                    fontSize: "14px",
-                                    fontWeight: "500",
-                                    transition: "all 0.2s",
-                                    border: "none",
-                                    cursor: "pointer",
-                                    background: userType === "user" ? "white" : "transparent",
-                                    color: userType === "user" ? "#111827" : "#6b7280",
-                                    boxShadow: userType === "user" ? "0 1px 2px 0 rgba(0, 0, 0, 0.05)" : "none"
-                                }}
+                                aria-pressed={userType === "user"}
+                                className={userType === "user" ? "on" : ""}
                             >
+                                <User />
                                 Candidate
                             </button>
                             <button
                                 onClick={() => setUserType("organization")}
-                                style={{
-                                    padding: "8px 24px",
-                                    borderRadius: "6px",
-                                    fontSize: "14px",
-                                    fontWeight: "500",
-                                    transition: "all 0.2s",
-                                    border: "none",
-                                    cursor: "pointer",
-                                    background: userType === "organization" ? "white" : "transparent",
-                                    color: userType === "organization" ? "#111827" : "#6b7280",
-                                    boxShadow: userType === "organization" ? "0 1px 2px 0 rgba(0, 0, 0, 0.05)" : "none"
-                                }}
+                                aria-pressed={userType === "organization"}
+                                className={userType === "organization" ? "on" : ""}
                             >
+                                <Building2 />
                                 Organization
                             </button>
                         </div>
-                    </div>
-                )}
-
-                <p style={{
-                    marginTop: "12px",
-                    marginBottom: "32px",
-                    textAlign: "center",
-                    fontSize: "14px",
-                    color: "#6b7280"
-                }}>
-                    {authState === "signin" && (
-                        <>
-                            New here?{' '}
-                            <button onClick={() => {
-                                setAuthState("signup");
-                                setPasswordValidation({
-                                    minLength: false,
-                                    hasUpperCase: false,
-                                    hasLowerCase: false,
-                                    hasNumber: false,
-                                    hasSpecialChar: false
-                                });
-                            }} style={{
-                                fontWeight: "500",
-                                color: "#0052FF",
-                                background: "none",
-                                border: "none",
-                                cursor: "pointer",
-                                textDecoration: "none"
-                            }}>
-                                Create an account
-                            </button>
-                        </>
                     )}
-                    {authState === "signup" && (
-                        <>
-                            Already have an account?{' '}
-                            <button onClick={() => {
-                                setAuthState("signin");
-                                setPasswordValidation({
-                                    minLength: false,
-                                    hasUpperCase: false,
-                                    hasLowerCase: false,
-                                    hasNumber: false,
-                                    hasSpecialChar: false
-                                });
-                            }} style={{
-                                fontWeight: "500",
-                                color: "#0052FF",
-                                background: "none",
-                                border: "none",
-                                cursor: "pointer",
-                                textDecoration: "none"
-                            }}>
-                                Sign in
-                            </button>
-                        </>
-                    )}
-                    {authState === "otp" && (
-                        <span style={{ color: "#6b7280" }}>We sent a code to {formData.email}</span>
-                    )}
-                </p>
-            </div>
-
-            <div style={{
-                margin: "0 auto",
-                width: "100%",
-                maxWidth: "440px"
-            }}>
-                <div style={{
-                    background: "white",
-                    padding: "40px",
-                    boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
-                    borderRadius: "12px",
-                    border: "1px solid #f3f4f6"
-                }}>
 
                     {error && (
-                        <div style={{
+                        <div role="alert" style={{
                             marginBottom: "20px",
-                            background: "#fef2f2",
-                            borderLeft: "4px solid #f87171",
-                            padding: "16px",
-                            borderRadius: "4px"
+                            display: "flex",
+                            gap: "10px",
+                            alignItems: "flex-start",
+                            background: "var(--danger-soft)",
+                            border: "1px solid var(--danger-border)",
+                            padding: "12px 14px",
+                            borderRadius: "10px"
                         }}>
-                            <div style={{ display: "flex", alignItems: "flex-start" }}>
-                                <div style={{ flexShrink: 0 }}>
-                                    <svg style={{ height: "20px", width: "20px", color: "#f87171" }} viewBox="0 0 20 20" fill="currentColor">
-                                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                                    </svg>
-                                </div>
-                                <div style={{ marginLeft: "12px" }}>
-                                    <p style={{ fontSize: "14px", color: "#991b1b", margin: 0 }}>{error}</p>
-                                </div>
-                            </div>
+                            <svg style={{ height: "18px", width: "18px", color: "var(--danger-text)", flexShrink: 0, marginTop: 1 }} viewBox="0 0 20 20" fill="currentColor">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                            </svg>
+                            <p style={{ fontSize: "14px", color: "var(--danger-text)", margin: 0, lineHeight: 1.5 }}>{error}</p>
                         </div>
                     )}
 
                     {successMsg && (
                         <div style={{
                             marginBottom: "20px",
-                            background: "#f0fdf4",
-                            borderLeft: "4px solid #4ade80",
-                            padding: "16px",
-                            borderRadius: "4px"
+                            background: "var(--success-soft)",
+                            border: "1px solid var(--success-border)",
+                            padding: "12px 14px",
+                            borderRadius: "10px"
                         }}>
-                            <div style={{ display: "flex" }}>
-                                <div style={{ marginLeft: "0" }}>
-                                    <p style={{ fontSize: "14px", color: "#166534", margin: 0 }}>{successMsg}</p>
-                                </div>
-                            </div>
+                            <p style={{ fontSize: "14px", color: "var(--success-text)", margin: 0, lineHeight: 1.5 }}>{successMsg}</p>
                         </div>
                     )}
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
 
                         {authState === "signup" && (
                             <div>
-                                <label htmlFor="name" style={{
-                                    display: "block",
-                                    fontSize: "14px",
-                                    fontWeight: "500",
-                                    color: "#374151",
-                                    marginBottom: "6px"
-                                }}>
-                                    Full Name
+                                <label htmlFor="name" style={labelStyle}>
+                                    Full name
                                 </label>
                                 <div style={{ position: "relative" }}>
-                                    <div style={{
-                                        position: "absolute",
-                                        top: "50%",
-                                        left: "12px",
-                                        transform: "translateY(-50%)",
-                                        pointerEvents: "none"
-                                    }}>
-                                        <User style={{ height: "20px", width: "20px", color: "#9ca3af" }} />
+                                    <div style={iconWrap}>
+                                        <User style={iconStyle} />
                                     </div>
                                     <input
                                         id="name"
                                         name="name"
                                         type="text"
                                         required
-                                        style={{
-                                            width: "100%",
-                                            paddingLeft: "44px",
-                                            paddingRight: "12px",
-                                            height: "44px",
-                                            fontSize: "14px",
-                                            border: "1px solid #d1d5db",
-                                            borderRadius: "8px",
-                                            outline: "none",
-                                            transition: "all 0.2s",
-                                            boxSizing: "border-box"
-                                        }}
+                                        style={inputStyle}
                                         placeholder="John Doe"
                                         value={formData.name}
                                         onChange={handleInputChange}
                                         onFocus={(e) => {
-                                            e.target.style.borderColor = "#0052FF";
-                                            e.target.style.boxShadow = "0 0 0 3px rgba(0, 82, 255, 0.1)";
+                                            e.target.style.borderColor = "var(--accent)";
+                                            e.target.style.boxShadow = "var(--focus-ring)";
                                         }}
                                         onBlur={(e) => {
-                                            e.target.style.borderColor = "#d1d5db";
+                                            e.target.style.borderColor = "var(--border-strong)";
                                             e.target.style.boxShadow = "none";
                                         }}
                                     />
@@ -574,51 +539,28 @@ export function Auth() {
                         {(authState === "signin" || authState === "signup") && (
                             <>
                                 <div>
-                                    <label htmlFor="email" style={{
-                                        display: "block",
-                                        fontSize: "14px",
-                                        fontWeight: "500",
-                                        color: "#374151",
-                                        marginBottom: "6px"
-                                    }}>
+                                    <label htmlFor="email" style={labelStyle}>
                                         Email address
                                     </label>
                                     <div style={{ position: "relative" }}>
-                                        <div style={{
-                                            position: "absolute",
-                                            top: "50%",
-                                            left: "12px",
-                                            transform: "translateY(-50%)",
-                                            pointerEvents: "none"
-                                        }}>
-                                            <Mail style={{ height: "20px", width: "20px", color: "#9ca3af" }} />
+                                        <div style={iconWrap}>
+                                            <Mail style={iconStyle} />
                                         </div>
                                         <input
                                             id="email"
                                             name="email"
                                             type="email"
                                             required
-                                            style={{
-                                                width: "100%",
-                                                paddingLeft: "44px",
-                                                paddingRight: "12px",
-                                                height: "44px",
-                                                fontSize: "14px",
-                                                border: "1px solid #d1d5db",
-                                                borderRadius: "8px",
-                                                outline: "none",
-                                                transition: "all 0.2s",
-                                                boxSizing: "border-box"
-                                            }}
+                                            style={inputStyle}
                                             placeholder="you@example.com"
                                             value={formData.email}
                                             onChange={handleInputChange}
                                             onFocus={(e) => {
-                                                e.target.style.borderColor = "#0052FF";
-                                                e.target.style.boxShadow = "0 0 0 3px rgba(0, 82, 255, 0.1)";
+                                                e.target.style.borderColor = "var(--accent)";
+                                                e.target.style.boxShadow = "var(--focus-ring)";
                                             }}
                                             onBlur={(e) => {
-                                                e.target.style.borderColor = "#d1d5db";
+                                                e.target.style.borderColor = "var(--border-strong)";
                                                 e.target.style.boxShadow = "none";
                                             }}
                                         />
@@ -626,24 +568,12 @@ export function Auth() {
                                 </div>
 
                                 <div>
-                                    <label htmlFor="password" style={{
-                                        display: "block",
-                                        fontSize: "14px",
-                                        fontWeight: "500",
-                                        color: "#374151",
-                                        marginBottom: "6px"
-                                    }}>
+                                    <label htmlFor="password" style={labelStyle}>
                                         Password
                                     </label>
                                     <div style={{ position: "relative" }}>
-                                        <div style={{
-                                            position: "absolute",
-                                            top: "50%",
-                                            left: "12px",
-                                            transform: "translateY(-50%)",
-                                            pointerEvents: "none"
-                                        }}>
-                                            <Lock style={{ height: "20px", width: "20px", color: "#9ca3af" }} />
+                                        <div style={iconWrap}>
+                                            <Lock style={iconStyle} />
                                         </div>
                                         <input
                                             id="password"
@@ -651,31 +581,23 @@ export function Auth() {
                                             type="password"
                                             required
                                             style={{
-                                                width: "100%",
-                                                paddingLeft: "44px",
-                                                paddingRight: "12px",
-                                                height: "44px",
-                                                fontSize: "14px",
+                                                ...inputStyle,
                                                 border: formData.password && authState === "signup" && !isPasswordValid(passwordValidation)
-                                                    ? "1px solid #f87171"
-                                                    : "1px solid #d1d5db",
-                                                borderRadius: "8px",
-                                                outline: "none",
-                                                transition: "all 0.2s",
-                                                boxSizing: "border-box"
+                                                    ? "1px solid var(--danger-border)"
+                                                    : "1px solid var(--border-strong)",
                                             }}
                                             placeholder="••••••••"
                                             value={formData.password}
                                             onChange={handleInputChange}
                                             onFocus={(e) => {
-                                                e.target.style.borderColor = "#0052FF";
-                                                e.target.style.boxShadow = "0 0 0 3px rgba(0, 82, 255, 0.1)";
+                                                e.target.style.borderColor = "var(--accent)";
+                                                e.target.style.boxShadow = "var(--focus-ring)";
                                             }}
                                             onBlur={(e) => {
                                                 if (authState === "signup" && !isPasswordValid(passwordValidation)) {
-                                                    e.target.style.borderColor = "#f87171";
+                                                    e.target.style.borderColor = "var(--danger-border)";
                                                 } else {
-                                                    e.target.style.borderColor = "#d1d5db";
+                                                    e.target.style.borderColor = "var(--border-strong)";
                                                 }
                                                 e.target.style.boxShadow = "none";
                                             }}
@@ -683,86 +605,28 @@ export function Auth() {
                                     </div>
                                     {authState === "signup" && formData.password && (
                                         <div style={{
-                                            marginTop: "12px",
-                                            padding: "12px",
-                                            background: "#f9fafb",
-                                            borderRadius: "8px",
-                                            border: "1px solid #e5e7eb"
+                                            marginTop: "10px",
+                                            padding: "12px 14px",
+                                            background: "var(--surface-2)",
+                                            borderRadius: "10px",
+                                            border: "1px solid var(--border)"
                                         }}>
-                                            <p style={{
-                                                fontSize: "12px",
-                                                fontWeight: "500",
-                                                color: "#374151",
-                                                margin: "0 0 8px 0"
-                                            }}>
+                                            <p style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-2)", margin: "0 0 8px 0" }}>
                                                 Password requirements:
                                             </p>
                                             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                                                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                    {passwordValidation.minLength ? (
-                                                        <Check style={{ height: "14px", width: "14px", color: "#10b981", flexShrink: 0 }} />
-                                                    ) : (
-                                                        <X style={{ height: "14px", width: "14px", color: "#ef4444", flexShrink: 0 }} />
-                                                    )}
-                                                    <span style={{
-                                                        fontSize: "12px",
-                                                        color: passwordValidation.minLength ? "#10b981" : "#6b7280"
-                                                    }}>
-                                                        At least 8 characters
-                                                    </span>
-                                                </div>
-                                                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                    {passwordValidation.hasUpperCase ? (
-                                                        <Check style={{ height: "14px", width: "14px", color: "#10b981", flexShrink: 0 }} />
-                                                    ) : (
-                                                        <X style={{ height: "14px", width: "14px", color: "#ef4444", flexShrink: 0 }} />
-                                                    )}
-                                                    <span style={{
-                                                        fontSize: "12px",
-                                                        color: passwordValidation.hasUpperCase ? "#10b981" : "#6b7280"
-                                                    }}>
-                                                        At least one uppercase letter (A-Z)
-                                                    </span>
-                                                </div>
-                                                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                    {passwordValidation.hasLowerCase ? (
-                                                        <Check style={{ height: "14px", width: "14px", color: "#10b981", flexShrink: 0 }} />
-                                                    ) : (
-                                                        <X style={{ height: "14px", width: "14px", color: "#ef4444", flexShrink: 0 }} />
-                                                    )}
-                                                    <span style={{
-                                                        fontSize: "12px",
-                                                        color: passwordValidation.hasLowerCase ? "#10b981" : "#6b7280"
-                                                    }}>
-                                                        At least one lowercase letter (a-z)
-                                                    </span>
-                                                </div>
-                                                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                    {passwordValidation.hasNumber ? (
-                                                        <Check style={{ height: "14px", width: "14px", color: "#10b981", flexShrink: 0 }} />
-                                                    ) : (
-                                                        <X style={{ height: "14px", width: "14px", color: "#ef4444", flexShrink: 0 }} />
-                                                    )}
-                                                    <span style={{
-                                                        fontSize: "12px",
-                                                        color: passwordValidation.hasNumber ? "#10b981" : "#6b7280"
-                                                    }}>
-                                                        At least one number (0-9)
-                                                    </span>
-                                                </div>
-                                                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                    {passwordValidation.hasSpecialChar ? (
-                                                        <Check style={{ height: "14px", width: "14px", color: "#10b981", flexShrink: 0 }} />
-                                                    ) : (
-                                                        <X style={{ height: "14px", width: "14px", color: "#ef4444", flexShrink: 0 }} />
-                                                    )}
-                                                    <span style={{
-                                                        fontSize: "12px",
-                                                        color: passwordValidation.hasSpecialChar ? "#10b981" : "#6b7280"
-                                                    }}>
-                                                        At least one special character (@$!%*?&)
-                                                    </span>
-                                                </div>
+                                                {requirementRows.map(([ok, text]) => (
+                                                    <div key={text} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                        {ok ? (
+                                                            <Check style={{ height: "14px", width: "14px", color: "var(--success-text)", flexShrink: 0 }} />
+                                                        ) : (
+                                                            <X style={{ height: "14px", width: "14px", color: "var(--text-subtle)", flexShrink: 0 }} />
+                                                        )}
+                                                        <span style={{ fontSize: "13px", color: ok ? "var(--success-text)" : "var(--text-muted)" }}>
+                                                            {text}
+                                                        </span>
+                                                    </div>
+                                                ))}
                                             </div>
                                         </div>
                                     )}
@@ -772,24 +636,12 @@ export function Auth() {
 
                         {authState === "otp" && (
                             <div>
-                                <label htmlFor="otp" style={{
-                                    display: "block",
-                                    fontSize: "14px",
-                                    fontWeight: "500",
-                                    color: "#374151",
-                                    marginBottom: "6px"
-                                }}>
+                                <label htmlFor="otp" style={labelStyle}>
                                     Enter 6-digit OTP
                                 </label>
                                 <div style={{ position: "relative" }}>
-                                    <div style={{
-                                        position: "absolute",
-                                        top: "50%",
-                                        left: "12px",
-                                        transform: "translateY(-50%)",
-                                        pointerEvents: "none"
-                                    }}>
-                                        <Key style={{ height: "20px", width: "20px", color: "#9ca3af" }} />
+                                    <div style={iconWrap}>
+                                        <Key style={iconStyle} />
                                     </div>
                                     <input
                                         id="otp"
@@ -797,122 +649,91 @@ export function Auth() {
                                         type="text"
                                         required
                                         maxLength={6}
-                                        style={{
-                                            width: "100%",
-                                            paddingLeft: "44px",
-                                            paddingRight: "12px",
-                                            height: "44px",
-                                            fontSize: "18px",
-                                            border: "1px solid #d1d5db",
-                                            borderRadius: "8px",
-                                            outline: "none",
-                                            transition: "all 0.2s",
-                                            letterSpacing: "0.25em",
-                                            boxSizing: "border-box"
-                                        }}
+                                        style={{ ...inputStyle, fontSize: "18px", letterSpacing: "0.25em", fontVariantNumeric: "tabular-nums" }}
                                         placeholder="123456"
                                         value={formData.otp}
                                         onChange={handleInputChange}
                                         onFocus={(e) => {
-                                            e.target.style.borderColor = "#0052FF";
-                                            e.target.style.boxShadow = "0 0 0 3px rgba(0, 82, 255, 0.1)";
+                                            e.target.style.borderColor = "var(--accent)";
+                                            e.target.style.boxShadow = "var(--focus-ring)";
                                         }}
                                         onBlur={(e) => {
-                                            e.target.style.borderColor = "#d1d5db";
+                                            e.target.style.borderColor = "var(--border-strong)";
                                             e.target.style.boxShadow = "none";
                                         }}
                                     />
                                 </div>
-                                <p style={{
-                                    marginTop: "8px",
-                                    fontSize: "13px",
-                                    color: "#6b7280",
-                                    margin: "8px 0 0 0"
-                                }}>
+                                <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: "8px 0 0 0", lineHeight: 1.5 }}>
                                     Please check your email {formData.email} for the code.
                                 </p>
                             </div>
                         )}
 
-                        <div>
-                            <button
-                                onClick={
-                                    authState === "signin" ? handleSignin :
-                                        authState === "signup" ? handleSignup :
-                                            handleVerifyOTP
-                                }
-                                style={{
-                                    width: "100%",
-                                    display: "flex",
-                                    justifyContent: "center",
-                                    alignItems: "center",
-                                    padding: "12px 16px",
-                                    border: "none",
-                                    borderRadius: "8px",
-                                    fontSize: "14px",
-                                    fontWeight: "500",
-                                    color: "white",
-                                    background: (authState === "signup" && formData.password && !isPasswordValid(passwordValidation)) || loading
-                                        ? "#9ca3af"
-                                        : "#0052FF",
-                                    cursor: (authState === "signup" && formData.password && !isPasswordValid(passwordValidation)) || loading
-                                        ? "not-allowed"
-                                        : "pointer",
-                                    opacity: loading ? 0.7 : 1,
-                                    transition: "all 0.2s"
-                                }}
-                                disabled={loading || (authState === "signup" ? (formData.password ? !isPasswordValid(passwordValidation) : false) : false)}
-                                onMouseEnter={(e) => {
-                                    if (!loading) e.currentTarget.style.background = "#0046DD";
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.background = "#0052FF";
-                                }}
-                            >
-                                {loading ? (
-                                    <Loader2 style={{ height: "20px", width: "20px" }} className="animate-spin" />
-                                ) : (
-                                    <>
-                                        {authState === "signin" && "Sign in"}
-                                        {authState === "signup" && "Create account"}
-                                        {authState === "otp" && "Verify & Continue"}
-                                        <ArrowRight style={{ marginLeft: "8px", height: "16px", width: "16px" }} />
-                                    </>
-                                )}
-                            </button>
-                        </div>
+                        <button
+                            onClick={
+                                authState === "signin" ? handleSignin :
+                                    authState === "signup" ? handleSignup :
+                                        handleVerifyOTP
+                            }
+                            style={{
+                                width: "100%",
+                                height: "40px",
+                                marginTop: "6px",
+                                display: "flex",
+                                justifyContent: "center",
+                                alignItems: "center",
+                                gap: "8px",
+                                padding: "0 16px",
+                                border: "none",
+                                borderRadius: "10px",
+                                fontSize: "14px",
+                                fontWeight: 600,
+                                color: submitBlocked && !loading ? "var(--text-muted)" : "var(--primary-contrast)",
+                                background: submitBlocked && !loading ? "var(--surface-4)" : "var(--primary)",
+                                cursor: submitBlocked ? "not-allowed" : "pointer",
+                                opacity: loading ? 0.8 : 1,
+                            }}
+                            disabled={loading || (authState === "signup" ? (formData.password ? !isPasswordValid(passwordValidation) : false) : false)}
+                            onMouseEnter={(e) => {
+                                if (!submitBlocked) e.currentTarget.style.background = "var(--primary-hover)";
+                            }}
+                            onMouseLeave={(e) => {
+                                if (!submitBlocked) e.currentTarget.style.background = "var(--primary)";
+                            }}
+                        >
+                            {loading ? (
+                                <Loader2 style={{ height: "18px", width: "18px" }} className="animate-spin" />
+                            ) : (
+                                <>
+                                    {authState === "signin" && "Sign in"}
+                                    {authState === "signup" && "Create account"}
+                                    {authState === "otp" && "Verify & Continue"}
+                                </>
+                            )}
+                        </button>
                     </div>
 
                     {authState === "otp" && (
-                        <div style={{ marginTop: "24px" }}>
-                            <button
-                                onClick={() => {
-                                    setAuthState("signup");
-                                    setPasswordValidation({
-                                        minLength: false,
-                                        hasUpperCase: false,
-                                        hasLowerCase: false,
-                                        hasNumber: false,
-                                        hasSpecialChar: false
-                                    });
-                                }}
-                                style={{
-                                    width: "100%",
-                                    textAlign: "center",
-                                    fontSize: "14px",
-                                    color: "#6b7280",
-                                    background: "none",
-                                    border: "none",
-                                    cursor: "pointer",
-                                    padding: "8px"
-                                }}
-                            >
-                                Change email or try again
-                            </button>
-                        </div>
+                        <button
+                            onClick={() => {
+                                setAuthState("signup");
+                                setPasswordValidation(resetValidation);
+                            }}
+                            className="auth-ghost"
+                        >
+                            Change email or try again
+                        </button>
+                    )}
+
+                    {authState !== "otp" && (
+                        <p className="auth-foot">
+                            {userType === "user"
+                                ? "Candidates can browse jobs, apply and track every interview round."
+                                : "Organizations post jobs, screen applicants and run interviews with PRISM."}
+                        </p>
                     )}
                 </div>
-            </div>
+            </main>
         </div>
     );
 }

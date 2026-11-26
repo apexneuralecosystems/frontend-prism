@@ -23,135 +23,95 @@ const benefits = [
   }
 ];
 
+const candidates: { name: string; role: string; exp: string; score: string; tags: string[]; tone: string }[] = [
+  { name: 'Sarah Chen', role: 'Senior Product Designer', exp: '7 years exp.', score: '98/100', tags: ['AI Match', 'Ready'], tone: 'success' },
+  { name: 'Marcus Johnson', role: 'Full-Stack Engineer', exp: '5 years exp.', score: '92/100', tags: ['Scheduled', 'Tomorrow 2PM'], tone: 'accent' },
+  { name: 'Emily Rodriguez', role: 'Data Scientist', exp: '4 years exp.', score: '88/100', tags: ['In Review'], tone: 'warning' },
+];
+
+const benefitsCss = `
+[data-landing] .lp-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-top: 40px; }
+[data-landing] .lp-stat { background: var(--surface); padding: 24px; }
+[data-landing] .lp-stat-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+[data-landing] .lp-stat-top svg { width: 18px; height: 18px; color: var(--text-subtle); flex-shrink: 0; }
+[data-landing] .lp-stat b { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; color: var(--text); line-height: 1.1; }
+[data-landing] .lp-stat p { font-size: 15px; line-height: 1.5; color: var(--text-muted); margin: 0; }
+[data-landing] .lp-cand { padding: 16px 20px; border-top: 1px solid var(--border); }
+[data-landing] .lp-cand-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+[data-landing] .lp-cand-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--text-muted); margin: 4px 0 10px 44px; }
+[data-landing] .lp-cand-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-left: 44px; }
+@media (max-width: 640px) {
+  [data-landing] .lp-stat-grid { grid-template-columns: 1fr; }
+  [data-landing] .lp-stat { padding: 20px; }
+  [data-landing] .lp-cand { padding: 14px 16px; }
+  [data-landing] .lp-cand-meta, [data-landing] .lp-cand-tags { margin-left: 0; }
+}
+`;
+
+const toneStyle = (tone: string) => ({
+  background: `var(--${tone}-soft)`,
+  color: `var(--${tone}-text)`,
+  border: `1px solid var(--${tone}-border)`,
+});
+
 export function BenefitsSection() {
   return (
-    <section className="py-20 bg-white relative overflow-hidden">
-      {/* Background Image with Overlay */}
-      <div className="absolute inset-0 opacity-5">
-        <img 
-          src="https://images.unsplash.com/photo-1665072204431-b3ba11bd6d06?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxkaXZlcnNlJTIwdGVhbSUyMGNvbGxhYm9yYXRpb258ZW58MXx8fHwxNzYwMDIyODYyfDA&ixlib=rb-4.1.0&q=80&w=1080"
-          alt="Team collaboration"
-          className="w-full h-full object-cover"
-        />
-      </div>
-      
-      <div className="max-w-[1440px] mx-auto px-20 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          {/* Left Column - Stats & Benefits */}
-          <div>
-            <h2 className="text-[2.5rem] text-[#1E1E1E] mb-8" style={{ fontWeight: 700 }}>
-              Real Impact on Your Hiring Process
-            </h2>
-            
-            <div className="space-y-8">
-              {benefits.map((benefit, index) => {
-                const Icon = benefit.icon;
-                return (
-                  <div key={index} className="flex items-start gap-6">
-                    <div className="flex-shrink-0">
-                      <div className="w-16 h-16 bg-[#E6ECFF] rounded-xl flex items-center justify-center">
-                        <Icon className="w-8 h-8 text-[#0052FF]" />
-                      </div>
-                    </div>
-                    
-                    <div>
-                      <div className="text-[2.5rem] text-[#0052FF] mb-2" style={{ fontWeight: 700 }}>
-                        {benefit.stat}
-                      </div>
-                      <p className="text-[1.125rem] text-[#1E1E1E]" style={{ fontWeight: 500 }}>
-                        {benefit.label}
-                      </p>
-                    </div>
+    <section className="lp-section lp-alt">
+      <style>{benefitsCss}</style>
+      <div className="lp-wrap lp-grid-2">
+        {/* Left: impact stats */}
+        <div>
+          <div className="lp-label">Benefits</div>
+          <h2 className="lp-h2">Real impact on your hiring process</h2>
+
+          <div className="lp-stat-grid">
+            {benefits.map((benefit, index) => {
+              const Icon = benefit.icon;
+              return (
+                <div key={index} className="lp-stat">
+                  <div className="lp-stat-top">
+                    <b className="lp-tnum">{benefit.stat}</b>
+                    <Icon />
                   </div>
-                );
-              })}
-            </div>
+                  <p>{benefit.label}</p>
+                </div>
+              );
+            })}
           </div>
-          
-          {/* Right Column - Visual Dashboard Mockup */}
-          <div className="relative">
-            <div className="bg-gradient-to-br from-[#0052FF] to-[#0040DD] rounded-2xl p-8 text-white shadow-2xl">
-              <div className="space-y-6">
-                {/* Header */}
-                <div className="flex items-center justify-between pb-4 border-b border-white/20">
-                  <h3 className="text-[1.5rem]" style={{ fontWeight: 600 }}>
-                    Candidate Pipeline
-                  </h3>
-                  <div className="bg-white/20 backdrop-blur-sm px-4 py-2 rounded-lg">
-                    <p className="text-sm" style={{ fontWeight: 600 }}>Live Dashboard</p>
-                  </div>
+        </div>
+
+        {/* Right: pipeline preview */}
+        <div className="lp-mock" aria-label="Candidate pipeline preview">
+          <div className="lp-pipe-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '18px 20px' }}>
+            <p className="lp-mock-title">Candidate Pipeline</p>
+            <span className="lp-pill lp-pill-neutral">Live Dashboard</span>
+          </div>
+
+          {candidates.map((c) => (
+            <div key={c.name} className="lp-cand">
+              <div className="lp-cand-top">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                  <div className="lp-avatar" style={{ width: 32, height: 32, fontSize: 12 }}>{c.name.split(' ').map((p) => p[0]).join('')}</div>
+                  <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{c.name}</p>
                 </div>
-                
-                {/* Candidate Cards */}
-                <div className="space-y-4">
-                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/20">
-                    <div className="flex items-center justify-between mb-3">
-                      <p style={{ fontWeight: 600 }}>Sarah Chen</p>
-                      <span className="bg-green-400 text-green-900 px-3 py-1 rounded-full text-sm" style={{ fontWeight: 600 }}>
-                        98/100
-                      </span>
-                    </div>
-                    <p className="text-sm text-white/80 mb-3">
-                      Senior Product Designer • 7 years exp.
-                    </p>
-                    <div className="flex gap-2">
-                      <div className="bg-white/20 px-3 py-1 rounded-full text-xs">AI Match</div>
-                      <div className="bg-white/20 px-3 py-1 rounded-full text-xs">Ready</div>
-                    </div>
-                  </div>
-                  
-                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/20">
-                    <div className="flex items-center justify-between mb-3">
-                      <p style={{ fontWeight: 600 }}>Marcus Johnson</p>
-                      <span className="bg-blue-300 text-blue-900 px-3 py-1 rounded-full text-sm" style={{ fontWeight: 600 }}>
-                        92/100
-                      </span>
-                    </div>
-                    <p className="text-sm text-white/80 mb-3">
-                      Full-Stack Engineer • 5 years exp.
-                    </p>
-                    <div className="flex gap-2">
-                      <div className="bg-white/20 px-3 py-1 rounded-full text-xs">Scheduled</div>
-                      <div className="bg-white/20 px-3 py-1 rounded-full text-xs">Tomorrow 2PM</div>
-                    </div>
-                  </div>
-                  
-                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/20">
-                    <div className="flex items-center justify-between mb-3">
-                      <p style={{ fontWeight: 600 }}>Emily Rodriguez</p>
-                      <span className="bg-yellow-300 text-yellow-900 px-3 py-1 rounded-full text-sm" style={{ fontWeight: 600 }}>
-                        88/100
-                      </span>
-                    </div>
-                    <p className="text-sm text-white/80 mb-3">
-                      Data Scientist • 4 years exp.
-                    </p>
-                    <div className="flex gap-2">
-                      <div className="bg-white/20 px-3 py-1 rounded-full text-xs">In Review</div>
-                    </div>
-                  </div>
-                </div>
+                <span className="lp-pill lp-tnum" style={toneStyle(c.tone)}>{c.score}</span>
+              </div>
+              <div className="lp-cand-meta">
+                <span>{c.role}</span>
+                <span>{c.exp}</span>
+              </div>
+              <div className="lp-cand-tags">
+                {c.tags.map((t) => <span key={t} className="lp-pill lp-pill-neutral">{t}</span>)}
               </div>
             </div>
-            
-            {/* Floating Stats */}
-            <div className="absolute -bottom-6 -left-6 bg-white rounded-xl shadow-xl p-6 border border-gray-100">
-              <p className="text-[2rem] text-[#0052FF] mb-1" style={{ fontWeight: 700 }}>156</p>
-              <p className="text-sm text-[#4A5568]">Hours Saved This Month</p>
-            </div>
+          ))}
+
+          <div className="lp-pipe-foot" style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '14px 20px', borderTop: '1px solid var(--border)', background: 'var(--surface-2)' }}>
+            <b className="lp-tnum" style={{ fontSize: 20, fontWeight: 600, color: 'var(--text)' }}>156</b>
+            <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>Hours Saved This Month</span>
           </div>
         </div>
       </div>
-      
-      {/* Mobile Responsive Adjustments */}
-      <style>{`
-        @media (max-width: 1024px) {
-          .max-w-\\[1440px\\] {
-            padding-left: 2rem;
-            padding-right: 2rem;
-          }
-        }
-      `}</style>
     </section>
   );
 }

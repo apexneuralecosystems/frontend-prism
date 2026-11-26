@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL } from '../config/api';
+import { Mic as IcMic, Lock as IcLock, CircleX as IcCircleX, CircleCheck as IcCircleCheck, Bot as IcBot, User as IcUser, Headphones as IcHeadphones, VolumeX as IcVolumeX, Clock as IcClock, TriangleAlert as IcAlert, Camera as IcCamera, Check as IcCheck, PhoneOff as IcPhoneOff, MessageSquare as IcMessage } from 'lucide-react';
 
 interface TranscriptMessage {
     timestamp: string;
@@ -23,6 +24,8 @@ export function AIInterview() {
     const [aiSpeaking, setAiSpeaking] = useState(false);
     const [candidateSpeaking, setCandidateSpeaking] = useState(false);
     const [interviewFinishedByAI, setInterviewFinishedByAI] = useState(false);
+    const [saveProgress, setSaveProgress] = useState<{ done: number; total: number } | null>(null);
+    const [saveFailed, setSaveFailed] = useState(false);
     const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
     const [interviewInfo, setInterviewInfo] = useState<{ role?: string; company?: string; round?: string } | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -74,6 +77,14 @@ export function AIInterview() {
     const endInterviewRef = useRef<() => void>(() => {});
     // Barge-in filter: only real speech (not a cough/door/background noise) stops the AI
     const aiSpeakingRef = useRef<boolean>(false);
+    const finishedByAIRef = useRef<boolean>(false);
+    // Recording is uploaded in pieces DURING the interview so almost nothing is left at the end
+    const sentCountRef = useRef<{ main: number; camera: number }>({ main: 0, camera: 0 });
+    const pieceIndexRef = useRef<{ main: number; camera: number }>({ main: 0, camera: 0 });
+    const uploadTimerRef = useRef<number | null>(null);
+    const uploadQueueRef = useRef<Promise<void>>(Promise.resolve());
+    // Backup copy of the transcript as this browser saw it (server keeps its own copy too)
+    const transcriptRef = useRef<TranscriptMessage[]>([]);
     const bargeInTimerRef = useRef<number | null>(null);
 
     useEffect(() => {
@@ -110,6 +121,10 @@ export function AIInterview() {
         }, 1000);
         return () => clearInterval(t);
     }, [status]);
+
+    useEffect(() => {
+        transcriptRef.current = transcript;
+    }, [transcript]);
 
     useEffect(() => {
         // Auto-scroll transcript to bottom
@@ -199,7 +214,15 @@ export function AIInterview() {
         setCalibrationImages([]);
         setCalibrationStep(0);
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            let stream: MediaStream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            } catch (firstErr) {
+                // camera can be briefly busy (e.g. right after the mic check) - wait and retry once
+                console.warn('Calibration camera busy, retrying:', firstErr);
+                await new Promise((r) => setTimeout(r, 800));
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            }
             calibrationStreamRef.current = stream;
             if (calibrationVideoRef.current) {
                 calibrationVideoRef.current.srcObject = stream;
@@ -441,9 +464,62 @@ export function AIInterview() {
         }
     };
 
+    /** Upload the chunks recorded since the last upload as the next piece (retries 3x). */
+    const sendPiece = (kind: 'main' | 'camera', final: boolean) => {
+        const chunks = kind === 'main' ? recordedChunksRef.current : cameraRecordedChunksRef.current;
+        const from = sentCountRef.current[kind];
+        const newChunks = chunks.slice(from);
+        if (!newChunks.length && !final) return uploadQueueRef.current;
+        sentCountRef.current[kind] = chunks.length;
+        const index = pieceIndexRef.current[kind]++;
+        const blob = new Blob(newChunks, { type: mediaRecorderMimeTypeRef.current || 'video/webm' });
+        const sid = sessionIdRef.current || '';
+        const job = async () => {
+            for (let attempt = 0; attempt < 4; attempt++) {
+                try {
+                    const fd = new FormData();
+                    fd.append('session_id', sid);
+                    fd.append('kind', kind);
+                    fd.append('index', String(index));
+                    fd.append('final', final ? 'true' : 'false');
+                    fd.append('file', blob, `${kind}_${index}.webm`);
+                    const r = await fetch(`${API_BASE_URL}/api/ai-interview/recording-chunk`, { method: 'POST', body: fd });
+                    if (r.ok) return;
+                } catch (_e) { /* network blip: retry */ }
+                await new Promise((res) => setTimeout(res, 1500 * (attempt + 1)));
+            }
+            throw new Error(`upload failed (${kind} #${index})`);
+        };
+        // pieces go one after another so the server always gets them in order
+        uploadQueueRef.current = uploadQueueRef.current.then(job, job);
+        return uploadQueueRef.current;
+    };
+
+    const saveTranscriptBackup = (keepalive = false) => {
+        const sid = sessionIdRef.current;
+        if (!sid) return Promise.resolve();
+        const lines = transcriptRef.current
+            .filter((m: any) => !m.streaming && (m.text || '').trim())
+            .map((m) => ({ role: m.role, text: m.text, timestamp: m.timestamp }));
+        if (!lines.length) return Promise.resolve();
+        return fetch(`${API_BASE_URL}/api/ai-interview/client-transcript`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: sid, lines }),
+            keepalive,
+        }).then(() => undefined).catch(() => undefined);
+    };
+
     const startRecordersOnce = () => {
         if (recordingStartedRef.current) return;
         recordingStartedRef.current = true;
+        if (uploadTimerRef.current === null) {
+            uploadTimerRef.current = window.setInterval(() => {
+                saveTranscriptBackup();
+                sendPiece('main', false).catch(() => {});
+                if (cameraRecorderRef.current) sendPiece('camera', false).catch(() => {});
+            }, 15000);
+        }
         if (mediaRecorderRef.current) {
             recordedChunksRef.current = [];
             mediaRecorderRef.current.start(1000);
@@ -602,11 +678,32 @@ export function AIInterview() {
                 aiSpeakingRef.current = true;
                 setAiSpeaking(true);
                 break;
+            case 'conversation.item.input_audio_transcription.delta': {
+                // candidate's words appear live while they speak
+                const delta = ev.delta || '';
+                if (!delta) break;
+                setTranscript((prev) => {
+                    const i = prev.findIndex((m: any) => m.role === 'user' && m.itemId === ev.item_id);
+                    if (i >= 0) {
+                        const next = [...prev];
+                        next[i] = { ...next[i], text: next[i].text + delta };
+                        return next;
+                    }
+                    return [...prev, { timestamp: new Date().toISOString(), role: 'user', text: delta, itemId: ev.item_id } as any];
+                });
+                break;
+            }
             case 'conversation.item.input_audio_transcription.completed': {
                 const text = (ev.transcript || '').trim();
-                if (text) {
-                    setTranscript((prev) => [...prev, { timestamp: new Date().toISOString(), role: 'user', text }]);
-                }
+                setTranscript((prev) => {
+                    const i = prev.findIndex((m: any) => m.role === 'user' && m.itemId === ev.item_id);
+                    if (i >= 0) {
+                        const next = [...prev];
+                        next[i] = { timestamp: next[i].timestamp, role: 'user', text: text || next[i].text };
+                        return next;
+                    }
+                    return text ? [...prev, { timestamp: new Date().toISOString(), role: 'user', text }] : prev;
+                });
                 break;
             }
             case 'response.output_audio_transcript.delta':
@@ -633,13 +730,22 @@ export function AIInterview() {
                     }
                     return full ? [...prev, { timestamp: new Date().toISOString(), role: 'assistant', text: full }] : prev;
                 });
-                if (/interview is now complete/i.test(full)) setInterviewFinishedByAI(true);
+                if (/interview is now complete/i.test(full)) {
+                    setInterviewFinishedByAI(true);
+                    finishedByAIRef.current = true;
+                    // fallback if the "audio finished" event never comes
+                    window.setTimeout(() => endInterviewRef.current(), 15000);
+                }
                 break;
             }
             case 'output_audio_buffer.stopped':
             case 'output_audio_buffer.cleared':
                 aiSpeakingRef.current = false;
                 setAiSpeaking(false);
+                if (finishedByAIRef.current) {
+                    // closing sentence finished playing -> end and save automatically (no open call wasting credits)
+                    window.setTimeout(() => endInterviewRef.current(), 3000);
+                }
                 break;
             case 'response.done':
                 // audio may still be playing; output_audio_buffer.stopped marks the real end
@@ -652,121 +758,78 @@ export function AIInterview() {
         }
     };
 
+    const stopRecorder = (rec: MediaRecorder | null) =>
+        new Promise<void>((resolve) => {
+            if (!rec || rec.state === 'inactive') return resolve();
+            rec.addEventListener('stop', () => resolve(), { once: true });
+            try { rec.stop(); } catch (_e) { resolve(); }
+            window.setTimeout(resolve, 3000);
+        });
+
     const endInterview = async () => {
         if (intentionalEndRef.current) return;
+        intentionalEndRef.current = true;
+        setStatus('ending');
+        if (uploadTimerRef.current !== null) {
+            window.clearInterval(uploadTimerRef.current);
+            uploadTimerRef.current = null;
+        }
+        // 1. End the AI call first (stops credits being used)
+        closePeer();
+        if (remoteAudioRef.current) {
+            remoteAudioRef.current.pause();
+            remoteAudioRef.current.srcObject = null;
+        }
+        // 2. Finish both recordings (wait for their last data)
+        await Promise.all([stopRecorder(mediaRecorderRef.current), stopRecorder(cameraRecorderRef.current)]);
+        setIsRecording(false);
+        [micStreamRef, screenStreamRef, cameraStreamRef].forEach((ref) => {
+            ref.current?.getTracks().forEach((t) => t.stop());
+            ref.current = null;
+        });
+        // 3. Save the transcript backup, then mark the interview complete (scoring runs on the server)
+        await saveTranscriptBackup(true);
         try {
-            intentionalEndRef.current = true;
-            setStatus('ending');
-
-            // 1. End voice agent first: close the WebRTC call and stop AI audio
-            closePeer();
-            if (remoteAudioRef.current) {
-                remoteAudioRef.current.pause();
-                remoteAudioRef.current.srcObject = null;
-            }
-            if (micStreamRef.current) {
-                micStreamRef.current.getTracks().forEach((t) => t.stop());
-                micStreamRef.current = null;
-            }
-
-            // 2. Stop recorders first (before stopping streams)
-            if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-                mediaRecorderRef.current.stop();
-                setIsRecording(false);
-            }
-            if (cameraRecorderRef.current && cameraRecorderRef.current.state !== 'inactive') {
-                cameraRecorderRef.current.stop();
-            }
-
-            // 3. Stop camera and screen streams
-            if (screenStreamRef.current) {
-                screenStreamRef.current.getTracks().forEach((t) => t.stop());
-                screenStreamRef.current = null;
-            }
-            if (cameraStreamRef.current) {
-                cameraStreamRef.current.getTracks().forEach((t) => t.stop());
-                cameraStreamRef.current = null;
-            }
-
-            // 4. Wait for recordings to finalize
-            await new Promise(resolve => setTimeout(resolve, 1500));
-
-            // 5. Upload recordings
-            await uploadRecording();
-            await uploadCameraRecording();
-
-            // 6. Mark interview as complete
             await fetch(`${API_BASE_URL}/api/ai-interview/complete`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ session_id: sessionIdRef.current || sessionId })
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: sessionIdRef.current || sessionId }),
+                keepalive: true,
             });
-
-            setStatus('complete');
-
-        } catch (err: any) {
-            console.error('Error ending interview:', err);
-            setError('Error ending interview: ' + err.message);
+        } catch (err) {
+            console.warn('complete call failed (server will still finish the interview):', err);
         }
+        // 4. Upload what is left of the recordings (most of it is already uploaded during the interview)
+        const kinds: ('main' | 'camera')[] = cameraRecorderRef.current ? ['main', 'camera'] : ['main'];
+        setSaveProgress({ done: 0, total: kinds.length });
+        let failed = false;
+        for (const k of kinds) {
+            try {
+                await sendPiece(k, true);
+            } catch (e) {
+                console.error('Recording upload failed:', e);
+                failed = true;
+            }
+            setSaveProgress((p) => (p ? { ...p, done: p.done + 1 } : p));
+        }
+        setSaveFailed(failed);
+        setStatus('complete');
     };
 
     endInterviewRef.current = endInterview;
 
-    const uploadRecording = async () => {
-        try {
-            if (recordedChunksRef.current.length === 0) {
-                console.warn('No recording data to upload');
-                return;
-            }
-
-            const mimeType = mediaRecorderMimeTypeRef.current || 'video/webm';
-            const blob = new Blob(recordedChunksRef.current, { type: mimeType });
-            const formData = new FormData();
-            formData.append('file', blob, `interview_${sessionId}.webm`);
-            formData.append('session_id', sessionId || '');
-
-            const response = await fetch(`${API_BASE_URL}/api/ai-interview/save-recording`, {
-                method: 'POST',
-                body: formData
-            });
-
-            if (!response.ok) {
-                throw new Error('Failed to upload recording');
-            }
-
-            console.log('✅ Main recording uploaded successfully');
-        } catch (err) {
-            console.error('Error uploading recording:', err);
-        }
-    };
-
-    const uploadCameraRecording = async () => {
-        try {
-            if (cameraRecordedChunksRef.current.length === 0) {
-                return;
-            }
-            const mimeType = mediaRecorderMimeTypeRef.current || 'video/webm';
-            const blob = new Blob(cameraRecordedChunksRef.current, { type: mimeType });
-            const formData = new FormData();
-            formData.append('file', blob, `camera_${sessionId}.webm`);
-            formData.append('session_id', sessionId || '');
-            formData.append('live_tracked', 'false');
-
-            const response = await fetch(`${API_BASE_URL}/api/ai-interview/save-camera-recording`, {
-                method: 'POST',
-                body: formData
-            });
-
-            if (!response.ok) {
-                throw new Error('Failed to upload camera recording');
-            }
-            console.log('✅ Camera recording uploaded (face/eye tracking)');
-        } catch (err) {
-            console.error('Error uploading camera recording:', err);
-        }
-    };
+    // Warn before closing the tab while the interview is running or still saving
+    useEffect(() => {
+        const busy = status === 'active' || status === 'reconnecting' || status === 'ending';
+        if (!busy) return;
+        const onBeforeUnload = (e: BeforeUnloadEvent) => {
+            e.preventDefault();
+            e.returnValue = 'Your interview is still being saved. Please keep this tab open.';
+            return e.returnValue;
+        };
+        window.addEventListener('beforeunload', onBeforeUnload);
+        return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    }, [status]);
 
     const cleanup = () => {
         if (calibrationStreamRef.current) {
@@ -799,142 +862,187 @@ export function AIInterview() {
         return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     };
 
+    // ---------------------------------------------------------------- presentation helpers
+    const pageStyle: React.CSSProperties = {
+        minHeight: '100vh',
+        background: 'var(--bg)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '24px 16px',
+    };
+    const cardStyle: React.CSSProperties = {
+        background: 'var(--surface)',
+        border: '1px solid var(--border)',
+        borderRadius: 14,
+        padding: '32px',
+        maxWidth: 480,
+        width: '100%',
+        boxShadow: 'var(--shadow-sm)',
+    };
+    const iconTile = (bg: string, border: string): React.CSSProperties => ({
+        width: 44,
+        height: 44,
+        borderRadius: 10,
+        background: bg,
+        border: `1px solid ${border}`,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 20,
+    });
+    const titleStyle: React.CSSProperties = { color: 'var(--text)', margin: '0 0 8px', fontSize: 22, fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.3 };
+    const bodyStyle: React.CSSProperties = { color: 'var(--text-muted)', margin: 0, fontSize: 15, lineHeight: 1.6 };
+    const primaryBtn = (enabled: boolean): React.CSSProperties => ({
+        width: '100%',
+        height: 44,
+        padding: '0 20px',
+        borderRadius: 10,
+        border: '1px solid transparent',
+        background: enabled ? 'var(--primary)' : 'var(--surface-4)',
+        color: enabled ? 'var(--primary-contrast)' : 'var(--text-subtle)',
+        fontSize: 15,
+        fontWeight: 600,
+        cursor: enabled ? 'pointer' : 'not-allowed',
+    });
+    const secondaryBtn = (enabled: boolean): React.CSSProperties => ({
+        height: 40,
+        padding: '0 16px',
+        borderRadius: 10,
+        border: '1px solid var(--border-strong)',
+        background: 'var(--surface)',
+        color: enabled ? 'var(--text)' : 'var(--text-subtle)',
+        fontSize: 14,
+        fontWeight: 600,
+        cursor: enabled ? 'pointer' : 'not-allowed',
+    });
+    const Spinner = ({ size = 40 }: { size?: number }) => (
+        <div aria-hidden="true" style={{ width: size, height: size, border: '3px solid var(--border)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'aispin 0.9s linear infinite' }} />
+    );
+    const keyframes = (
+        <style>{`
+            @keyframes aispin { to { transform: rotate(360deg); } }
+            @keyframes aibar { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+            @keyframes airec { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+            @media (max-width: 480px) {
+                .ai-card { padding: 24px 20px !important; }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .ai-bars span { animation: none !important; transform: scaleY(0.7) !important; }
+            }
+        `}</style>
+    );
+
     // Start screen: user must tap to allow mic (required on real mobile)
     if (status === 'ready') {
+        const canStart = consentGiven && micCheck !== 'checking';
         return (
-            <div style={{
-                minHeight: '100vh',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '20px'
-            }}>
-                <div style={{
-                    background: 'white',
-                    borderRadius: '20px',
-                    padding: '40px',
-                    maxWidth: '440px',
-                    width: '100%',
-                    textAlign: 'center',
-                    boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
-                }}>
-                    <div style={{ fontSize: '56px', marginBottom: '20px' }}>🎤</div>
-                    <h2 style={{ color: '#1e293b', marginBottom: '12px', fontSize: '22px', fontWeight: '700' }}>
-                        AI Interview
-                    </h2>
-                    <p style={{ color: '#64748b', marginBottom: '28px', fontSize: '15px', lineHeight: 1.5 }}>
+            <div style={pageStyle}>
+                <div className="ai-card" style={cardStyle}>
+                    <div style={iconTile('var(--surface-3)', 'var(--border)')}><IcMic style={{ width: 20, height: 20, color: 'var(--text)' }} /></div>
+                    <h2 style={titleStyle}>AI Interview</h2>
+                    <p style={bodyStyle}>
                         When you tap Start, we'll check your microphone for 3 seconds, then take 4 calibration photos for face and eye tracking.
                     </p>
-                    <div style={{ textAlign: 'left', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '12px 14px', marginBottom: '16px', fontSize: '13px', color: '#1e3a8a', lineHeight: 1.6 }}>
-                        <strong>For the best interview:</strong>
-                        <div>🎧 Use earphones or a headset (stops echo)</div>
-                        <div>🤫 Sit in a quiet room - no TV, music or people talking</div>
-                        <div>⏸️ Take your time - the interviewer waits until you finish</div>
+
+                    <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--border)' }}>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 12 }}>For the best interview:</div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            {[
+                                { Icon: IcHeadphones, text: 'Use earphones or a headset (stops echo)' },
+                                { Icon: IcVolumeX, text: 'Sit in a quiet room - no TV, music or people talking' },
+                                { Icon: IcClock, text: 'Take your time - the interviewer waits until you finish' },
+                            ].map(({ Icon, text }) => (
+                                <div key={text} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', fontSize: 14, color: 'var(--text-2)', lineHeight: 1.5 }}>
+                                    <Icon style={{ width: 16, height: 16, color: 'var(--accent-text)', flexShrink: 0, marginTop: 2 }} />
+                                    <span>{text}</span>
+                                </div>
+                            ))}
+                        </div>
                     </div>
+
                     {micCheck === 'checking' && (
-                        <div role="status" style={{ background: '#f1f5f9', borderRadius: '12px', padding: '12px', marginBottom: '16px', fontSize: '14px', color: '#334155' }}>
-                            🎙️ Checking your microphone… please stay silent for 3 seconds.
+                        <div role="status" style={{ display: 'flex', gap: 12, alignItems: 'center', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 10, padding: '12px 14px', marginTop: 20, fontSize: 14, color: 'var(--text-2)', lineHeight: 1.5 }}>
+                            <Spinner size={18} />
+                            <span>Checking your microphone… please stay silent for 3 seconds.</span>
                         </div>
                     )}
                     {micCheck === 'noisy' && (
-                        <div role="alert" style={{ background: '#fef3c7', border: '1px solid #f59e0b', borderRadius: '12px', padding: '12px', marginBottom: '16px', fontSize: '14px', color: '#92400e', textAlign: 'left' }}>
-                            <strong>It's quite noisy around you</strong>{noiseDb !== null ? ` (${noiseDb} dB)` : ''}. Background sound can confuse the AI interviewer.
-                            Please move to a quieter place or use earphones, then check again.
-                            <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' }}>
-                                <button type="button" onClick={startWithMicCheck} style={{ background: '#f59e0b', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 14px', fontWeight: 700, cursor: 'pointer' }}>Check again</button>
-                                <button type="button" onClick={startCalibration} style={{ background: 'white', color: '#92400e', border: '1px solid #f59e0b', borderRadius: '8px', padding: '8px 14px', fontWeight: 600, cursor: 'pointer' }}>Continue anyway</button>
+                        <div role="alert" style={{ background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: 10, padding: '14px 16px', marginTop: 20, fontSize: 14, color: 'var(--text-2)', lineHeight: 1.55 }}>
+                            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                                <IcAlert style={{ width: 18, height: 18, color: 'var(--warning-text)', flexShrink: 0, marginTop: 1 }} />
+                                <div>
+                                    <strong style={{ color: 'var(--warning-text)', fontWeight: 600 }}>It's quite noisy around you</strong>{noiseDb !== null ? ` (${noiseDb} dB)` : ''}. Background sound can confuse the AI interviewer.
+                                    Please move to a quieter place or use earphones, then check again.
+                                </div>
+                            </div>
+                            <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap', paddingLeft: 28 }}>
+                                <button type="button" onClick={startWithMicCheck} style={{ height: 36, padding: '0 14px', borderRadius: 10, border: '1px solid transparent', background: 'var(--primary)', color: 'var(--primary-contrast)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Check again</button>
+                                <button type="button" onClick={startCalibration} style={{ height: 36, padding: '0 14px', borderRadius: 10, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Continue anyway</button>
                             </div>
                         </div>
                     )}
                     {micCheck === 'denied' && (
-                        <div role="alert" style={{ background: '#fee2e2', borderRadius: '12px', padding: '12px', marginBottom: '16px', fontSize: '14px', color: '#991b1b' }}>
-                            We couldn't access your microphone. Please allow microphone access in your browser and try again.
+                        <div role="alert" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: 'var(--danger-soft)', border: '1px solid var(--danger-border)', borderRadius: 10, padding: '12px 14px', marginTop: 20, fontSize: 14, color: 'var(--danger-text)', lineHeight: 1.5 }}>
+                            <IcCircleX style={{ width: 18, height: 18, flexShrink: 0, marginTop: 1 }} />
+                            <span>We couldn't access your microphone. Please allow microphone access in your browser and try again.</span>
                         </div>
                     )}
-                    <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', textAlign: 'left', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 14px', marginBottom: '20px', cursor: 'pointer' }}>
+
+                    <label style={{ display: 'flex', gap: 12, alignItems: 'flex-start', border: `1px solid ${consentGiven ? 'var(--accent-border)' : 'var(--border)'}`, background: consentGiven ? 'var(--accent-soft)' : 'var(--surface-2)', borderRadius: 10, padding: '14px 16px', margin: '20px 0', cursor: 'pointer' }}>
                         <input
                             type="checkbox"
                             checked={consentGiven}
                             onChange={(e) => setConsentGiven(e.target.checked)}
-                            style={{ marginTop: '3px', width: '18px', height: '18px', flexShrink: 0 }}
+                            style={{ marginTop: 2, width: 18, height: 18, flexShrink: 0, cursor: 'pointer' }}
                             aria-label="I agree to be recorded"
                         />
-                        <span style={{ color: '#334155', fontSize: '13px', lineHeight: 1.5 }}>
-                            I understand this interview is conducted by an AI interviewer and that my <strong>audio, camera, screen and transcript will be recorded</strong> and reviewed by the hiring team for this job only.
+                        <span style={{ color: 'var(--text-2)', fontSize: 14, lineHeight: 1.55 }}>
+                            I understand this interview is conducted by an AI interviewer and that my <strong style={{ color: 'var(--text)', fontWeight: 600 }}>audio, camera, screen and transcript will be recorded</strong> and reviewed by the hiring team for this job only.
                         </span>
                     </label>
                     <button
                         type="button"
                         onClick={startWithMicCheck}
                         disabled={!consentGiven || micCheck === 'checking'}
-                        style={{
-                            opacity: consentGiven && micCheck !== 'checking' ? 1 : 0.5,
-                            cursor: consentGiven && micCheck !== 'checking' ? 'pointer' : 'not-allowed',
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '12px',
-                            padding: '16px 32px',
-                            fontSize: '17px',
-                            fontWeight: '700',
-                            
-                            boxShadow: '0 6px 20px rgba(102, 126, 234, 0.4)',
-                            width: '100%'
-                        }}
+                        style={primaryBtn(canStart)}
                     >
                         Start interview
                     </button>
                 </div>
+                {keyframes}
             </div>
         );
     }
 
     if (status === 'calibration') {
+        const startDisabled = calibrationImages.length < 4 || status === 'initializing' || status === 'connecting';
         return (
-            <div style={{
-                minHeight: '100vh',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '20px'
-            }}>
-                <div style={{
-                    background: 'white',
-                    borderRadius: '20px',
-                    padding: '32px',
-                    maxWidth: '560px',
-                    width: '100%',
-                    boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
-                }}>
-                    <h2 style={{ color: '#1e293b', marginBottom: '8px', fontSize: '22px', fontWeight: '700', textAlign: 'center' }}>
-                        Calibration
-                    </h2>
-                    <p style={{ color: '#64748b', marginBottom: '20px', fontSize: '14px', textAlign: 'center', lineHeight: 1.5 }}>
+            <div style={pageStyle}>
+                <div className="ai-card" style={{ ...cardStyle, maxWidth: 560 }}>
+                    <h2 style={titleStyle}>Calibration</h2>
+                    <p style={{ ...bodyStyle, fontSize: 14 }}>
                         These photos will be used to calibrate face and eye tracking when your interview is reviewed.
                     </p>
-                    <p style={{
-                        color: '#667eea',
-                        marginBottom: '16px',
-                        fontSize: '15px',
-                        fontWeight: '600',
-                        textAlign: 'center',
-                        background: '#f0f4ff',
-                        padding: '12px',
-                        borderRadius: '8px'
-                    }}>
+
+                    <div style={{ display: 'flex', gap: 6, margin: '20px 0 10px' }} aria-hidden="true">
+                        {[0, 1, 2, 3].map((i) => (
+                            <div key={i} style={{ flex: 1, height: 4, borderRadius: 999, background: i < calibrationImages.length ? 'var(--accent)' : i === calibrationStep ? 'var(--border-strong)' : 'var(--surface-4)' }} />
+                        ))}
+                    </div>
+                    <p style={{ color: 'var(--text)', margin: '0 0 14px', fontSize: 14, fontWeight: 600, lineHeight: 1.5 }}>
                         Step {calibrationStep + 1} of 4: {calibrationLabels[calibrationStep]}
                     </p>
 
                     <div style={{
                         position: 'relative',
-                        borderRadius: '12px',
+                        borderRadius: 12,
                         overflow: 'hidden',
-                        background: '#111',
+                        background: '#0d0f12',
+                        border: '1px solid var(--border)',
                         width: '100%',
                         aspectRatio: '4/3',
-                        marginBottom: '20px'
+                        marginBottom: 16
                     }}>
                         <video
                             ref={calibrationVideoRef}
@@ -945,178 +1053,164 @@ export function AIInterview() {
                                 width: '100%',
                                 height: '100%',
                                 objectFit: 'cover',
-                                transform: 'scaleX(-1)'
+                                transform: 'scaleX(-1)',
+                                display: 'block'
                             }}
                         />
+                        <div aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '50%', width: '38%', height: '64%', transform: 'translate(-50%, -50%)', border: '2px dashed rgba(255,255,255,0.55)', borderRadius: '50%', pointerEvents: 'none' }} />
                     </div>
 
-                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginBottom: '16px' }}>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 20 }}>
                         <button
                             type="button"
                             onClick={captureCalibrationImage}
                             disabled={calibrationImages.length >= 4}
                             style={{
-                                background: calibrationImages.length >= 4 ? '#94a3b8' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '12px',
-                                padding: '12px 24px',
-                                fontSize: '15px',
-                                fontWeight: '600',
+                                height: 40,
+                                padding: '0 18px',
+                                borderRadius: 10,
+                                border: '1px solid transparent',
+                                background: calibrationImages.length >= 4 ? 'var(--surface-4)' : 'var(--primary)',
+                                color: calibrationImages.length >= 4 ? 'var(--text-subtle)' : 'var(--primary-contrast)',
+                                fontSize: 14,
+                                fontWeight: 600,
                                 cursor: calibrationImages.length >= 4 ? 'not-allowed' : 'pointer',
-                                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.4)'
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 8
                             }}
                         >
+                            <IcCamera style={{ width: 16, height: 16 }} />
                             Capture
                         </button>
                         <button
                             type="button"
                             onClick={retakeCalibration}
                             disabled={calibrationImages.length === 0}
-                            style={{
-                                background: calibrationImages.length === 0 ? '#e2e8f0' : '#64748b',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '12px',
-                                padding: '12px 24px',
-                                fontSize: '15px',
-                                fontWeight: '600',
-                                cursor: calibrationImages.length === 0 ? 'not-allowed' : 'pointer'
-                            }}
+                            style={secondaryBtn(calibrationImages.length > 0)}
                         >
                             Retake
                         </button>
+                        {calibrationImages.length > 0 && (
+                            <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: '0 0 0 auto', fontVariantNumeric: 'tabular-nums' }}>
+                                Captured: {calibrationImages.length} of 4
+                            </p>
+                        )}
                     </div>
-
-                    {calibrationImages.length > 0 && (
-                        <p style={{ color: '#64748b', fontSize: '14px', textAlign: 'center', marginBottom: '16px' }}>
-                            Captured: {calibrationImages.length} of 4
-                        </p>
-                    )}
 
                     <button
                         type="button"
                         onClick={proceedToInterview}
-                        disabled={calibrationImages.length < 4 || status === 'initializing' || status === 'connecting'}
-                        style={{
-                            background: calibrationImages.length < 4 || status === 'initializing' || status === 'connecting' ? '#e2e8f0' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                            color: calibrationImages.length < 4 || status === 'initializing' || status === 'connecting' ? '#94a3b8' : 'white',
-                            border: 'none',
-                            borderRadius: '12px',
-                            padding: '14px 28px',
-                            fontSize: '16px',
-                            fontWeight: '700',
-                            cursor: calibrationImages.length < 4 || status === 'initializing' || status === 'connecting' ? 'not-allowed' : 'pointer',
-                            boxShadow: calibrationImages.length >= 4 && status !== 'initializing' && status !== 'connecting' ? '0 6px 20px rgba(16, 185, 129, 0.4)' : 'none',
-                            width: '100%'
-                        }}
+                        disabled={startDisabled}
+                        style={{ ...primaryBtn(!startDisabled), background: startDisabled ? 'var(--surface-4)' : 'var(--cta)', color: startDisabled ? 'var(--text-subtle)' : '#ffffff' }}
                     >
                         Start Interview
                     </button>
                 </div>
+                {keyframes}
             </div>
         );
     }
 
     if (status === 'error') {
+        const already = error?.includes('already completed');
         return (
-            <div style={{
-                minHeight: '100vh',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '20px'
-            }}>
-                <div style={{
-                    background: 'white',
-                    borderRadius: '20px',
-                    padding: '40px',
-                    maxWidth: '500px',
-                    width: '100%',
-                    textAlign: 'center',
-                    boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
-                }}>
-                    <div style={{ fontSize: '64px', marginBottom: '20px' }}>
-                        {error?.includes('already completed') ? '🔒' : '❌'}
+            <div style={pageStyle}>
+                <div className="ai-card" style={cardStyle}>
+                    <div style={iconTile('var(--danger-soft)', 'var(--danger-border)')}>
+                        {already ? <IcLock style={{ width: 20, height: 20, color: 'var(--danger-text)' }} /> : <IcCircleX style={{ width: 20, height: 20, color: 'var(--danger-text)' }} />}
                     </div>
-                    <h2 style={{ color: '#dc2626', marginBottom: '16px', fontSize: '24px', fontWeight: '700' }}>
-                        {error?.includes('already completed') ? 'Interview Already Completed' : 'Interview Error'}
+                    <h2 style={titleStyle}>
+                        {already ? 'Interview Already Completed' : 'Interview Error'}
                     </h2>
-                    <p style={{ color: '#6b7280', marginBottom: '24px', fontSize: '16px' }}>
+                    <p style={{ ...bodyStyle, marginBottom: 24 }}>
                         {error || 'An unexpected error occurred'}
                     </p>
-                    <button
-                        onClick={() => navigate('/')}
-                        style={{
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '12px',
-                            padding: '14px 28px',
-                            fontSize: '16px',
-                            fontWeight: '700',
-                            cursor: 'pointer',
-                            boxShadow: '0 6px 20px rgba(102, 126, 234, 0.4)'
-                        }}
-                    >
+                    <button onClick={() => navigate('/')} style={secondaryBtn(true)}>
                         Return to Home
                     </button>
                 </div>
+                {keyframes}
+            </div>
+        );
+    }
+
+    if (status === 'ending') {
+        const pct = saveProgress && saveProgress.total > 0 ? Math.round((saveProgress.done / saveProgress.total) * 100) : null;
+        return (
+            <div style={pageStyle}>
+                <div role="status" className="ai-card" style={cardStyle}>
+                    <div style={{ marginBottom: 20 }}><Spinner size={36} /></div>
+                    <h2 style={titleStyle}>Saving your interview…</h2>
+                    <p style={bodyStyle}>
+                        Please <strong style={{ color: 'var(--text)', fontWeight: 600 }}>keep this tab open</strong>. This usually takes less than a minute (up to 2-3 minutes on a slow connection).
+                    </p>
+                    {saveProgress && (
+                        <div style={{ marginTop: 20 }}>
+                            <div style={{ height: 6, borderRadius: 999, background: 'var(--surface-4)', overflow: 'hidden' }}>
+                                <div style={{ height: '100%', width: `${pct ?? 0}%`, background: 'var(--accent)', borderRadius: 999, transition: 'width 300ms ease' }} />
+                            </div>
+                            <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: '8px 0 0', fontVariantNumeric: 'tabular-nums' }}>
+                                Uploading recordings: {saveProgress.done} of {saveProgress.total}
+                            </p>
+                        </div>
+                    )}
+                </div>
+                {keyframes}
             </div>
         );
     }
 
     if (status === 'complete') {
         return (
-            <div style={{
-                minHeight: '100vh',
-                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '20px'
-            }}>
-                <div style={{
-                    background: 'white',
-                    borderRadius: '20px',
-                    padding: '40px',
-                    maxWidth: '500px',
-                    width: '100%',
-                    textAlign: 'center',
-                    boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
-                }}>
-                    <div style={{ fontSize: '64px', marginBottom: '20px' }}>✅</div>
-                    <h2 style={{ color: '#059669', marginBottom: '16px', fontSize: '24px', fontWeight: '700' }}>
+            <div style={pageStyle}>
+                <div className="ai-card" style={cardStyle}>
+                    <div style={iconTile('var(--success-soft)', 'var(--success-border)')}><IcCircleCheck style={{ width: 22, height: 22, color: 'var(--success-text)' }} /></div>
+                    <h2 style={titleStyle}>
                         Interview Complete!
                     </h2>
-                    <p style={{ color: '#6b7280', marginBottom: '16px', fontSize: '16px' }}>
+                    <p style={bodyStyle}>
                         Thank you for completing the AI interview. Your responses have been recorded and will be reviewed by the hiring team.
                     </p>
-                    <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '24px' }}>
-                        You can close this tab now.
-                    </p>
-                    <button
-                        onClick={() => navigate('/')}
-                        style={{
-                            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '12px',
-                            padding: '14px 28px',
-                            fontSize: '16px',
-                            fontWeight: '700',
-                            cursor: 'pointer',
-                            boxShadow: '0 6px 20px rgba(16, 185, 129, 0.4)',
-                            transition: 'all 0.2s'
-                        }}
-                    >
+                    {saveFailed ? (
+                        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: 10, padding: '12px 14px', marginTop: 20, fontSize: 14, color: 'var(--text-2)', lineHeight: 1.5 }}>
+                            <IcAlert style={{ width: 16, height: 16, color: 'var(--warning-text)', flexShrink: 0, marginTop: 2 }} />
+                            <p style={{ margin: 0 }}>
+                                Your answers are saved. Part of the video could not be uploaded on this connection; the hiring team has the rest.
+                            </p>
+                        </div>
+                    ) : (
+                        <div style={{ display: 'flex', gap: 10, alignItems: 'center', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 10, padding: '12px 14px', marginTop: 20, fontSize: 14, color: 'var(--text-2)' }}>
+                            <IcCheck style={{ width: 16, height: 16, color: 'var(--success-text)', flexShrink: 0 }} />
+                            <p style={{ margin: 0 }}>
+                                Everything is saved. You can close this tab now.
+                            </p>
+                        </div>
+                    )}
+                    <button onClick={() => navigate('/')} style={{ ...secondaryBtn(true), marginTop: 24 }}>
                         Return to Home
                     </button>
                 </div>
+                {keyframes}
             </div>
         );
     }
+
+    // ---------------------------------------------------------------- live studio (always dark graphite)
+    const S = {
+        bg: '#0e1013',
+        panel: '#15181c',
+        panel2: '#1b1f24',
+        border: 'rgba(255,255,255,0.08)',
+        borderStrong: 'rgba(255,255,255,0.14)',
+        text: '#eceef0',
+        muted: '#9aa1ab',
+        subtle: '#7c838d',
+        accent: '#2bb3a3',
+    };
+    const live = status === 'active' || status === 'reconnecting';
+    const speakingColor = aiSpeaking ? S.accent : candidateSpeaking ? '#e6e8eb' : 'rgba(255,255,255,0.28)';
+    const animateBars = aiSpeaking || candidateSpeaking;
 
     return (
         <div style={{
@@ -1124,361 +1218,387 @@ export function AIInterview() {
             minHeight: '100vh',
             maxHeight: '100vh',
             overflow: 'hidden',
-            background: 'linear-gradient(135deg, #1e293b 0%, #334155 100%)',
+            background: S.bg,
+            color: S.text,
             display: 'flex',
             flexDirection: 'column'
         }}>
-            {/* Header - fixed */}
+            {/* Top bar */}
             <div className="ai-header" style={{
                 flexShrink: 0,
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                padding: '24px 32px',
+                minHeight: 60,
+                background: S.bg,
+                borderBottom: `1px solid ${S.border}`,
+                padding: '10px 24px',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)'
+                gap: 16
             }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                    <div style={{
-                        width: '48px',
-                        height: '48px',
-                        background: 'rgba(255, 255, 255, 0.2)',
-                        borderRadius: '12px',
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                    <div className="ai-header-icon" style={{
+                        width: 32,
+                        height: 32,
+                        background: S.panel2,
+                        border: `1px solid ${S.border}`,
+                        borderRadius: 8,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: '24px'
+                        flexShrink: 0
                     }}>
-                        🤖
+                        <IcBot style={{ width: 16, height: 16, color: S.text }} />
                     </div>
-                    <div>
-                        <h1 style={{ margin: 0, color: 'white', fontSize: '24px', fontWeight: '700' }}>
+                    <div style={{ minWidth: 0 }}>
+                        <h1 style={{ margin: 0, color: S.text, fontSize: 15, fontWeight: 600, lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             AI Interview{interviewInfo?.role ? ` — ${interviewInfo.role}` : ''}
                         </h1>
-                        <p style={{ margin: 0, color: 'rgba(255, 255, 255, 0.8)', fontSize: '14px' }}>
+                        <p style={{ margin: '2px 0 0', color: S.muted, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+                            {status === 'active' && isRecording && (
+                                <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 999, background: '#ef4444', animation: 'airec 1.6s ease-in-out infinite' }} />
+                            )}
+                            {status === 'reconnecting' && (
+                                <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 999, background: '#f59e0b' }} />
+                            )}
                             {status === 'initializing' && 'Initializing...'}
                             {status === 'connecting' && 'Connecting...'}
-                            {status === 'active' && isRecording && '🔴 Recording'}
-                            {status === 'reconnecting' && '🟡 Connection lost — reconnecting...'}
-                            {remainingSeconds !== null && (status === 'active' || status === 'reconnecting') && (
-                                <span style={{ marginLeft: '10px' }}>⏱ {Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, '0')} left</span>
-                            )}
+                            {status === 'active' && isRecording && 'Recording'}
+                            {status === 'reconnecting' && 'Connection lost — reconnecting...'}
                             {status === 'ending' && 'Ending interview...'}
                         </p>
                     </div>
                 </div>
-                {(status === 'active' || status === 'reconnecting') && (
-                    <button
-                        onClick={endInterview}
-                        style={{
-                            background: '#dc2626',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '12px',
-                            padding: '12px 24px',
-                            fontSize: '16px',
-                            fontWeight: '700',
-                            cursor: 'pointer',
-                            boxShadow: '0 4px 12px rgba(220, 38, 38, 0.4)',
-                            transition: 'all 0.2s'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.background = '#b91c1c';
-                            e.currentTarget.style.transform = 'translateY(-2px)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.background = '#dc2626';
-                            e.currentTarget.style.transform = 'translateY(0)';
-                        }}
-                    >
-                        End Interview
-                    </button>
-                )}
-            </div>
-
-            {status === 'active' && (
-                <div className="ai-speaking-bar" style={{
-                    flexShrink: 0,
-                    background: aiSpeaking ? '#ede9fe' : candidateSpeaking ? '#dcfce7' : '#f1f5f9',
-                    padding: '10px 32px',
-                    textAlign: 'center',
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    color: aiSpeaking ? '#5b21b6' : candidateSpeaking ? '#166534' : '#475569'
-                }}>
-                    {aiSpeaking ? '🤖 Interviewer is speaking...' : candidateSpeaking ? '🎙️ Listening to you...' : '🎙️ Your turn — speak when ready'}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                    {remainingSeconds !== null && live && (
+                        <span className="ai-timer" style={{
+                            height: 32,
+                            padding: '0 12px',
+                            borderRadius: 999,
+                            border: `1px solid ${remainingSeconds <= 60 ? 'rgba(245,158,11,0.45)' : S.border}`,
+                            background: S.panel,
+                            color: remainingSeconds <= 60 ? '#fbbf24' : S.text,
+                            fontSize: 13,
+                            fontWeight: 600,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            fontVariantNumeric: 'tabular-nums',
+                            whiteSpace: 'nowrap'
+                        }}>
+                            <IcClock style={{ width: 14, height: 14, color: S.muted }} />
+                            {Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, '0')} left
+                        </span>
+                    )}
+                    {live && (
+                        <button
+                            onClick={endInterview}
+                            style={{
+                                height: 36,
+                                padding: '0 14px',
+                                background: '#dc2626',
+                                color: '#ffffff',
+                                border: '1px solid #dc2626',
+                                borderRadius: 10,
+                                fontSize: 14,
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                whiteSpace: 'nowrap'
+                            }}
+                            onMouseEnter={(e) => {
+                                e.currentTarget.style.background = '#b91c1c';
+                                e.currentTarget.style.transform = 'none';
+                            }}
+                            onMouseLeave={(e) => {
+                                e.currentTarget.style.background = '#dc2626';
+                                e.currentTarget.style.transform = 'none';
+                            }}
+                        >
+                            <IcPhoneOff style={{ width: 15, height: 15 }} />
+                            End Interview
+                        </button>
+                    )}
                 </div>
-            )}
+            </div>
 
             {interviewFinishedByAI && status === 'active' && (
                 <div style={{
                     flexShrink: 0,
-                    background: '#d1fae5',
-                    borderBottom: '2px solid #10b981',
-                    padding: '12px 32px',
+                    background: 'rgba(34,197,94,0.1)',
+                    borderBottom: '1px solid rgba(34,197,94,0.3)',
+                    padding: '10px 24px',
                     textAlign: 'center',
-                    fontSize: '15px',
-                    fontWeight: 600,
-                    color: '#065f46'
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: '#86efac'
                 }}>
-                    ✅ The interviewer has finished. Click <strong>End Interview</strong> to submit your interview.
+                    The interviewer has finished. Your interview is being submitted automatically…
                 </div>
             )}
 
             {usedScreenShare && screenShareStopped && (status === 'connecting' || status === 'active') && (
                 <div style={{
                     flexShrink: 0,
-                    background: '#fef3c7',
-                    borderBottom: '2px solid #f59e0b',
-                    padding: '12px 32px',
+                    background: 'rgba(245,158,11,0.1)',
+                    borderBottom: '1px solid rgba(245,158,11,0.3)',
+                    padding: '10px 24px',
                     textAlign: 'center',
-                    fontSize: '15px',
-                    fontWeight: '600',
-                    color: '#92400e'
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: '#fcd34d'
                 }}>
-                    ⚠️ You stopped screen sharing. Please keep sharing until you end the interview.
+                    You stopped screen sharing. Please keep sharing until you end the interview.
                 </div>
             )}
 
-            {/* Main Content - fills remaining space, no page scroll */}
+            {/* Main: transcript + side panel (interviewer, camera, tips) */}
             <div className="ai-main" style={{
                 flex: 1,
                 minHeight: 0,
                 display: 'flex',
-                padding: '32px',
-                gap: '32px',
+                padding: '20px 24px 24px',
+                gap: '20px',
                 overflow: 'hidden',
                 alignSelf: 'stretch'
             }}>
-                {/* Transcript Panel - only scrollable area */}
+                {/* Transcript - the only scrollable area */}
                 <div className="ai-transcript" style={{
                     flex: 1,
                     minWidth: 0,
                     minHeight: 0,
-                    background: 'white',
-                    borderRadius: '20px',
-                    padding: '24px',
+                    background: S.panel,
+                    border: `1px solid ${S.border}`,
+                    borderRadius: 14,
                     display: 'flex',
                     flexDirection: 'column',
-                    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)',
                     overflow: 'hidden'
                 }}>
-                    <h3 style={{
-                        margin: '0 0 20px 0',
-                        flexShrink: 0,
-                        fontSize: '20px',
-                        fontWeight: '700',
-                        color: '#1e293b',
-                        borderBottom: '2px solid #e2e8f0',
-                        paddingBottom: '12px'
-                    }}>
-                        📝 Interview Transcript
-                    </h3>
-                    <div style={{
+                    <div style={{ flexShrink: 0, padding: '14px 20px', borderBottom: `1px solid ${S.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                        <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: S.text }}>
+                            Interview Transcript
+                        </h3>
+                    </div>
+                    <div className="ai-transcript-scroll" style={{
                         flex: 1,
                         minHeight: 0,
                         overflowY: 'auto',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '16px'
+                        padding: '20px',
                     }}>
-                        {transcript.length === 0 && (
-                            <div style={{
-                                textAlign: 'center',
-                                color: '#9ca3af',
-                                padding: '40px',
-                                fontSize: '15px'
-                            }}>
-                                {status === 'active' 
-                                    ? 'The interview will begin shortly. Please speak clearly when prompted.'
-                                    : 'Initializing interview...'}
-                            </div>
-                        )}
-                        {transcript.map((msg, idx) => (
-                            <div key={idx} style={{
-                                display: 'flex',
-                                gap: '12px',
-                                alignItems: 'flex-start',
-                                padding: '12px',
-                                background: msg.role === 'assistant' ? 'linear-gradient(to right, #f0f7ff, #e0f2fe)' : 'linear-gradient(to right, #f9fafb, #f3f4f6)',
-                                borderRadius: '12px',
-                                borderLeft: `4px solid ${msg.role === 'assistant' ? '#667eea' : '#10b981'}`
-                            }}>
+                        <div style={{ maxWidth: 760, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
+                            {transcript.length === 0 && (
                                 <div style={{
-                                    width: '32px',
-                                    height: '32px',
-                                    borderRadius: '8px',
-                                    background: msg.role === 'assistant' ? '#667eea' : '#10b981',
+                                    textAlign: 'center',
+                                    color: S.muted,
+                                    padding: '56px 16px',
+                                    fontSize: 14,
+                                    lineHeight: 1.6,
                                     display: 'flex',
+                                    flexDirection: 'column',
                                     alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '16px',
-                                    flexShrink: 0
+                                    gap: 14
                                 }}>
-                                    {msg.role === 'assistant' ? '🤖' : '👤'}
-                                </div>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                    <div style={{
-                                        fontSize: '12px',
-                                        color: '#6b7280',
-                                        marginBottom: '4px',
-                                        fontWeight: '600'
-                                    }}>
-                                        {msg.role === 'assistant' ? 'AI Interviewer' : 'You'} • {formatTime(msg.timestamp)}
+                                    <div style={{ width: 40, height: 40, borderRadius: 999, border: `1px solid ${S.border}`, background: S.panel2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                        <IcMessage style={{ width: 18, height: 18, color: S.muted }} />
                                     </div>
-                                    <div style={{
-                                        fontSize: '15px',
-                                        color: '#1e293b',
-                                        lineHeight: '1.6',
-                                        wordWrap: 'break-word'
-                                    }}>
-                                        {msg.text}
-                                    </div>
+                                    {status === 'active'
+                                        ? 'The interview will begin shortly. Please speak clearly when prompted.'
+                                        : 'Initializing interview...'}
                                 </div>
-                            </div>
-                        ))}
-                        <div ref={transcriptEndRef} />
+                            )}
+                            {transcript.map((msg, idx) => {
+                                const isAI = msg.role === 'assistant';
+                                return (
+                                    <div key={idx} style={{
+                                        display: 'flex',
+                                        gap: 10,
+                                        alignItems: 'flex-end',
+                                        flexDirection: isAI ? 'row' : 'row-reverse',
+                                    }}>
+                                        <div className="ai-bubble-avatar" style={{
+                                            width: 28,
+                                            height: 28,
+                                            borderRadius: 999,
+                                            background: isAI ? 'rgba(43,179,163,0.16)' : S.panel2,
+                                            border: `1px solid ${isAI ? 'rgba(43,179,163,0.35)' : S.border}`,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            flexShrink: 0,
+                                            marginBottom: 2
+                                        }}>
+                                            {isAI ? <IcBot style={{ width: 14, height: 14, color: S.accent }} /> : <IcUser style={{ width: 14, height: 14, color: S.muted }} />}
+                                        </div>
+                                        <div className="ai-bubble" style={{ maxWidth: 'min(80%, 600px)', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: isAI ? 'flex-start' : 'flex-end' }}>
+                                            <div style={{
+                                                fontSize: 12,
+                                                color: S.subtle,
+                                                marginBottom: 5,
+                                                display: 'flex',
+                                                gap: 8,
+                                                padding: '0 4px'
+                                            }}>
+                                                <span style={{ fontWeight: 600, color: S.muted }}>{isAI ? 'AI Interviewer' : 'You'}</span>
+                                                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatTime(msg.timestamp)}</span>
+                                            </div>
+                                            <div style={{
+                                                fontSize: 15,
+                                                color: S.text,
+                                                lineHeight: 1.6,
+                                                wordWrap: 'break-word',
+                                                overflowWrap: 'anywhere',
+                                                padding: '10px 14px',
+                                                background: isAI ? S.panel2 : 'rgba(43,179,163,0.14)',
+                                                border: `1px solid ${isAI ? S.border : 'rgba(43,179,163,0.3)'}`,
+                                                borderRadius: isAI ? '14px 14px 14px 4px' : '14px 14px 4px 14px'
+                                            }}>
+                                                {msg.text}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                            <div ref={transcriptEndRef} />
+                        </div>
                     </div>
                 </div>
 
-                {/* Info Panel - fixed; camera, status, tips */}
+                {/* Side panel */}
                 <div className="ai-side" style={{
                     width: '320px',
                     flexShrink: 0,
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '24px',
+                    gap: '16px',
                     overflow: 'hidden'
                 }}>
-                    {/* Live camera self-view - flexShrink 0 so it never collapses */}
-                    {(status === 'connecting' || status === 'active') && cameraReady && cameraStreamRef.current && (
-                        <div style={{
-                            flexShrink: 0,
-                            background: 'white',
-                            borderRadius: '20px',
-                            padding: '16px',
-                            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)',
-                            overflow: 'hidden'
+                    {/* Interviewer tile with the single live speaking indicator */}
+                    <div className="ai-tile ai-interviewer" style={{
+                        flex: '1 1 auto',
+                        background: S.panel,
+                        border: `1px solid ${aiSpeaking ? 'rgba(43,179,163,0.45)' : S.border}`,
+                        borderRadius: 14,
+                        padding: 16,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 12,
+                        minHeight: 180,
+                        transition: 'border-color 200ms ease'
+                    }}>
+                        <div className="ai-avatar" style={{
+                            width: 64,
+                            height: 64,
+                            borderRadius: 999,
+                            background: S.panel2,
+                            border: `1px solid ${aiSpeaking ? 'rgba(43,179,163,0.6)' : S.borderStrong}`,
+                            boxShadow: aiSpeaking ? '0 0 0 6px rgba(43,179,163,0.12)' : 'none',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            transition: 'box-shadow 200ms ease, border-color 200ms ease'
                         }}>
-                            <h4 style={{
-                                margin: '0 0 12px 0',
-                                fontSize: '14px',
-                                fontWeight: '700',
-                                color: '#1e293b'
+                            <IcBot style={{ width: 28, height: 28, color: aiSpeaking ? S.accent : S.text }} />
+                        </div>
+                        <div style={{ fontSize: 14, fontWeight: 600, color: S.text }}>AI Interviewer</div>
+                        {status === 'active' && (
+                            <div className="ai-speaking-bar" style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 10,
+                                height: 32,
+                                padding: '0 12px',
+                                borderRadius: 999,
+                                background: S.panel2,
+                                border: `1px solid ${S.border}`,
+                                fontSize: 13,
+                                fontWeight: 500,
+                                color: aiSpeaking ? S.accent : candidateSpeaking ? S.text : S.muted,
+                                whiteSpace: 'nowrap',
+                                maxWidth: '100%'
                             }}>
-                                📹 You
-                            </h4>
-                            <div style={{
-                                position: 'relative',
-                                borderRadius: '12px',
-                                overflow: 'hidden',
-                                background: '#111',
-                                width: '100%',
-                                height: '180px',
-                                minHeight: '180px'
-                            }}>
-                                <video
-                                    ref={liveCameraVideoRef}
-                                    autoPlay
-                                    muted
-                                    playsInline
-                                    style={{
-                                        width: '100%',
-                                        height: '100%',
-                                        objectFit: 'cover',
-                                        transform: 'scaleX(-1)'
-                                    }}
-                                />
+                                <span className="ai-bars" aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', gap: 2, height: 14 }}>
+                                    {[0, 1, 2, 3].map((i) => (
+                                        <span key={i} style={{
+                                            width: 3,
+                                            height: 14,
+                                            borderRadius: 2,
+                                            background: speakingColor,
+                                            transform: animateBars ? undefined : 'scaleY(0.3)',
+                                            animation: animateBars ? `aibar ${0.9 + i * 0.12}s ease-in-out ${i * 0.1}s infinite` : 'none'
+                                        }} />
+                                    ))}
+                                </span>
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {aiSpeaking ? 'Interviewer is speaking...' : candidateSpeaking ? 'Listening to you...' : 'Your turn — speak when ready'}
+                                </span>
                             </div>
+                        )}
+                    </div>
+
+                    {/* Live camera self-view */}
+                    {(status === 'connecting' || status === 'active') && cameraReady && cameraStreamRef.current && (
+                        <div className="ai-tile ai-camera" style={{
+                            flexShrink: 0,
+                            position: 'relative',
+                            background: '#0a0b0d',
+                            border: `1px solid ${candidateSpeaking ? 'rgba(255,255,255,0.35)' : S.border}`,
+                            borderRadius: 14,
+                            overflow: 'hidden',
+                            height: 200,
+                            transition: 'border-color 200ms ease'
+                        }}>
+                            <video
+                                ref={liveCameraVideoRef}
+                                autoPlay
+                                muted
+                                playsInline
+                                style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    objectFit: 'cover',
+                                    transform: 'scaleX(-1)',
+                                    display: 'block'
+                                }}
+                            />
+                            <h4 style={{
+                                position: 'absolute',
+                                left: 10,
+                                bottom: 10,
+                                margin: 0,
+                                padding: '3px 10px',
+                                borderRadius: 999,
+                                background: 'rgba(0,0,0,0.6)',
+                                fontSize: 12,
+                                fontWeight: 600,
+                                color: '#ffffff'
+                            }}>
+                                You
+                            </h4>
                         </div>
                     )}
 
-                    {/* Interview Status - compact (commented out for now) */}
-                    {/* <div style={{
+                    {/* Interview tips */}
+                    <div className="ai-tips" style={{
                         flexShrink: 0,
-                        background: 'white',
-                        borderRadius: '16px',
-                        padding: '12px 16px',
-                        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)'
-                    }}>
-                        <h4 style={{
-                            margin: '0 0 8px 0',
-                            fontSize: '13px',
-                            fontWeight: '700',
-                            color: '#1e293b'
-                        }}>
-                            Interview Status
-                        </h4>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                padding: '6px 10px',
-                                background: status === 'active' ? '#d1fae5' : '#e0f2fe',
-                                borderRadius: '8px'
-                            }}>
-                                <div style={{
-                                    width: '6px',
-                                    height: '6px',
-                                    borderRadius: '50%',
-                                    background: status === 'active' ? '#10b981' : '#3b82f6'
-                                }} />
-                                <span style={{
-                                    fontSize: '12px',
-                                    fontWeight: '600',
-                                    color: status === 'active' ? '#065f46' : '#1e40af'
-                                }}>
-                                    {status === 'initializing' && 'Initializing'}
-                                    {status === 'connecting' && 'Connecting'}
-                                    {status === 'active' && 'In Progress'}
-                                    {status === 'ending' && 'Ending'}
-                                </span>
-                            </div>
-                            {isRecording && (
-                                <div style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    padding: '6px 10px',
-                                    background: '#fee2e2',
-                                    borderRadius: '8px'
-                                }}>
-                                    <div style={{
-                                        width: '6px',
-                                        height: '6px',
-                                        borderRadius: '50%',
-                                        background: '#dc2626',
-                                        animation: 'pulse 2s infinite'
-                                    }} />
-                                    <span style={{ fontSize: '12px', fontWeight: '600', color: '#991b1b' }}>
-                                        Recording
-                                    </span>
-                                </div>
-                            )}
-                        </div>
-                    </div> */}
-
-                    {/* Interview Tips - scrollable */}
-                    <div style={{
-                        flex: 1,
-                        minHeight: 0,
                         display: 'flex',
                         flexDirection: 'column',
-                        background: 'white',
-                        borderRadius: '20px',
-                        padding: '24px',
-                        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)',
+                        background: 'transparent',
+                        border: `1px solid ${S.border}`,
+                        borderRadius: 14,
+                        padding: '16px 18px',
                         overflow: 'hidden'
                     }}>
                         <h4 style={{
-                            margin: '0 0 12px 0',
+                            margin: '0 0 10px 0',
                             flexShrink: 0,
-                            fontSize: '16px',
-                            fontWeight: '700',
-                            color: '#1e293b'
+                            fontSize: 13,
+                            fontWeight: 600,
+                            color: S.text
                         }}>
-                            💡 Interview Tips
+                            Interview Tips
                         </h4>
                         <div style={{
                             flex: 1,
@@ -1487,36 +1607,51 @@ export function AIInterview() {
                         }}>
                             <ul style={{
                                 margin: 0,
-                                padding: '0 0 0 20px',
-                                fontSize: '14px',
-                                color: '#6b7280',
-                                lineHeight: '1.8'
+                                padding: 0,
+                                listStyle: 'none',
+                                fontSize: 13,
+                                color: S.muted,
+                                lineHeight: 1.5,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 8
                             }}>
-                                <li>Speak clearly and at a normal pace</li>
-                                <li>Wait for the AI to finish before responding</li>
-                                <li>Be concise but thorough in your answers</li>
-                                <li>Stay in a quiet environment</li>
-                                <li>Answer honestly based on your experience</li>
+                                {['Speak clearly and at a normal pace', 'Wait for the AI to finish before responding', 'Be concise but thorough in your answers', 'Stay in a quiet environment', 'Answer honestly based on your experience'].map((tip) => (
+                                    <li key={tip} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                                        <span aria-hidden="true" style={{ width: 4, height: 4, borderRadius: 999, background: S.subtle, marginTop: 8, flexShrink: 0 }} />
+                                        <span>{tip}</span>
+                                    </li>
+                                ))}
                             </ul>
                         </div>
                     </div>
                 </div>
             </div>
 
+            {keyframes}
             <style>{`
-                @keyframes pulse {
-                    0%, 100% { opacity: 1; }
-                    50% { opacity: 0.5; }
-                }
+                .ai-transcript-scroll { scrollbar-color: rgba(255,255,255,0.18) transparent; }
                 @media (max-width: 768px) {
-                    .ai-header { padding: 14px 16px !important; gap: 12px; flex-wrap: wrap; }
-                    .ai-header h1 { font-size: 18px !important; }
+                    .ai-header { padding: 8px 12px !important; gap: 8px !important; min-height: 56px !important; }
+                    .ai-header h1 { font-size: 14px !important; }
+                    .ai-header .ai-header-icon { display: none !important; }
+                    .ai-header button { height: 34px !important; padding: 0 10px !important; font-size: 13px !important; }
+                    .ai-header button svg { display: none; }
+                    .ai-timer { height: 30px !important; padding: 0 8px !important; font-size: 12px !important; }
+                    .ai-timer svg { display: none; }
                     .ai-main { flex-direction: column-reverse !important; padding: 12px !important; gap: 12px !important; }
-                    .ai-side { width: 100% !important; flex-direction: row !important; gap: 12px !important; }
-                    .ai-side > div:last-child { display: none !important; }
-                    .ai-side > div:first-child { flex: 1; }
-                    .ai-transcript { padding: 16px !important; }
-                    .ai-speaking-bar { padding: 8px 16px !important; }
+                    .ai-side { width: 100% !important; flex-direction: row !important; gap: 12px !important; flex-shrink: 0 !important; }
+                    .ai-side .ai-tips { display: none !important; }
+                    .ai-side .ai-tile { flex: 1 1 0 !important; min-width: 0; height: 150px !important; min-height: 150px !important; }
+                    .ai-interviewer { padding: 12px !important; gap: 8px !important; }
+                    .ai-interviewer .ai-avatar { width: 48px !important; height: 48px !important; }
+                    .ai-speaking-bar { padding: 5px 10px !important; height: auto !important; min-height: 28px; border-radius: 10px !important; font-size: 12px !important; white-space: normal !important; line-height: 1.3; }
+                    .ai-transcript-scroll { padding: 14px !important; }
+                    .ai-bubble-avatar { display: none !important; }
+                    .ai-bubble { max-width: 88% !important; }
+                }
+                @media (max-width: 400px) {
+                    .ai-speaking-bar { gap: 6px !important; }
                 }
             `}</style>
         </div>

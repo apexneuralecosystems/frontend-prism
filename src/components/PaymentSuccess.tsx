@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authenticatedFetch } from '../utils/auth';
 import { API_ENDPOINTS } from '../config/api';
@@ -69,6 +70,52 @@ export function PaymentSuccess() {
         capturePayment();
     }, [searchParams, navigate]);
 
+    const pageStyle: CSSProperties = {
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'var(--bg)',
+        padding: '24px 16px'
+    };
+    const cardStyle: CSSProperties = {
+        textAlign: 'center',
+        background: 'var(--surface)',
+        border: '1px solid var(--border)',
+        padding: '32px',
+        borderRadius: '12px',
+        boxShadow: 'var(--shadow-sm)',
+        maxWidth: '440px',
+        width: '100%'
+    };
+    const iconTile = (bg: string, border: string): CSSProperties => ({
+        width: '48px',
+        height: '48px',
+        borderRadius: '12px',
+        background: bg,
+        border: `1px solid ${border}`,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        margin: '0 auto 16px'
+    });
+    const buttonStyle: CSSProperties = {
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '100%',
+        height: '40px',
+        padding: '0 16px',
+        background: 'var(--primary)',
+        color: 'var(--primary-contrast)',
+        border: '1px solid transparent',
+        borderRadius: '10px',
+        fontWeight: 600,
+        cursor: 'pointer',
+        fontSize: '14px',
+        transition: 'background 0.15s ease'
+    };
+
     if (loading) {
         return (
             <>
@@ -78,30 +125,19 @@ export function PaymentSuccess() {
                         to { transform: rotate(360deg); }
                     }
                 `}</style>
-                <div style={{
-                    minHeight: '100vh',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    background: 'linear-gradient(to bottom right, #f8fafc, #dbeafe)'
-                }}>
-                    <div style={{
-                        textAlign: 'center',
-                        background: '#ffffff',
-                        padding: '40px',
-                        borderRadius: '12px',
-                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
-                    }}>
+                <div style={pageStyle}>
+                    <div style={cardStyle}>
                         <Loader2 style={{
-                            width: '48px',
-                            height: '48px',
-                            color: '#2563eb',
-                            margin: '0 auto 16px',
+                            width: '32px',
+                            height: '32px',
+                            color: 'var(--accent-text)',
+                            margin: '0 auto 12px',
+                            display: 'block',
                             animation: 'spin 1s linear infinite'
                         }} />
                         <p style={{
-                            fontSize: '16px',
-                            color: '#64748b',
+                            fontSize: '14px',
+                            color: 'var(--text-muted)',
                             margin: 0
                         }}>Processing payment...</p>
                     </div>
@@ -112,53 +148,29 @@ export function PaymentSuccess() {
 
     if (error) {
         return (
-            <div style={{
-                minHeight: '100vh',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: 'linear-gradient(to bottom right, #f8fafc, #dbeafe)'
-            }}>
-                <div style={{
-                    textAlign: 'center',
-                    background: '#ffffff',
-                    padding: '40px',
-                    borderRadius: '12px',
-                    boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-                    maxWidth: '500px'
-                }}>
-                    <X style={{
-                        width: '64px',
-                        height: '64px',
-                        color: '#dc2626',
-                        margin: '0 auto 16px'
-                    }} />
+            <div style={pageStyle}>
+                <div style={cardStyle}>
+                    <div style={iconTile('var(--danger-soft)', 'var(--danger-border)')}>
+                        <X style={{ width: '22px', height: '22px', color: 'var(--danger-text)' }} />
+                    </div>
                     <h2 style={{
-                        fontSize: '24px',
-                        fontWeight: '600',
-                        marginBottom: '8px',
-                        color: '#0f172a'
-                    }}>Payment Failed</h2>
+                        fontSize: '20px',
+                        fontWeight: 600,
+                        letterSpacing: '-0.015em',
+                        margin: '0 0 6px',
+                        color: 'var(--text)'
+                    }}>Payment failed</h2>
                     <p style={{
-                        fontSize: '16px',
-                        color: '#64748b',
-                        marginBottom: '24px'
+                        fontSize: '14px',
+                        lineHeight: 1.6,
+                        color: 'var(--text-muted)',
+                        margin: '0 0 24px'
                     }}>{error}</p>
                     <button
                         onClick={() => navigate('/organization-profile')}
-                        style={{
-                            padding: '10px 24px',
-                            background: '#2563eb',
-                            color: '#ffffff',
-                            border: 'none',
-                            borderRadius: '8px',
-                            fontWeight: '500',
-                            cursor: 'pointer',
-                            fontSize: '14px',
-                            transition: 'background 0.15s ease'
-                        }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = '#1d4ed8'}
-                        onMouseLeave={(e) => e.currentTarget.style.background = '#2563eb'}
+                        style={buttonStyle}
+                        onMouseEnter={(e) => e.currentTarget.style.background = 'var(--primary-hover)'}
+                        onMouseLeave={(e) => e.currentTarget.style.background = 'var(--primary)'}
                     >
                         Go to Profile
                     </button>
@@ -168,58 +180,47 @@ export function PaymentSuccess() {
     }
 
     return (
-        <div style={{
-            minHeight: '100vh',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'linear-gradient(to bottom right, #f8fafc, #dbeafe)'
-        }}>
-            <div style={{
-                textAlign: 'center',
-                background: '#ffffff',
-                padding: '40px',
-                borderRadius: '12px',
-                boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-                maxWidth: '500px'
-            }}>
-                <CheckCircle style={{
-                    width: '64px',
-                    height: '64px',
-                    color: '#16a34a',
-                    margin: '0 auto 16px'
-                }} />
+        <div style={pageStyle}>
+            <div style={cardStyle}>
+                <div style={iconTile('var(--success-soft)', 'var(--success-border)')}>
+                    <CheckCircle style={{ width: '22px', height: '22px', color: 'var(--success-text)' }} />
+                </div>
                 <h2 style={{
-                    fontSize: '24px',
-                    fontWeight: '600',
-                    marginBottom: '8px',
-                    color: '#0f172a'
-                }}>Payment Successful!</h2>
+                    fontSize: '20px',
+                    fontWeight: 600,
+                    letterSpacing: '-0.015em',
+                    margin: '0 0 6px',
+                    color: 'var(--text)'
+                }}>Payment successful</h2>
                 <p style={{
-                    fontSize: '16px',
-                    color: '#64748b',
-                    marginBottom: '16px'
+                    fontSize: '14px',
+                    lineHeight: 1.6,
+                    color: 'var(--text-muted)',
+                    margin: '0 0 20px'
                 }}>
                     {creditsAdded} {creditType === 'ai_interview' ? 'AI Interview' : 'Job Post'} credit(s) have been added to your account.
                 </p>
                 <div style={{
                     padding: '16px',
-                    background: '#f0fdf4',
-                    borderRadius: '8px',
+                    background: 'var(--surface-2)',
+                    borderRadius: '10px',
                     marginBottom: '24px',
-                    border: '1px solid #bbf7d0'
+                    border: '1px solid var(--border)'
                 }}>
                     <p style={{
-                        fontSize: '14px',
-                        color: '#64748b',
-                        margin: '0 0 4px 0'
+                        fontSize: '13px',
+                        color: 'var(--text-muted)',
+                        margin: '0 0 6px 0'
                     }}>
                         {creditType === 'ai_interview' ? 'Total AI Interview Credits (remaining)' : 'Total Job Post Credits (remaining)'}
                     </p>
                     <p style={{
                         fontSize: '32px',
-                        fontWeight: '700',
-                        color: '#16a34a',
+                        fontWeight: 600,
+                        lineHeight: 1,
+                        letterSpacing: '-0.03em',
+                        fontVariantNumeric: 'tabular-nums',
+                        color: 'var(--text)',
                         margin: 0
                     }}>{totalCredits}</p>
                 </div>
@@ -229,19 +230,9 @@ export function PaymentSuccess() {
                         localStorage.setItem('payment_success', 'true');
                         navigate('/organization-profile?payment_success=true');
                     }}
-                    style={{
-                        padding: '10px 24px',
-                        background: '#2563eb',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: '8px',
-                        fontWeight: '500',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        transition: 'background 0.15s ease'
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.background = '#1d4ed8'}
-                    onMouseLeave={(e) => e.currentTarget.style.background = '#2563eb'}
+                    style={buttonStyle}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--primary-hover)'}
+                    onMouseLeave={(e) => e.currentTarget.style.background = 'var(--primary)'}
                 >
                     Go to Profile
                 </button>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { CheckCircle, XCircle } from 'lucide-react';
 import { API_ENDPOINTS } from '../config/api';
+import { BrandMark } from './BrandMark';
 
 export function InviteAccept() {
     const { token } = useParams<{ token: string }>();
@@ -64,73 +65,73 @@ export function InviteAccept() {
     };
 
     return (
-        <div style={{
+        <div className="ia-page" style={{
             minHeight: '100vh',
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            padding: '20px'
+            gap: '20px',
+            background: 'var(--bg)',
+            padding: '24px 16px'
         }}>
+            <style>{`
+                .ia-page input { height: 40px; }
+                .ia-page input:focus { outline: none; border-color: var(--accent) !important; box-shadow: var(--focus-ring); }
+                .ia-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background 150ms ease, border-color 150ms ease; }
+                .ia-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+                .ia-btn-primary { background: var(--primary); color: var(--primary-contrast); border: 1px solid transparent; }
+                .ia-btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+                .ia-btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); }
+                .ia-btn-secondary:hover:not(:disabled) { background: var(--surface-3); }
+                .ia-btn-danger { background: var(--surface); color: var(--danger-text); border: 1px solid var(--danger-border); }
+                .ia-btn-danger:hover:not(:disabled) { background: var(--danger-soft); }
+                .ia-btn-danger-solid { background: var(--danger-text); color: #ffffff; border: 1px solid transparent; }
+            `}</style>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <BrandMark size={32} radius={8} />
+                <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text)' }}>PRISM</span>
+            </div>
             <div style={{
-                background: 'white',
+                background: 'var(--surface)',
+                border: '1px solid var(--border)',
                 borderRadius: '12px',
-                padding: '40px',
-                maxWidth: '500px',
+                padding: '32px',
+                maxWidth: '440px',
                 width: '100%',
-                boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
+                boxShadow: 'var(--shadow-sm)'
             }}>
-                <h1 style={{ fontSize: '24px', fontWeight: '700', marginBottom: '20px', textAlign: 'center' }}>
-                    Organization Invitation
+                <h1 style={{ fontSize: '20px', fontWeight: 600, letterSpacing: '-0.015em', color: 'var(--text)', margin: '0 0 6px' }}>
+                    Organization invitation
                 </h1>
 
                 {!action ? (
                     <div>
-                        <p style={{ marginBottom: '20px', textAlign: 'center' }}>
+                        <p style={{ margin: '0 0 24px', fontSize: '14px', lineHeight: 1.6, color: 'var(--text-muted)' }}>
                             You have been invited to join an organization. Would you like to accept or reject this invitation?
                         </p>
-                        <div style={{ display: 'flex', gap: '10px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                             <button
                                 onClick={() => setAction('accept')}
-                                style={{
-                                    flex: 1,
-                                    padding: '12px',
-                                    background: '#10b981',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    cursor: 'pointer',
-                                    fontSize: '16px',
-                                    fontWeight: '600'
-                                }}
+                                className="ia-btn ia-btn-primary"
                             >
-                                <CheckCircle style={{ width: '20px', height: '20px', display: 'inline', marginRight: '8px' }} />
+                                <CheckCircle style={{ width: '16px', height: '16px' }} />
                                 Accept
                             </button>
                             <button
                                 onClick={() => setAction('reject')}
-                                style={{
-                                    flex: 1,
-                                    padding: '12px',
-                                    background: '#ef4444',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    cursor: 'pointer',
-                                    fontSize: '16px',
-                                    fontWeight: '600'
-                                }}
+                                className="ia-btn ia-btn-secondary"
                             >
-                                <XCircle style={{ width: '20px', height: '20px', display: 'inline', marginRight: '8px' }} />
+                                <XCircle style={{ width: '16px', height: '16px' }} />
                                 Reject
                             </button>
                         </div>
                     </div>
                 ) : action === 'accept' ? (
                     <div>
-                        <h2 style={{ fontSize: '20px', marginBottom: '20px' }}>Set Your Password</h2>
-                        <div style={{ marginBottom: '15px' }}>
-                            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+                        <h2 style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-muted)', margin: '0 0 20px' }}>Set Your Password</h2>
+                        <div style={{ marginBottom: '16px' }}>
+                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: 500, color: 'var(--text-2)' }}>
                                 Password
                             </label>
                             <input
@@ -140,15 +141,19 @@ export function InviteAccept() {
                                 placeholder="Enter password (min 8 characters)"
                                 style={{
                                     width: '100%',
-                                    padding: '10px',
-                                    border: '1px solid #ddd',
-                                    borderRadius: '6px',
-                                    fontSize: '16px'
+                                    padding: '0 12px',
+                                    border: '1px solid var(--border-strong)',
+                                    borderRadius: '10px',
+                                    fontSize: '14px',
+                                    background: 'var(--surface)',
+                                    color: 'var(--text)',
+                                    boxSizing: 'border-box'
                                 }}
                             />
+                            <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>At least 8 characters</p>
                         </div>
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+                        <div style={{ marginBottom: '24px' }}>
+                            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: 500, color: 'var(--text-2)' }}>
                                 Confirm Password
                             </label>
                             <input
@@ -158,96 +163,65 @@ export function InviteAccept() {
                                 placeholder="Confirm password"
                                 style={{
                                     width: '100%',
-                                    padding: '10px',
-                                    border: '1px solid #ddd',
-                                    borderRadius: '6px',
-                                    fontSize: '16px'
+                                    padding: '0 12px',
+                                    border: '1px solid var(--border-strong)',
+                                    borderRadius: '10px',
+                                    fontSize: '14px',
+                                    background: 'var(--surface)',
+                                    color: 'var(--text)',
+                                    boxSizing: 'border-box'
                                 }}
                             />
                         </div>
-                        <div style={{ display: 'flex', gap: '10px' }}>
+                        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                            <button
+                                onClick={() => setAction(null)}
+                                className="ia-btn ia-btn-secondary"
+                            >
+                                Back
+                            </button>
                             <button
                                 onClick={() => handleRespond('accept')}
                                 disabled={loading}
-                                style={{
-                                    flex: 1,
-                                    padding: '12px',
-                                    background: '#10b981',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    cursor: loading ? 'not-allowed' : 'pointer',
-                                    fontSize: '16px',
-                                    fontWeight: '600',
-                                    opacity: loading ? 0.6 : 1
-                                }}
+                                className="ia-btn ia-btn-primary"
+                                style={{ flex: 1 }}
                             >
                                 {loading ? 'Processing...' : 'Accept & Create Account'}
-                            </button>
-                            <button
-                                onClick={() => setAction(null)}
-                                style={{
-                                    padding: '12px 20px',
-                                    background: '#e5e7eb',
-                                    color: '#374151',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    cursor: 'pointer',
-                                    fontSize: '16px'
-                                }}
-                            >
-                                Back
                             </button>
                         </div>
                     </div>
                 ) : (
                     <div>
-                        <p style={{ marginBottom: '20px' }}>Are you sure you want to reject this invitation?</p>
-                        <div style={{ display: 'flex', gap: '10px' }}>
+                        <p style={{ margin: '0 0 24px', fontSize: '14px', lineHeight: 1.6, color: 'var(--text-muted)' }}>Are you sure you want to reject this invitation?</p>
+                        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                            <button
+                                onClick={() => setAction(null)}
+                                className="ia-btn ia-btn-secondary"
+                            >
+                                Back
+                            </button>
                             <button
                                 onClick={() => handleRespond('reject')}
                                 disabled={loading}
-                                style={{
-                                    flex: 1,
-                                    padding: '12px',
-                                    background: '#ef4444',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    cursor: loading ? 'not-allowed' : 'pointer',
-                                    fontSize: '16px',
-                                    fontWeight: '600',
-                                    opacity: loading ? 0.6 : 1
-                                }}
+                                className="ia-btn ia-btn-danger"
+                                style={{ flex: 1 }}
                             >
                                 {loading ? 'Processing...' : 'Confirm Reject'}
-                            </button>
-                            <button
-                                onClick={() => setAction(null)}
-                                style={{
-                                    padding: '12px 20px',
-                                    background: '#e5e7eb',
-                                    color: '#374151',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    cursor: 'pointer',
-                                    fontSize: '16px'
-                                }}
-                            >
-                                Back
                             </button>
                         </div>
                     </div>
                 )}
 
                 {message && (
-                    <div style={{
+                    <div role="status" style={{
                         marginTop: '20px',
-                        padding: '12px',
-                        background: message.type === 'success' ? '#d1fae5' : '#fee2e2',
-                        color: message.type === 'success' ? '#065f46' : '#991b1b',
-                        borderRadius: '6px',
-                        textAlign: 'center'
+                        padding: '10px 12px',
+                        fontSize: '13px',
+                        lineHeight: 1.5,
+                        background: message.type === 'success' ? 'var(--success-soft)' : 'var(--danger-soft)',
+                        color: message.type === 'success' ? 'var(--success-text)' : 'var(--danger-text)',
+                        border: `1px solid ${message.type === 'success' ? 'var(--success-border)' : 'var(--danger-border)'}`,
+                        borderRadius: '10px'
                     }}>
                         {message.text}
                     </div>

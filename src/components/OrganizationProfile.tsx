@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
     Pencil, Save, X, Upload, CheckCircle, MapPin, Mail, Phone,
-    Briefcase, Globe, Users, Building2, Calendar, FileText, LogOut, Linkedin, Trash2, CreditCard, Menu, UserCircle, Cloud
+    Briefcase, Globe, Users, Building2, Calendar, FileText, LogOut, Linkedin, Trash2, CreditCard, Menu, UserCircle, Cloud, Search
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch, clearAuthAndRedirect } from '../utils/auth';
-import { API_BASE_URL, API_ENDPOINTS, getStorageUrl } from '../config/api';
+import { API_BASE_URL, API_ENDPOINTS, getStorageUrl, parseServerDate } from '../config/api';
+import { FEATURES } from '../config/api';
+import { BrandMark } from './BrandMark';
+import { ThemeToggle } from './ThemeToggle';
 
 // --- Types ---
 
@@ -70,31 +73,26 @@ const INITIAL_DATA: OrganizationProfileData = {
 
 const SectionCard = ({
     title,
-    icon: Icon,
+    subtitle,
+    action,
     children
 }: {
     title?: string;
+    subtitle?: string;
     icon?: any;
+    action?: React.ReactNode;
     children: React.ReactNode;
 }) => {
-    const [isHovered, setIsHovered] = useState(false);
-
     return (
-        <div
+        <section
+            className="org-section"
             style={{
-                background: '#FFFFFF',
-                borderRadius: 12,
-                boxShadow: isHovered
-                    ? '0 18px 45px rgba(15, 23, 42, 0.10)'
-                    : '0 10px 30px rgba(15, 23, 42, 0.06)',
-                border: '1px solid #E2E8F0',
-                marginBottom: 24,
-                overflow: 'hidden',
-                transform: isHovered ? 'translateY(-2px)' : 'translateY(0)',
-                transition: 'transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out'
+                background: 'var(--surface)',
+                borderRadius: 10,
+                border: '1px solid var(--border)',
+                marginBottom: 16,
+                overflow: 'hidden'
             }}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
         >
             {title && (
                 <div
@@ -102,42 +100,35 @@ const SectionCard = ({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        padding: '16px 24px',
-                        borderBottom: '1px solid #E5E7EB',
-                        background: '#F9FAFB'
+                        gap: 16,
+                        padding: '18px 24px',
+                        borderBottom: '1px solid var(--border)'
                     }}
                 >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        {Icon && (
-                            <Icon
-                                style={{
-                                    width: 20,
-                                    height: 20,
-                                    color: '#0052FF'
-                                }}
-                            />
-                        )}
+                    <div style={{ minWidth: 0 }}>
                         <h2
                             style={{
                                 fontSize: 16,
                                 fontWeight: 600,
-                                letterSpacing: 0.2,
-                                color: '#111827'
+                                letterSpacing: '-0.01em',
+                                lineHeight: 1.3,
+                                margin: 0,
+                                color: 'var(--text)'
                             }}
                         >
                             {title}
                         </h2>
+                        {subtitle && (
+                            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '3px 0 0', lineHeight: 1.45 }}>{subtitle}</p>
+                        )}
                     </div>
+                    {action}
                 </div>
             )}
-            <div
-                style={{
-                    padding: 24
-                }}
-            >
+            <div className="org-section-body" style={{ padding: 24 }}>
                 {children}
             </div>
-        </div>
+        </section>
     );
 };
 
@@ -400,9 +391,10 @@ export function OrganizationProfile() {
         };
 
         const fetchSalesforceStatus = async () => {
+            if (!FEATURES.salesforce) return;
             try {
                 const res = await authenticatedFetch(
-                    API_ENDPOINTS.SALESFORCE_STATUS,
+                    API_ENDPOINTS.SALESFORCE_STATUS, // only called when FEATURES.salesforce
                     { method: 'GET' },
                     navigate
                 );
@@ -1018,7 +1010,7 @@ export function OrganizationProfile() {
             display: 'block',
             fontSize: '14px',
             fontWeight: '500',
-            color: '#334155',
+            color: 'var(--text-2)',
             marginBottom: '8px'
         };
 
@@ -1026,17 +1018,17 @@ export function OrganizationProfile() {
             width: '100%',
             padding: '10px 16px',
             borderRadius: '8px',
-            border: '1px solid #cbd5e1',
-            background: '#ffffff',
+            border: '1px solid var(--border-strong)',
+            background: 'var(--surface)',
             fontSize: '14px',
-            color: '#0f172a',
+            color: 'var(--text)',
             transition: 'all 0.15s ease'
         };
 
         const inputDisabledStyle = {
             ...inputStyle,
-            background: '#f1f5f9',
-            color: '#64748b',
+            background: 'var(--surface-3)',
+            color: 'var(--text-muted)',
             cursor: 'not-allowed'
         };
 
@@ -1045,7 +1037,7 @@ export function OrganizationProfile() {
                 <div style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(1, minmax(0, 1fr))',
-                    gap: '24px'
+                    gap: '20px'
                 }}>
                     {/* Logo Section */}
                     <div style={{
@@ -1053,13 +1045,16 @@ export function OrganizationProfile() {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '16px',
-                        marginBottom: '16px'
+                        flexWrap: 'wrap',
+                        paddingBottom: '20px',
+                        borderBottom: '1px solid var(--border)'
                     }}>
                         <div style={{
-                            width: '80px',
-                            height: '80px',
-                            borderRadius: '50%',
-                            background: '#e2e8f0',
+                            width: '64px',
+                            height: '64px',
+                            borderRadius: '12px',
+                            border: '1px solid var(--border)',
+                            background: 'var(--surface-3)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -1077,7 +1072,7 @@ export function OrganizationProfile() {
                                     }}
                                 />
                             ) : (
-                                <Building2 style={{ width: '40px', height: '40px', color: '#94a3b8' }} />
+                                <Building2 style={{ width: '28px', height: '28px', color: 'var(--text-subtle)' }} />
                             )}
                         </div>
                         <div>
@@ -1085,15 +1080,15 @@ export function OrganizationProfile() {
                                 display: 'block',
                                 fontSize: '14px',
                                 fontWeight: '500',
-                                color: '#334155',
-                                marginBottom: '4px'
+                                color: 'var(--text-2)',
+                                marginBottom: '8px'
                             }}>Company Logo</label>
                             <input
                                 type="file"
                                 accept="image/*"
                                 style={{
                                     fontSize: '14px',
-                                    color: '#64748b'
+                                    color: 'var(--text-muted)'
                                 }}
                                 onChange={(e) => {
                                     const file = e.target.files?.[0];
@@ -1106,15 +1101,10 @@ export function OrganizationProfile() {
                         </div>
                     </div>
 
-                    {/* Grid for inputs - now 2 columns on larger screens */}
-                    <div style={{
-                        gridColumn: '1 / -1',
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(1, minmax(0, 1fr))',
-                        gap: '24px'
-                    }}>
+                    {/* Grid for inputs - 2 columns on larger screens */}
+                    <div className="org-form-grid" style={{ gridColumn: '1 / -1' }}>
                         <div>
-                            <label style={labelStyle}>Company Name <span style={{ color: '#dc2626' }}>*</span></label>
+                            <label style={labelStyle}>Company Name <span style={{ color: 'var(--danger-text)' }}>*</span></label>
                             <input
                                 type="text"
                                 style={inputDisabledStyle}
@@ -1129,8 +1119,8 @@ export function OrganizationProfile() {
                                 style={inputStyle}
                                 value={data.industry}
                                 onChange={e => handleChange('industry', e.target.value)}
-                                onFocus={(e) => e.currentTarget.style.borderColor = '#3b82f6'}
-                                onBlur={(e) => e.currentTarget.style.borderColor = '#cbd5e1'}
+                                onFocus={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
+                                onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border-strong)'}
                             >
                                 <option>Technology</option>
                                 <option>Healthcare</option>
@@ -1147,8 +1137,8 @@ export function OrganizationProfile() {
                                 style={inputStyle}
                                 value={data.companySize}
                                 onChange={e => handleChange('companySize', e.target.value)}
-                                onFocus={(e) => e.currentTarget.style.borderColor = '#3b82f6'}
-                                onBlur={(e) => e.currentTarget.style.borderColor = '#cbd5e1'}
+                                onFocus={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
+                                onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border-strong)'}
                             >
                                 <option>1-10</option>
                                 <option>11-50</option>
@@ -1164,7 +1154,7 @@ export function OrganizationProfile() {
                                 type="number"
                                 style={{
                                     ...inputStyle,
-                                    borderColor: errors.foundedYear ? '#ef4444' : '#cbd5e1'
+                                    borderColor: errors.foundedYear ? '#ef4444' : 'var(--border-strong)'
                                 }}
                                 value={data.foundedYear}
                                 onChange={e => {
@@ -1181,11 +1171,11 @@ export function OrganizationProfile() {
                                     if (!validateYear(e.target.value)) {
                                         setErrors(prev => ({ ...prev, foundedYear: 'Please enter a valid year' }));
                                     }
-                                    e.currentTarget.style.borderColor = errors.foundedYear ? '#ef4444' : '#cbd5e1';
+                                    e.currentTarget.style.borderColor = errors.foundedYear ? '#ef4444' : 'var(--border-strong)';
                                 }}
-                                onFocus={(e) => e.currentTarget.style.borderColor = errors.foundedYear ? '#ef4444' : '#3b82f6'}
+                                onFocus={(e) => e.currentTarget.style.borderColor = errors.foundedYear ? '#ef4444' : 'var(--accent)'}
                             />
-                            {errors.foundedYear && <p style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px' }}>{errors.foundedYear}</p>}
+                            {errors.foundedYear && <p style={{ color: 'var(--danger-text)', fontSize: '12px', marginTop: '4px' }}>{errors.foundedYear}</p>}
                         </div>
                         <div>
                             <label style={labelStyle}>Website</label>
@@ -1193,7 +1183,7 @@ export function OrganizationProfile() {
                                 type="url"
                                 style={{
                                     ...inputStyle,
-                                    borderColor: errors.website ? '#ef4444' : '#cbd5e1'
+                                    borderColor: errors.website ? '#ef4444' : 'var(--border-strong)'
                                 }}
                                 value={data.website}
                                 onChange={e => {
@@ -1210,15 +1200,15 @@ export function OrganizationProfile() {
                                     if (!validateUrl(e.target.value)) {
                                         setErrors(prev => ({ ...prev, website: 'Please enter a valid URL starting with http:// or https://' }));
                                     }
-                                    e.currentTarget.style.borderColor = errors.website ? '#ef4444' : '#cbd5e1';
+                                    e.currentTarget.style.borderColor = errors.website ? '#ef4444' : 'var(--border-strong)';
                                 }}
-                                onFocus={(e) => e.currentTarget.style.borderColor = errors.website ? '#ef4444' : '#3b82f6'}
+                                onFocus={(e) => e.currentTarget.style.borderColor = errors.website ? '#ef4444' : 'var(--accent)'}
                                 placeholder="https://example.com"
                             />
-                            {errors.website && <p style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px' }}>{errors.website}</p>}
+                            {errors.website && <p style={{ color: 'var(--danger-text)', fontSize: '12px', marginTop: '4px' }}>{errors.website}</p>}
                         </div>
                         <div>
-                            <label style={labelStyle}>Email <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: '400' }}>(Read Only)</span></label>
+                            <label style={labelStyle}>Email <span style={{ fontSize: '12px', color: 'var(--text-subtle)', fontWeight: '400' }}>(Read Only)</span></label>
                             <input
                                 type="email"
                                 style={inputDisabledStyle}
@@ -1233,7 +1223,7 @@ export function OrganizationProfile() {
                                 type="tel"
                                 style={{
                                     ...inputStyle,
-                                    borderColor: errors.phone ? '#ef4444' : '#cbd5e1'
+                                    borderColor: errors.phone ? '#ef4444' : 'var(--border-strong)'
                                 }}
                                 value={data.phone}
                                 onChange={e => {
@@ -1253,22 +1243,22 @@ export function OrganizationProfile() {
                                     if (data.phone && !validatePhone(data.phone)) {
                                         setErrors(prev => ({ ...prev, phone: 'Please enter a valid phone number' }));
                                     }
-                                    e.currentTarget.style.borderColor = errors.phone ? '#ef4444' : '#cbd5e1';
+                                    e.currentTarget.style.borderColor = errors.phone ? '#ef4444' : 'var(--border-strong)';
                                 }}
-                                onFocus={(e) => e.currentTarget.style.borderColor = errors.phone ? '#ef4444' : '#3b82f6'}
+                                onFocus={(e) => e.currentTarget.style.borderColor = errors.phone ? '#ef4444' : 'var(--accent)'}
                                 placeholder="+1 234 567 8900"
                             />
-                            {errors.phone && <p style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px' }}>{errors.phone}</p>}
+                            {errors.phone && <p style={{ color: 'var(--danger-text)', fontSize: '12px', marginTop: '4px' }}>{errors.phone}</p>}
                         </div>
-                        <div style={{ gridColumn: '1 / -1' }}>
+                        <div>
                             <label style={labelStyle}>Location</label>
                             <input
                                 type="text"
                                 style={inputStyle}
                                 value={data.location}
                                 onChange={e => handleChange('location', e.target.value)}
-                                onFocus={(e) => e.currentTarget.style.borderColor = '#3b82f6'}
-                                onBlur={(e) => e.currentTarget.style.borderColor = '#cbd5e1'}
+                                onFocus={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
+                                onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border-strong)'}
                                 placeholder="City, State, Country"
                             />
                         </div>
@@ -1287,11 +1277,9 @@ export function OrganizationProfile() {
                 >
                 {/* Contact / location */}
                 <div
+                    className="org-contact-grid"
                     style={{
-                        gridColumn: '1 / -1',
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                        gap: 16
+                        gridColumn: '1 / -1'
                     }}
                 >
                     {/* Website */}
@@ -1304,17 +1292,15 @@ export function OrganizationProfile() {
                     >
                         <span
                             style={{
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: 500,
-                                textTransform: 'uppercase',
-                                letterSpacing: 0.6,
-                                color: '#6B7280'
+                                color: 'var(--text-muted)'
                             }}
                         >
                             Website
                         </span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <Globe style={{ width: 16, height: 16, color: '#6B7280', flexShrink: 0 }} />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, marginTop: 2 }}>
+                            <Globe style={{ width: 16, height: 16, color: 'var(--text-muted)', flexShrink: 0 }} />
                             {data.website ? (
                                 <a
                                     href={data.website}
@@ -1322,7 +1308,7 @@ export function OrganizationProfile() {
                                     rel="noreferrer"
                                     style={{
                                         fontSize: 14,
-                                        color: '#0052FF',
+                                        color: 'var(--accent-text)',
                                         textDecoration: 'none',
                                         overflow: 'hidden',
                                         textOverflow: 'ellipsis',
@@ -1335,8 +1321,7 @@ export function OrganizationProfile() {
                                 <span
                                     style={{
                                         fontSize: 14,
-                                        color: '#9CA3AF',
-                                        fontStyle: 'italic'
+                                        color: 'var(--text-subtle)'
                                     }}
                                 >
                                     Not provided
@@ -1355,21 +1340,19 @@ export function OrganizationProfile() {
                     >
                         <span
                             style={{
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: 500,
-                                textTransform: 'uppercase',
-                                letterSpacing: 0.6,
-                                color: '#6B7280'
+                                color: 'var(--text-muted)'
                             }}
                         >
                             Email
                         </span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <Mail style={{ width: 16, height: 16, color: '#6B7280', flexShrink: 0 }} />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, marginTop: 2 }}>
+                            <Mail style={{ width: 16, height: 16, color: 'var(--text-muted)', flexShrink: 0 }} />
                             <span
                                 style={{
                                     fontSize: 14,
-                                    color: '#111827',
+                                    color: 'var(--text)',
                                     overflow: 'hidden',
                                     textOverflow: 'ellipsis',
                                     whiteSpace: 'nowrap'
@@ -1390,22 +1373,20 @@ export function OrganizationProfile() {
                     >
                         <span
                             style={{
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: 500,
-                                textTransform: 'uppercase',
-                                letterSpacing: 0.6,
-                                color: '#6B7280'
+                                color: 'var(--text-muted)'
                             }}
                         >
                             Phone
                         </span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <Phone style={{ width: 16, height: 16, color: '#6B7280', flexShrink: 0 }} />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, marginTop: 2 }}>
+                            <Phone style={{ width: 16, height: 16, color: 'var(--text-muted)', flexShrink: 0 }} />
                             <span
                                 style={{
                                     fontSize: 14,
-                                    color: data.phone ? '#111827' : '#9CA3AF',
-                                    fontStyle: data.phone ? 'normal' : 'italic'
+                                    color: data.phone ? 'var(--text)' : 'var(--text-subtle)',
+                                    fontStyle: 'normal'
                                 }}
                             >
                                 {data.phone || 'Not provided'}
@@ -1423,22 +1404,20 @@ export function OrganizationProfile() {
                     >
                         <span
                             style={{
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: 500,
-                                textTransform: 'uppercase',
-                                letterSpacing: 0.6,
-                                color: '#6B7280'
+                                color: 'var(--text-muted)'
                             }}
                         >
                             Location
                         </span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <MapPin style={{ width: 16, height: 16, color: '#6B7280', flexShrink: 0 }} />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, marginTop: 2 }}>
+                            <MapPin style={{ width: 16, height: 16, color: 'var(--text-muted)', flexShrink: 0 }} />
                             <span
                                 style={{
                                     fontSize: 14,
-                                    color: data.location ? '#111827' : '#9CA3AF',
-                                    fontStyle: data.location ? 'normal' : 'italic'
+                                    color: data.location ? 'var(--text)' : 'var(--text-subtle)',
+                                    fontStyle: 'normal'
                                 }}
                             >
                                 {data.location || 'Not provided'}
@@ -1458,7 +1437,7 @@ export function OrganizationProfile() {
                         display: 'block',
                         fontSize: '14px',
                         fontWeight: '500',
-                        color: '#334155',
+                        color: 'var(--text-2)',
                         marginBottom: '8px'
                     }}>Company Description</label>
                     <textarea
@@ -1466,18 +1445,18 @@ export function OrganizationProfile() {
                             width: '100%',
                             padding: '12px 16px',
                             borderRadius: '8px',
-                            border: '1px solid #cbd5e1',
-                            background: '#ffffff',
+                            border: '1px solid var(--border-strong)',
+                            background: 'var(--surface)',
                             fontSize: '14px',
-                            color: '#0f172a',
-                            minHeight: '150px',
+                            color: 'var(--text)',
+                            minHeight: '160px',
                             resize: 'vertical',
                             transition: 'all 0.15s ease'
                         }}
                         value={data.description}
                         onChange={e => handleChange('description', e.target.value)}
-                        onFocus={(e) => e.currentTarget.style.borderColor = '#3b82f6'}
-                        onBlur={(e) => e.currentTarget.style.borderColor = '#cbd5e1'}
+                        onFocus={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
+                        onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border-strong)'}
                         placeholder="Tell us about your company..."
                     />
                 </div>
@@ -1485,20 +1464,16 @@ export function OrganizationProfile() {
         }
 
         return (
-            <div style={{
-                padding: '18px 20px',
-                background: '#FFFFFF',
-                borderRadius: 10,
-                border: '1px solid #E5E7EB'
-            }}>
+            <div style={{ maxWidth: 760 }}>
                 <p style={{
-                    color: '#111827',
+                    color: 'var(--text-2)',
                     lineHeight: 1.7,
                     whiteSpace: 'pre-wrap',
-                    fontSize: 14
+                    fontSize: 14,
+                    margin: 0
                 }}>
                     {data.description || (
-                        <span style={{ color: '#9CA3AF', fontStyle: 'italic' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>
                             No description provided yet. Share how your team hires, grows, and collaborates.
                         </span>
                     )}
@@ -1512,7 +1487,7 @@ export function OrganizationProfile() {
             display: 'block',
             fontSize: '14px',
             fontWeight: '500',
-            color: '#334155',
+            color: 'var(--text-2)',
             marginBottom: '8px'
         };
 
@@ -1520,26 +1495,25 @@ export function OrganizationProfile() {
             width: '100%',
             padding: '10px 16px',
             borderRadius: '8px',
-            border: '1px solid #cbd5e1',
-            background: '#ffffff',
+            border: '1px solid var(--border-strong)',
+            background: 'var(--surface)',
             fontSize: '14px',
-            color: '#0f172a',
+            color: 'var(--text)',
             transition: 'all 0.15s ease'
         };
 
         if (isEditMode) {
             return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="org-form-grid">
                     <div>
                         <label style={labelStyle}>
-                            <Linkedin style={{ width: '16px', height: '16px', display: 'inline', marginRight: '4px' }} />
                             LinkedIn URL
                         </label>
                         <input
                             type="url"
                             style={{
                                 ...inputStyle,
-                                borderColor: errors.linkedinUrl ? '#ef4444' : '#cbd5e1'
+                                borderColor: errors.linkedinUrl ? '#ef4444' : 'var(--border-strong)'
                             }}
                             value={data.linkedinUrl}
                             onChange={e => {
@@ -1556,23 +1530,22 @@ export function OrganizationProfile() {
                                 if (!validateUrl(e.target.value)) {
                                     setErrors(prev => ({ ...prev, linkedinUrl: 'Please enter a valid URL starting with http:// or https://' }));
                                 }
-                                e.currentTarget.style.borderColor = errors.linkedinUrl ? '#ef4444' : '#cbd5e1';
+                                e.currentTarget.style.borderColor = errors.linkedinUrl ? '#ef4444' : 'var(--border-strong)';
                             }}
-                            onFocus={(e) => e.currentTarget.style.borderColor = errors.linkedinUrl ? '#ef4444' : '#3b82f6'}
+                            onFocus={(e) => e.currentTarget.style.borderColor = errors.linkedinUrl ? '#ef4444' : 'var(--accent)'}
                             placeholder="https://linkedin.com/company/..."
                         />
-                        {errors.linkedinUrl && <p style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px' }}>{errors.linkedinUrl}</p>}
+                        {errors.linkedinUrl && <p style={{ color: 'var(--danger-text)', fontSize: '12px', marginTop: '4px' }}>{errors.linkedinUrl}</p>}
                     </div>
                     <div>
                         <label style={labelStyle}>
-                            <Globe style={{ width: '16px', height: '16px', display: 'inline', marginRight: '4px' }} />
                             Twitter/Instagram URL
                         </label>
                         <input
                             type="url"
                             style={{
                                 ...inputStyle,
-                                borderColor: errors.twitterUrl ? '#ef4444' : '#cbd5e1'
+                                borderColor: errors.twitterUrl ? '#ef4444' : 'var(--border-strong)'
                             }}
                             value={data.twitterUrl}
                             onChange={e => {
@@ -1589,50 +1562,55 @@ export function OrganizationProfile() {
                                 if (!validateUrl(e.target.value)) {
                                     setErrors(prev => ({ ...prev, twitterUrl: 'Please enter a valid URL starting with http:// or https://' }));
                                 }
-                                e.currentTarget.style.borderColor = errors.twitterUrl ? '#ef4444' : '#cbd5e1';
+                                e.currentTarget.style.borderColor = errors.twitterUrl ? '#ef4444' : 'var(--border-strong)';
                             }}
-                            onFocus={(e) => e.currentTarget.style.borderColor = errors.twitterUrl ? '#ef4444' : '#3b82f6'}
+                            onFocus={(e) => e.currentTarget.style.borderColor = errors.twitterUrl ? '#ef4444' : 'var(--accent)'}
                             placeholder="https://twitter.com/..."
                         />
-                        {errors.twitterUrl && <p style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px' }}>{errors.twitterUrl}</p>}
+                        {errors.twitterUrl && <p style={{ color: 'var(--danger-text)', fontSize: '12px', marginTop: '4px' }}>{errors.twitterUrl}</p>}
                     </div>
                 </div>
             );
         }
 
         return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="org-links-grid">
                 {data.linkedinUrl && (
                     <a 
                         href={data.linkedinUrl} 
                         target="_blank" 
                         rel="noreferrer" 
+                        className="org-row-link"
                         style={{
                             display: 'flex',
                             alignItems: 'center',
                             gap: 12,
                             padding: '12px 14px',
-                            background: '#FFFFFF',
+                            background: 'var(--surface)',
                             borderRadius: 10,
-                            border: '1px solid #E5E7EB',
-                            color: '#111827',
+                            border: '1px solid var(--border)',
+                            color: 'var(--text)',
                             textDecoration: 'none',
-                            transition: 'background 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out'
+                            minWidth: 0,
+                            transition: 'background 150ms ease, border-color 150ms ease'
                         }}
                     >
                         <div style={{
-                            padding: 8,
-                            background: '#EFF6FF',
-                            borderRadius: 8,
+                            width: 36,
+                            height: 36,
+                            flexShrink: 0,
+                            background: 'var(--surface-3)',
+                            border: '1px solid var(--border)',
+                            borderRadius: 10,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center'
                         }}>
-                            <Linkedin style={{ width: '24px', height: '24px', color: '#0a66c2' }} />
+                            <Linkedin style={{ width: 18, height: 18, color: 'var(--text)' }} />
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                             <span style={{ fontWeight: 600, fontSize: 14 }}>LinkedIn</span>
-                            <span style={{ fontSize: 12, color: '#6B7280', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            <span style={{ fontSize: 13, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {data.linkedinUrl}
                             </span>
                         </div>
@@ -1643,39 +1621,44 @@ export function OrganizationProfile() {
                         href={data.twitterUrl} 
                         target="_blank" 
                         rel="noreferrer" 
+                        className="org-row-link"
                         style={{
                             display: 'flex',
                             alignItems: 'center',
                             gap: 12,
                             padding: '12px 14px',
-                            background: '#FFFFFF',
+                            background: 'var(--surface)',
                             borderRadius: 10,
-                            border: '1px solid #E5E7EB',
-                            color: '#111827',
+                            border: '1px solid var(--border)',
+                            color: 'var(--text)',
                             textDecoration: 'none',
-                            transition: 'background 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out'
+                            minWidth: 0,
+                            transition: 'background 150ms ease, border-color 150ms ease'
                         }}
                     >
                         <div style={{
-                            padding: 8,
-                            background: '#F9FAFB',
-                            borderRadius: 8,
+                            width: 36,
+                            height: 36,
+                            flexShrink: 0,
+                            background: 'var(--surface-3)',
+                            border: '1px solid var(--border)',
+                            borderRadius: 10,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center'
                         }}>
-                            <Globe style={{ width: 24, height: 24, color: '#4B5563' }} />
+                            <Globe style={{ width: 18, height: 18, color: 'var(--text)' }} />
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                             <span style={{ fontWeight: 600, fontSize: 14 }}>Social</span>
-                            <span style={{ fontSize: 12, color: '#6B7280', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            <span style={{ fontSize: 13, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {data.twitterUrl}
                             </span>
                         </div>
                     </a>
                 )}
                 {!data.linkedinUrl && !data.twitterUrl && (
-                    <p style={{ color: '#94a3b8', fontStyle: 'italic' }}>No links added.</p>
+                    <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: 0 }}>No links added.</p>
                 )}
             </div>
         );
@@ -1684,7 +1667,7 @@ export function OrganizationProfile() {
     const renderTeamMembers = () => {
         if (!isOwner) {
             return (
-                <p style={{ color: '#64748b', textAlign: 'center', padding: '20px' }}>
+                <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '20px' }}>
                     Only organization owners can manage team members.
                 </p>
             );
@@ -1693,14 +1676,14 @@ export function OrganizationProfile() {
         return (
             <div>
                 {/* Invite Form */}
-                <div style={{ marginBottom: '30px', padding: '20px', background: '#f8fafc', borderRadius: '8px' }}>
-                    <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '15px' }}>Invite Team Members</h3>
+                <div style={{ marginBottom: '24px', padding: '20px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '10px' }}>
+                    <h3 style={{ fontSize: '15px', fontWeight: 600, margin: '0 0 14px', color: 'var(--text)' }}>Invite Team Members</h3>
                     
                     {/* Add Member Form */}
-                    <div style={{ marginBottom: '20px' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '10px', alignItems: 'end' }}>
+                    <div>
+                        <div className="org-invite-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) auto', gap: '12px', alignItems: 'end' }}>
                             <div>
-                                <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', marginBottom: '5px' }}>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
                                     Name
                                 </label>
                                 <input
@@ -1711,15 +1694,15 @@ export function OrganizationProfile() {
                                     placeholder="Member name"
                                     style={{
                                         width: '100%',
-                                        padding: '10px',
-                                        border: '1px solid #cbd5e1',
-                                        borderRadius: '6px',
+                                        padding: '0 12px',
+                                        border: '1px solid var(--border-strong)',
+                                        borderRadius: '10px',
                                         fontSize: '14px'
                                     }}
                                 />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', marginBottom: '5px' }}>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
                                     Email
                                 </label>
                                 <input
@@ -1730,9 +1713,9 @@ export function OrganizationProfile() {
                                     placeholder="member@example.com"
                                     style={{
                                         width: '100%',
-                                        padding: '10px',
-                                        border: '1px solid #cbd5e1',
-                                        borderRadius: '6px',
+                                        padding: '0 12px',
+                                        border: '1px solid var(--border-strong)',
+                                        borderRadius: '10px',
                                         fontSize: '14px'
                                     }}
                                 />
@@ -1740,17 +1723,7 @@ export function OrganizationProfile() {
                             <button
                                 type="button"
                                 onClick={addToInviteList}
-                                style={{
-                                    padding: '10px 20px',
-                                    background: '#10b981',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    cursor: 'pointer',
-                                    fontSize: '14px',
-                                    fontWeight: '600',
-                                    whiteSpace: 'nowrap'
-                                }}
+                                className="org-btn org-btn-secondary"
                             >
                                 Add to List
                             </button>
@@ -1759,23 +1732,16 @@ export function OrganizationProfile() {
 
                     {/* Invite List */}
                     {inviteList.length > 0 && (
-                        <div style={{ marginBottom: '20px', padding: '15px', background: 'white', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                        <div style={{ margin: '16px 0', padding: '12px 14px', background: 'var(--surface)', borderRadius: '10px', border: '1px solid var(--border)' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                                <h4 style={{ fontSize: '14px', fontWeight: '600', color: '#334155' }}>
+                                <h4 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-2)', margin: 0 }}>
                                     Invite List ({inviteList.length})
                                 </h4>
                                 <button
                                     type="button"
                                     onClick={() => setInviteList([])}
-                                    style={{
-                                        padding: '4px 12px',
-                                        background: '#ef4444',
-                                        color: 'white',
-                                        border: 'none',
-                                        borderRadius: '4px',
-                                        cursor: 'pointer',
-                                        fontSize: '12px'
-                                    }}
+                                    className="org-btn org-btn-ghost-danger org-btn-sm"
+                                    style={{ height: 32 }}
                                 >
                                     Clear All
                                 </button>
@@ -1786,27 +1752,19 @@ export function OrganizationProfile() {
                                         display: 'flex',
                                         justifyContent: 'space-between',
                                         alignItems: 'center',
-                                        padding: '8px',
-                                        marginBottom: '5px',
-                                        background: '#f8fafc',
-                                        borderRadius: '4px'
+                                        gap: '12px',
+                                        padding: '8px 0',
+                                        borderTop: index === 0 ? 'none' : '1px solid var(--border)'
                                     }}>
-                                        <div>
-                                            <span style={{ fontWeight: '500', marginRight: '10px' }}>{item.name}</span>
-                                            <span style={{ color: '#64748b', fontSize: '13px' }}>{item.email}</span>
+                                        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                                            <span style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text)' }}>{item.name}</span>
+                                            <span style={{ color: 'var(--text-muted)', fontSize: '13px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.email}</span>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={() => removeFromInviteList(index)}
-                                            style={{
-                                                padding: '4px 8px',
-                                                background: '#fee2e2',
-                                                color: '#991b1b',
-                                                border: 'none',
-                                                borderRadius: '4px',
-                                                cursor: 'pointer',
-                                                fontSize: '12px'
-                                            }}
+                                            className="org-btn org-btn-ghost-danger org-btn-sm"
+                                            style={{ height: 32 }}
                                         >
                                             Remove
                                         </button>
@@ -1822,15 +1780,8 @@ export function OrganizationProfile() {
                             <button
                                 type="submit"
                                 disabled={loading}
+                                className="org-btn org-btn-primary"
                                 style={{
-                                    padding: '12px 24px',
-                                    background: '#667eea',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '6px',
-                                    cursor: loading ? 'not-allowed' : 'pointer',
-                                    fontSize: '14px',
-                                    fontWeight: '600',
                                     opacity: loading ? 0.6 : 1,
                                     width: '100%'
                                 }}
@@ -1843,73 +1794,58 @@ export function OrganizationProfile() {
 
                 {/* Members List */}
                 <div>
-                    <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '15px' }}>Team Members</h3>
+                    <h3 style={{ fontSize: '15px', fontWeight: 600, margin: '0 0 12px', color: 'var(--text)' }}>Team Members</h3>
                     {members.length === 0 ? (
-                        <p style={{ color: '#64748b', textAlign: 'center', padding: '20px' }}>
+                        <p style={{ color: 'var(--text-muted)', fontSize: '14px', textAlign: 'center', padding: '24px 16px', margin: 0, border: '1px dashed var(--border-strong)', borderRadius: '10px' }}>
                             No team members yet. Invite someone to get started!
                         </p>
                     ) : (
-                        <div style={{ overflowX: 'auto' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                        <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: '10px' }}>
+                            <table className="org-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
-                                    <tr style={{ background: '#f1f5f9', borderBottom: '2px solid #e2e8f0' }}>
-                                        <th style={{ padding: '12px', textAlign: 'left', fontSize: '14px', fontWeight: '600', color: '#334155' }}>Name</th>
-                                        <th style={{ padding: '12px', textAlign: 'left', fontSize: '14px', fontWeight: '600', color: '#334155' }}>Email</th>
-                                        <th style={{ padding: '12px', textAlign: 'left', fontSize: '14px', fontWeight: '600', color: '#334155' }}>Role</th>
-                                        <th style={{ padding: '12px', textAlign: 'left', fontSize: '14px', fontWeight: '600', color: '#334155' }}>Status</th>
-                                        <th style={{ padding: '12px', textAlign: 'left', fontSize: '14px', fontWeight: '600', color: '#334155' }}>Invited At</th>
-                                        <th style={{ padding: '12px', textAlign: 'left', fontSize: '14px', fontWeight: '600', color: '#334155' }}>Actions</th>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Role</th>
+                                        <th>Status</th>
+                                        <th>Invited At</th>
+                                        <th>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {members.map((member, index) => (
-                                        <tr key={member._id || index} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                                            <td style={{ padding: '12px', fontSize: '14px', color: '#0f172a' }}>{member.member_name}</td>
-                                            <td style={{ padding: '12px', fontSize: '14px', color: '#0f172a' }}>{member.member_email}</td>
-                                            <td style={{ padding: '12px', fontSize: '14px', color: '#0f172a' }}>
-                                                <span style={{
-                                                    padding: '4px 8px',
-                                                    borderRadius: '4px',
-                                                    background: member.role === 'owner' ? '#dbeafe' : '#e0e7ff',
-                                                    color: member.role === 'owner' ? '#1e40af' : '#3730a3',
-                                                    fontSize: '12px',
-                                                    fontWeight: '500'
+                                        <tr key={member._id || index}>
+                                            <td>{member.member_name}</td>
+                                            <td>{member.member_email}</td>
+                                            <td>
+                                                <span className="org-pill" style={{
+                                                    background: 'var(--surface-3)',
+                                                    borderColor: 'var(--border)',
+                                                    color: 'var(--text-2)',
+                                                    textTransform: 'capitalize'
                                                 }}>
                                                     {member.role}
                                                 </span>
                                             </td>
-                                            <td style={{ padding: '12px', fontSize: '14px', color: '#0f172a' }}>
-                                                <span style={{
-                                                    padding: '4px 8px',
-                                                    borderRadius: '4px',
-                                                    background: member.status === 'accepted' ? '#d1fae5' : member.status === 'pending' ? '#fef3c7' : member.status === 'rejected' ? '#fee2e2' : '#e5e7eb',
-                                                    color: member.status === 'accepted' ? '#065f46' : member.status === 'pending' ? '#92400e' : member.status === 'rejected' ? '#991b1b' : '#374151',
-                                                    fontSize: '12px',
-                                                    fontWeight: '500',
+                                            <td>
+                                                <span className="org-pill" style={{
+                                                    background: member.status === 'accepted' ? 'var(--success-soft)' : member.status === 'pending' ? 'var(--warning-soft)' : member.status === 'rejected' ? 'var(--danger-soft)' : 'var(--surface-4)',
+                                                    color: member.status === 'accepted' ? 'var(--success-text)' : member.status === 'pending' ? 'var(--warning-text)' : member.status === 'rejected' ? 'var(--danger-text)' : 'var(--text-2)',
                                                     textTransform: 'capitalize'
                                                 }}>
                                                     {member.status || 'pending'}
                                                 </span>
                                             </td>
-                                            <td style={{ padding: '12px', fontSize: '13px', color: '#64748b' }}>
-                                                {member.invited_at ? new Date(member.invited_at).toLocaleDateString() : '-'}
+                                            <td style={{ color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                                                {member.invited_at ? parseServerDate(member.invited_at).toLocaleDateString() : '-'}
                                             </td>
-                                            <td style={{ padding: '12px', fontSize: '14px' }}>
+                                            <td style={{ textAlign: 'right' }}>
                                                 {member.status === 'pending' && (
                                                     <button
                                                         onClick={() => handleResendInvite(member.member_email)}
                                                         disabled={loading}
-                                                        style={{
-                                                            padding: '6px 12px',
-                                                            background: '#667eea',
-                                                            color: 'white',
-                                                            border: 'none',
-                                                            borderRadius: '4px',
-                                                            cursor: loading ? 'not-allowed' : 'pointer',
-                                                            fontSize: '12px',
-                                                            fontWeight: '500',
-                                                            opacity: loading ? 0.6 : 1
-                                                        }}
+                                                        className="org-btn org-btn-secondary org-btn-sm"
+                                                        style={{ height: 32, opacity: loading ? 0.6 : 1 }}
                                                     >
                                                         Resend
                                                     </button>
@@ -1931,7 +1867,7 @@ export function OrganizationProfile() {
             display: 'block',
             fontSize: '14px',
             fontWeight: '500',
-            color: '#334155',
+            color: 'var(--text-2)',
             marginBottom: '8px'
         };
 
@@ -1939,10 +1875,10 @@ export function OrganizationProfile() {
             width: '100%',
             padding: '10px 16px',
             borderRadius: '8px',
-            border: '1px solid #cbd5e1',
-            background: '#ffffff',
+            border: '1px solid var(--border-strong)',
+            background: 'var(--surface)',
             fontSize: '14px',
-            color: '#0f172a',
+            color: 'var(--text)',
             transition: 'all 0.15s ease'
         };
 
@@ -1954,15 +1890,16 @@ export function OrganizationProfile() {
         if (isEditMode) {
             return (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    <div className="org-employee-edit-list">
                     {data.employees.map((employee, index) => (
                         <div 
                             key={index} 
                             style={{
-                                border: '1px solid #e2e8f0',
-                                borderRadius: '8px',
-                                padding: '16px',
-                                paddingRight: '60px',
-                                background: 'linear-gradient(to right, #fef3c7, #fef9e7)',
+                                border: '1px solid var(--border)',
+                                borderRadius: '10px',
+                                padding: '20px',
+                                paddingRight: '68px',
+                                background: 'var(--surface-2)',
                                 display: 'flex',
                                 flexDirection: 'column',
                                 gap: '16px',
@@ -1976,31 +1913,30 @@ export function OrganizationProfile() {
                                     position: 'absolute',
                                     top: '16px',
                                     right: '16px',
-                                    padding: '10px',
-                                    background: '#fef2f2',
-                                    border: '1px solid #fee2e2',
-                                    borderRadius: '8px',
+                                    width: '36px',
+                                    height: '36px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    background: 'var(--surface-2)',
+                                    border: '1px solid var(--border)',
+                                    borderRadius: '10px',
                                     cursor: 'pointer',
-                                    transition: 'all 0.15s ease',
-                                    boxShadow: '0 2px 4px rgba(239, 68, 68, 0.1)'
+                                    transition: 'all 0.15s ease'
                                 }}
                                 onMouseEnter={(e) => {
-                                    e.currentTarget.style.background = '#fee2e2';
-                                    e.currentTarget.style.transform = 'scale(1.05)';
+                                    e.currentTarget.style.background = 'var(--danger-soft)';
+                                    e.currentTarget.style.transform = 'none';
                                 }}
                                 onMouseLeave={(e) => {
-                                    e.currentTarget.style.background = '#fef2f2';
-                                    e.currentTarget.style.transform = 'scale(1)';
+                                    e.currentTarget.style.background = 'var(--surface-2)';
+                                    e.currentTarget.style.transform = 'none';
                                 }}
                             >
-                                <Trash2 style={{ width: '16px', height: '16px', color: '#dc2626' }} />
+                                <Trash2 style={{ width: '16px', height: '16px', color: 'var(--danger-text)' }} />
                             </button>
 
-                            <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(1, minmax(0, 1fr))',
-                                gap: '16px'
-                            }}>
+                            <div className="org-form-grid" style={{ gap: '16px' }}>
                                 <div>
                                     <label style={labelStyle}>Employee Name</label>
                                     <input
@@ -2012,8 +1948,8 @@ export function OrganizationProfile() {
                                             updated[index] = { ...updated[index], name: e.target.value };
                                             setData(prev => ({ ...prev, employees: updated }));
                                         }}
-                                        onFocus={(e) => e.currentTarget.style.borderColor = '#3b82f6'}
-                                        onBlur={(e) => e.currentTarget.style.borderColor = '#cbd5e1'}
+                                        onFocus={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
+                                        onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border-strong)'}
                                         placeholder="Enter employee name"
                                     />
                                 </div>
@@ -2028,8 +1964,8 @@ export function OrganizationProfile() {
                                             updated[index] = { ...updated[index], role: e.target.value };
                                             setData(prev => ({ ...prev, employees: updated }));
                                         }}
-                                        onFocus={(e) => e.currentTarget.style.borderColor = '#3b82f6'}
-                                        onBlur={(e) => e.currentTarget.style.borderColor = '#cbd5e1'}
+                                        onFocus={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
+                                        onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border-strong)'}
                                         placeholder="Enter role/designation"
                                     />
                                 </div>
@@ -2039,18 +1975,18 @@ export function OrganizationProfile() {
                                 {employee.resumeUrl && !employee.resumeFile && (
                                     <div style={{
                                         marginBottom: '8px',
-                                        padding: '8px',
-                                        background: '#f0fdf4',
-                                        borderRadius: '6px',
-                                        fontSize: '12px',
-                                        color: '#166534',
-                                        border: '1px solid #bbf7d0'
+                                        padding: '8px 12px',
+                                        background: 'var(--success-soft)',
+                                        borderRadius: '10px',
+                                        fontSize: '13px',
+                                        color: 'var(--success-text)',
+                                        border: '1px solid var(--success-border)'
                                     }}>
                                         Current file: {employee.resumeUrl.split('/').pop()}
                                         {employee.parsedResumeData ? (
-                                            <span style={{ marginLeft: '8px', color: '#16a34a', fontWeight: '600' }}>✓ Parsed</span>
+                                            <span style={{ marginLeft: '8px', color: 'var(--success-text)', fontWeight: '600' }}>Parsed</span>
                                         ) : (
-                                            <span style={{ marginLeft: '8px', color: '#ea580c', fontWeight: '600' }}>⚠ Not parsed</span>
+                                            <span style={{ marginLeft: '8px', color: 'var(--warning-text)', fontWeight: '600' }}>Not parsed</span>
                                         )}
                                     </div>
                                 )}
@@ -2059,7 +1995,7 @@ export function OrganizationProfile() {
                                     accept=".pdf"
                                     style={{
                                         fontSize: '14px',
-                                        color: '#64748b'
+                                        color: 'var(--text-muted)'
                                     }}
                                     disabled={loading}
                                     onChange={(e) => {
@@ -2072,13 +2008,14 @@ export function OrganizationProfile() {
                                     }}
                                 />
                                 {employee.resumeFile && (
-                                    <p style={{ fontSize: '12px', color: '#2563eb', marginTop: '4px', fontWeight: '600' }}>
-                                        ⏳ Processing: {employee.resumeFile.name}
+                                    <p style={{ fontSize: '12px', color: 'var(--accent-text)', marginTop: '4px', fontWeight: '600' }}>
+                                        Processing: {employee.resumeFile.name}
                                     </p>
                                 )}
                             </div>
                         </div>
                     ))}
+                    </div>
                     <button
                         type="button"
                         onClick={() => {
@@ -2090,10 +2027,11 @@ export function OrganizationProfile() {
                         disabled={loading}
                         style={{
                             width: '100%',
-                            padding: '12px 16px',
-                            border: '2px dashed #cbd5e1',
-                            borderRadius: '8px',
-                            color: '#64748b',
+                            height: '44px',
+                            padding: '0 16px',
+                            border: '1px dashed var(--border-strong)',
+                            borderRadius: '10px',
+                            color: 'var(--text-muted)',
                             background: 'transparent',
                             fontSize: '14px',
                             fontWeight: '500',
@@ -2103,14 +2041,14 @@ export function OrganizationProfile() {
                         }}
                         onMouseEnter={(e) => {
                             if (!loading) {
-                                e.currentTarget.style.borderColor = '#2563eb';
-                                e.currentTarget.style.color = '#2563eb';
+                                e.currentTarget.style.borderColor = 'var(--accent)';
+                                e.currentTarget.style.color = 'var(--accent-text)';
                             }
                         }}
                         onMouseLeave={(e) => {
                             if (!loading) {
-                                e.currentTarget.style.borderColor = '#cbd5e1';
-                                e.currentTarget.style.color = '#64748b';
+                                e.currentTarget.style.borderColor = 'var(--border-strong)';
+                                e.currentTarget.style.color = 'var(--text-muted)';
                             }
                         }}
                     >
@@ -2120,54 +2058,80 @@ export function OrganizationProfile() {
             );
         }
 
+        if (data.employees.length === 0) {
+            return (
+                <div style={{ textAlign: 'center', padding: '28px 16px', border: '1px dashed var(--border-strong)', borderRadius: 10 }}>
+                    <span style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--surface-3)', border: '1px solid var(--border)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
+                        <Users style={{ width: 18, height: 18, color: 'var(--text-muted)' }} />
+                    </span>
+                    <p style={{ color: 'var(--text-2)', fontSize: 14, fontWeight: 500, margin: 0 }}>No employees added yet.</p>
+                    {isOwner && (
+                        <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: '4px 0 0' }}>Use Edit Profile to add the people on your team.</p>
+                    )}
+                </div>
+            );
+        }
+
+        const query = employeeQuery.trim().toLowerCase();
+        const visibleEmployees = query
+            ? data.employees.filter(emp => `${emp.name || ''} ${emp.role || ''}`.toLowerCase().includes(query))
+            : data.employees;
+
         return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {data.employees.length === 0 ? (
-                    <p style={{ color: '#9CA3AF', fontStyle: 'italic', fontSize: 14 }}>No employees added yet.</p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ position: 'relative', maxWidth: 360 }}>
+                    <Search style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', width: 16, height: 16, color: 'var(--text-subtle)', pointerEvents: 'none' }} />
+                    <input
+                        type="search"
+                        value={employeeQuery}
+                        onChange={(e) => setEmployeeQuery(e.target.value)}
+                        placeholder="Search by name or role"
+                        aria-label="Search employees"
+                        style={{
+                            width: '100%',
+                            padding: '0 12px 0 36px',
+                            border: '1px solid var(--border-strong)',
+                            borderRadius: 10,
+                            fontSize: 14,
+                            boxSizing: 'border-box'
+                        }}
+                    />
+                </div>
+                {visibleEmployees.length === 0 ? (
+                    <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: 0, padding: '16px 0' }}>
+                        No employees match "{employeeQuery.trim()}".
+                    </p>
                 ) : (
-                    data.employees.map((employee, index) => (
-                        <div 
-                            key={index} 
-                            style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                padding: '12px 14px',
-                                background: '#FFFFFF',
-                                borderRadius: 10,
-                                border: '1px solid #E5E7EB',
-                                boxShadow: '0 6px 18px rgba(15, 23, 42, 0.04)'
-                            }}
-                        >
-                            <div style={{ flex: 1 }}>
-                                <p style={{ fontWeight: 600, color: '#111827', marginBottom: 2, fontSize: 14 }}>
-                                    {employee.name}
-                                </p>
-                                <p style={{ fontSize: 13, color: '#6B7280', fontWeight: 500 }}>
-                                    {employee.role}
-                                </p>
-                            </div>
-                            {employee.parsedResumeData && (
-                                <span style={{
-                                    padding: '4px 10px',
-                                    background: '#ECFDF3',
-                                    color: '#15803D',
-                                    fontSize: 11,
-                                    fontWeight: 600,
-                                    borderRadius: 999,
-                                    border: '1px solid #BBF7D0'
-                                }}>
-                                    ✓ Resume Parsed
+                    <div className="org-people-grid" role="list">
+                        {visibleEmployees.map((employee, index) => (
+                            <div key={`${employee.name}-${index}`} className="org-person" role="listitem">
+                                <span className="org-person-avatar" aria-hidden="true">
+                                    {(employee.name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()}
                                 </span>
-                            )}
-                        </div>
-                    ))
+                                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                                    <span className="org-person-name">{employee.name}</span>
+                                    {employee.role && <span className="org-person-role">{employee.role}</span>}
+                                </span>
+                                {employee.parsedResumeData && (
+                                    <span title="Resume Parsed" aria-label="Resume Parsed" style={{ display: 'inline-flex', flexShrink: 0 }}>
+                                        <CheckCircle style={{ width: 15, height: 15, color: 'var(--success-text)' }} />
+                                    </span>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+                {query && visibleEmployees.length > 0 && (
+                    <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+                        Showing {visibleEmployees.length} of {data.employees.length}
+                    </p>
                 )}
             </div>
         );
     };
 
     const [editHovered, setEditHovered] = useState(false);
+    const [employeeQuery, setEmployeeQuery] = useState('');
     const [menuHovered, setMenuHovered] = useState(false);
 
     // Close sidebar when clicking outside
@@ -2201,30 +2165,98 @@ export function OrganizationProfile() {
                 }
 
                 .org-header-inner {
-                    max-width: 1360px;
+                    max-width: 1200px;
                 }
 
                 .org-content {
-                    max-width: 1360px;
+                    max-width: 1200px;
                 }
 
                 .org-bento-grid {
                     display: grid;
                     grid-template-columns: repeat(12, minmax(0, 1fr));
-                    gap: 24px;
-                    margin-bottom: 32px;
+                    gap: 16px;
+                    margin-bottom: 16px;
                 }
 
                 .org-bento-company {
-                    grid-column: span 5;
+                    grid-column: span 7;
                 }
 
                 .org-bento-credits {
-                    grid-column: span 3;
+                    grid-column: span 5;
                 }
 
                 .org-bento-integrations {
-                    grid-column: span 4;
+                    grid-column: span 12;
+                }
+
+                .org-scope input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+                .org-scope select {
+                    min-height: 40px;
+                    border-radius: 10px !important;
+                    font-size: 14px !important;
+                    color: var(--text);
+                    background-color: var(--surface);
+                }
+                .org-scope input:disabled { background-color: var(--surface-3) !important; color: var(--text-muted) !important; }
+                .org-scope textarea { border-radius: 10px !important; line-height: 1.6; }
+                .org-scope input:not([type="file"]):focus,
+                .org-scope select:focus,
+                .org-scope textarea:focus {
+                    outline: none;
+                    border-color: var(--accent) !important;
+                    box-shadow: var(--focus-ring) !important;
+                }
+                .org-scope input[type="file"] { font-size: 13px !important; color: var(--text-muted) !important; max-width: 100%; }
+                .org-scope input[type="file"]::file-selector-button {
+                    height: 36px;
+                    padding: 0 14px;
+                    margin-right: 12px;
+                    border-radius: 10px;
+                    border: 1px solid var(--border-strong);
+                    background: var(--surface);
+                    color: var(--text);
+                    font: inherit;
+                    font-size: 13px;
+                    font-weight: 600;
+                    cursor: pointer;
+                }
+                .org-scope label { font-size: 13px !important; font-weight: 500 !important; color: var(--text-2) !important; }
+                .org-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background 150ms ease, border-color 150ms ease, color 150ms ease; }
+                .org-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+                .org-btn-primary { background: var(--primary); color: var(--primary-contrast); border: 1px solid transparent; }
+                .org-btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+                .org-btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); }
+                .org-btn-secondary:hover:not(:disabled) { background: var(--surface-3); }
+                .org-btn-ghost-danger { background: transparent; color: var(--danger-text); border: 1px solid transparent; }
+                .org-btn-ghost-danger:hover:not(:disabled) { background: var(--danger-soft); }
+                .org-btn-sm { height: 36px; padding: 0 14px; font-size: 13px; }
+                .org-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
+                .org-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+                .org-form-grid > .org-span-2 { grid-column: 1 / -1; }
+                .org-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+                .org-contact-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+                .org-links-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+                .org-integration-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; row-gap: 10px; padding: 18px 24px; }
+                .org-row-link:hover { background: var(--surface-2) !important; border-color: var(--border-strong) !important; }
+                .org-people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto; padding: 2px; margin: -2px; overscroll-behavior: contain; }
+                .org-person { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); min-width: 0; }
+                .org-person:hover { border-color: var(--border-strong); background: var(--surface-2); }
+                .org-person-avatar { width: 28px; height: 28px; flex-shrink: 0; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--text-2); }
+                .org-person-name { font-size: 14px; font-weight: 500; color: var(--text); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                .org-person-role { font-size: 13px; color: var(--text-muted); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                .org-employee-edit-list { display: flex; flex-direction: column; gap: 16px; max-height: 560px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+                .org-employee-edit-list:empty { display: none; }
+                .org-two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; align-items: stretch; }
+                .org-two-col > section { margin-bottom: 0 !important; }
+                .org-two-col .org-links-grid { grid-template-columns: 1fr; }
+                .org-table th { font-size: 13px; font-weight: 500; color: var(--text-muted); text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); white-space: nowrap; }
+                .org-table td { font-size: 14px; color: var(--text); padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+                .org-table tr:last-child td { border-bottom: none; }
+
+                @media (max-width: 1200px) {
+                    .org-contact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
                 }
 
                 @media (max-width: 1024px) {
@@ -2240,6 +2272,7 @@ export function OrganizationProfile() {
                     }
 
                     .org-bento-company,
+                    .org-bento-credits,
                     .org-bento-people,
                     .org-bento-integrations {
                         grid-column: span 12;
@@ -2258,15 +2291,23 @@ export function OrganizationProfile() {
                     }
 
                     .org-content {
-                        padding: 16px 12px 28px !important;
+                        padding: 16px 16px 28px !important;
                     }
+                    .org-form-grid, .org-links-grid, .org-contact-grid, .org-invite-grid, .org-two-col { grid-template-columns: 1fr !important; }
+                    .org-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+                    .org-integration-row { grid-template-columns: 36px minmax(0, 1fr); padding: 16px; }
+                    .org-integration-row > .org-integration-actions { grid-column: 1 / -1; justify-content: space-between; }
+                    .org-section-body { padding: 16px !important; }
+                    .org-section > div:first-child { padding: 16px !important; }
                 }
             `}</style>
             <div
+                data-app-shell="org"
+                className="org-scope"
                 style={{
                     minHeight: '100vh',
-                    background: '#F5F7FA',
-                    color: '#111827'
+                    background: 'var(--bg)',
+                    color: 'var(--text)'
                 }}
             >
                 {/* Top shell / hero */}
@@ -2275,9 +2316,9 @@ export function OrganizationProfile() {
                         position: 'sticky',
                         top: 0,
                         zIndex: 10,
-                        background: 'rgba(245, 247, 250, 0.92)',
+                        background: 'var(--surface-glass)',
                         backdropFilter: 'blur(16px)',
-                        borderBottom: '1px solid #E5E7EB'
+                        borderBottom: '1px solid var(--border)'
                     }}
                 >
                     <div
@@ -2292,50 +2333,20 @@ export function OrganizationProfile() {
                         }}
                     >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                            <div
-                                style={{
-                                    width: 40,
-                                    height: 40,
-                                    borderRadius: 12,
-                                    background: '#0052FF',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    boxShadow: '0 10px 25px rgba(0, 82, 255, 0.45)'
-                                }}
-                            >
-                                <Building2
-                                    style={{
-                                        width: 22,
-                                        height: 22,
-                                        color: '#FFFFFF'
-                                    }}
-                                />
-                            </div>
+                            <BrandMark size={40} className="page-brand" />
                             <div>
-                                <p
-                                    style={{
-                                        fontSize: 12,
-                                        letterSpacing: 2,
-                                        textTransform: 'uppercase',
-                                        fontWeight: 500,
-                                        color: '#6B7280',
-                                        margin: 0
-                                    }}
-                                >
-                                    Prism · Organization
-                                </p>
                                 <h1
                                     style={{
-                                        fontSize: 22,
-                                        fontWeight: 700,
-                                        letterSpacing: 0.2,
-                                        margin: '4px 0 0',
-                                        color: '#111827'
+                                        fontSize: 20,
+                                        fontWeight: 600,
+                                        letterSpacing: '-0.015em',
+                                        margin: 0,
+                                        color: 'var(--text)'
                                     }}
                                 >
-                                    Organization Profile
+                                    Organization profile
                                 </h1>
+                                <p className="page-subtitle" style={{ fontSize: 13, color: 'var(--text-muted)', margin: '2px 0 0', lineHeight: 1.4 }}>Company details, credits and integrations</p>
                             </div>
                         </div>
 
@@ -2349,24 +2360,8 @@ export function OrganizationProfile() {
                             {!isEditMode && isOwner ? (
                                 <button
                                     onClick={() => setIsEditMode(true)}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 8,
-                                        padding: '9px 18px',
-                                        borderRadius: 999,
-                                        fontWeight: 600,
-                                        fontSize: 13,
-                                        letterSpacing: 0.3,
-                                        textTransform: 'uppercase',
-                                        color: '#FFFFFF',
-                                        background: '#0052FF',
-                                        border: 'none',
-                                        cursor: 'pointer',
-                                        boxShadow: '0 12px 30px rgba(0, 82, 255, 0.35)',
-                                        transition: 'background 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out',
-                                        transform: editHovered ? 'translateY(-1px)' : 'translateY(0)'
-                                    }}
+                                    className="org-btn org-btn-primary"
+                                    style={{ transform: editHovered ? 'none' : 'none' }}
                                     onMouseEnter={() => setEditHovered(true)}
                                     onMouseLeave={() => setEditHovered(false)}
                                 >
@@ -2377,24 +2372,8 @@ export function OrganizationProfile() {
                                 <button
                                     onClick={handleSave}
                                     disabled={loading}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 8,
-                                        padding: '9px 18px',
-                                        borderRadius: 999,
-                                        fontWeight: 600,
-                                        fontSize: 13,
-                                        letterSpacing: 0.3,
-                                        textTransform: 'uppercase',
-                                        color: '#FFFFFF',
-                                        background: loading ? '#16A34A' : '#059669',
-                                        border: 'none',
-                                        cursor: loading ? 'not-allowed' : 'pointer',
-                                        opacity: loading ? 0.85 : 1,
-                                        boxShadow: '0 10px 25px rgba(5, 150, 105, 0.35)',
-                                        transition: 'background 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out'
-                                    }}
+                                    className="org-btn org-btn-primary"
+                                    style={{ opacity: loading ? 0.85 : 1 }}
                                 >
                                     {loading ? (
                                         <>
@@ -2419,6 +2398,7 @@ export function OrganizationProfile() {
                                 </button>
                             ) : null}
 
+                            <ThemeToggle />
                             <button
                                 data-menu-button
                                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -2430,15 +2410,15 @@ export function OrganizationProfile() {
                                     justifyContent: 'center',
                                     width: 40,
                                     height: 40,
-                                    borderRadius: 999,
-                                    border: '1px solid #E5E7EB',
-                                    background: menuHovered ? '#EEF2FF' : '#FFFFFF',
+                                    borderRadius: 10,
+                                    border: '1px solid var(--border)',
+                                    background: menuHovered ? 'var(--surface-3)' : 'var(--surface)',
                                     cursor: 'pointer',
                                     transition: 'background 200ms ease-out, border-color 200ms ease-out',
-                                    boxShadow: '0 4px 10px rgba(15, 23, 42, 0.08)'
+                                    boxShadow: 'var(--shadow-sm)'
                                 }}
                             >
-                                <Menu style={{ width: 18, height: 18, color: '#111827' }} />
+                                <Menu style={{ width: 18, height: 18, color: 'var(--text)' }} />
                             </button>
                         </div>
                     </div>
@@ -2467,8 +2447,8 @@ export function OrganizationProfile() {
                         left: 0,
                         height: '100vh',
                         width: 260,
-                        background: '#FFFFFF',
-                        boxShadow: '16px 0 45px rgba(15, 23, 42, 0.18)',
+                        background: 'var(--surface)',
+                        boxShadow: isSidebarOpen ? 'var(--shadow-lg)' : 'none',
                         zIndex: 40,
                         transform: isSidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
                         transition: 'transform 220ms ease-out',
@@ -2480,35 +2460,13 @@ export function OrganizationProfile() {
                     <div
                         style={{
                             padding: '20px 20px 16px',
-                            borderBottom: '1px solid #E5E7EB',
+                            borderBottom: '1px solid var(--border)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between'
                         }}
                     >
-                        <div>
-                            <p
-                                style={{
-                                    fontSize: 11,
-                                    letterSpacing: 1.8,
-                                    textTransform: 'uppercase',
-                                    color: '#9CA3AF',
-                                    fontWeight: 500,
-                                    margin: 0
-                                }}
-                            >
-                                Navigation
-                            </p>
-                            <p
-                                style={{
-                                    fontSize: 13,
-                                    color: '#4B5563',
-                                    margin: '4px 0 0'
-                                }}
-                            >
-                                Move across Prism
-                            </p>
-                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><BrandMark size={32} radius={8} /><div><p style={{ fontSize: 15, fontWeight: 700, color: 'inherit', margin: 0, lineHeight: 1.2 }}>PRISM</p><p style={{ fontSize: 12, margin: 0, opacity: 0.7 }}>by ApexNeural</p></div></div>
                         <button
                             onClick={() => setIsSidebarOpen(false)}
                             style={{
@@ -2518,13 +2476,13 @@ export function OrganizationProfile() {
                                 width: 30,
                                 height: 30,
                                 borderRadius: 999,
-                                border: '1px solid #E5E7EB',
-                                background: '#F9FAFB',
+                                border: '1px solid var(--border)',
+                                background: 'var(--surface-2)',
                                 cursor: 'pointer',
                                 transition: 'background 200ms ease-out, border-color 200ms ease-out'
                             }}
                         >
-                            <X style={{ width: 16, height: 16, color: '#6B7280' }} />
+                            <X style={{ width: 16, height: 16, color: 'var(--text-muted)' }} />
                         </button>
                     </div>
 
@@ -2561,6 +2519,7 @@ export function OrganizationProfile() {
                             return (
                                 <button
                                     key={item.href}
+                                    aria-current={isActive ? 'page' : undefined}
                                     onClick={() => {
                                         navigate(item.href);
                                         setIsSidebarOpen(false);
@@ -2575,13 +2534,13 @@ export function OrganizationProfile() {
                                         margin: '2px 4px',
                                         borderRadius: 10,
                                         border: 'none',
-                                        background: isActive ? '#EEF2FF' : 'transparent',
+                                        background: isActive ? 'var(--accent-soft)' : 'transparent',
                                         cursor: 'pointer',
                                         fontSize: 13,
                                         fontWeight: 500,
-                                        letterSpacing: 0.4,
-                                        textTransform: 'uppercase',
-                                        color: isActive ? '#111827' : '#4B5563',
+                                        letterSpacing: 0,
+                                        textTransform: 'none',
+                                        color: isActive ? 'var(--text)' : 'var(--text-2)',
                                         transition: 'background 200ms ease-out, color 200ms ease-out'
                                     }}
                                 >
@@ -2589,7 +2548,7 @@ export function OrganizationProfile() {
                                         style={{
                                             width: 18,
                                             height: 18,
-                                            color: isActive ? '#0052FF' : '#6B7280'
+                                            color: isActive ? 'var(--accent-text)' : 'var(--text-muted)'
                                         }}
                                     />
                                     {item.label}
@@ -2601,7 +2560,7 @@ export function OrganizationProfile() {
                     {/* Sidebar Footer with Logout */}
                     <div
                         style={{
-                            borderTop: '1px solid #E5E7EB',
+                            borderTop: '1px solid var(--border)',
                             padding: '12px 12px 18px'
                         }}
                     >
@@ -2623,13 +2582,13 @@ export function OrganizationProfile() {
                                 cursor: 'pointer',
                                 fontSize: 13,
                                 fontWeight: 500,
-                                letterSpacing: 0.4,
-                                textTransform: 'uppercase',
-                                color: '#B91C1C',
+                                letterSpacing: 0,
+                                textTransform: 'none',
+                                color: 'var(--danger-text)',
                                 transition: 'background 200ms ease-out'
                             }}
                         >
-                            <LogOut style={{ width: 18, height: 18, color: '#B91C1C' }} />
+                            <LogOut style={{ width: 18, height: 18, color: 'var(--danger-text)' }} />
                             Logout
                         </button>
                     </div>
@@ -2654,11 +2613,11 @@ export function OrganizationProfile() {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 8,
-                                boxShadow: '0 18px 45px rgba(15, 23, 42, 0.12)',
-                                background: message.type === 'success' ? '#ECFDF3' : '#FEF2F2',
-                                color: message.type === 'success' ? '#166534' : '#B91C1C',
+                                boxShadow: 'var(--shadow-lg)',
+                                background: message.type === 'success' ? 'var(--success-soft)' : 'var(--surface-2)',
+                                color: message.type === 'success' ? 'var(--success-text)' : 'var(--danger-text)',
                                 border: `1px solid ${
-                                    message.type === 'success' ? '#BBF7D0' : '#FCA5A5'
+                                    message.type === 'success' ? 'var(--success-border)' : 'var(--danger-border)'
                                 }`
                             }}
                         >
@@ -2701,49 +2660,40 @@ export function OrganizationProfile() {
                         padding: '24px 32px 40px'
                     }}
                 >
-                    {/* Bento-style overview row */}
+                    {/* Summary row: company identity + credits */}
                     <div
                         className="org-bento-grid"
-                        style={{}}
+                        style={{ alignItems: 'stretch' }}
                     >
                         {/* Org snapshot */}
                         <div
                             className="org-bento-company"
                             style={{
-                                background: '#FFFFFF',
-                                borderRadius: 12,
-                                padding: 20,
-                                boxShadow: '0 14px 40px rgba(15, 23, 42, 0.08)',
-                                border: '1px solid #E5E7EB',
-                                minHeight: 120
+                                background: 'var(--surface)',
+                                borderRadius: 10,
+                                padding: 24,
+                                border: '1px solid var(--border)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 20,
+                                minWidth: 0
                             }}
                         >
-                            <p
-                                style={{
-                                    fontSize: 12,
-                                    fontWeight: 500,
-                                    textTransform: 'uppercase',
-                                    letterSpacing: 1.4,
-                                    color: '#6B7280',
-                                    margin: 0
-                                }}
-                            >
-                                Company
-                            </p>
                             <div
                                 style={{
                                     display: 'flex',
                                     alignItems: 'center',
-                                    gap: 14,
-                                    marginTop: 8
+                                    gap: 16,
+                                    minWidth: 0
                                 }}
                             >
                                 <div
                                     style={{
-                                        width: 48,
-                                        height: 48,
-                                        borderRadius: 999,
-                                        background: '#E5E7EB',
+                                        width: 56,
+                                        height: 56,
+                                        borderRadius: 12,
+                                        background: 'var(--surface-3)',
+                                        border: '1px solid var(--border)',
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
@@ -2762,30 +2712,57 @@ export function OrganizationProfile() {
                                             }}
                                         />
                                     ) : (
-                                        <Building2 style={{ width: 28, height: 28, color: '#9CA3AF' }} />
+                                        <Building2 style={{ width: 26, height: 26, color: 'var(--text-subtle)' }} />
                                     )}
                                 </div>
-                                <div>
+                                <div style={{ minWidth: 0 }}>
+                                    <p
+                                        style={{
+                                            fontSize: 13,
+                                            fontWeight: 500,
+                                            color: 'var(--text-muted)',
+                                            margin: 0
+                                        }}
+                                    >
+                                        Company
+                                    </p>
                                     <h2
                                         style={{
-                                            margin: 0,
-                                            fontSize: 18,
-                                            fontWeight: 700,
-                                            color: '#111827'
+                                            margin: '2px 0 0',
+                                            fontSize: 22,
+                                            fontWeight: 600,
+                                            letterSpacing: '-0.015em',
+                                            lineHeight: 1.25,
+                                            color: 'var(--text)',
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            whiteSpace: 'nowrap'
                                         }}
                                     >
                                         {data.companyName || 'Organization'}
                                     </h2>
-                                    <p
-                                        style={{
-                                            fontSize: 13,
-                                            color: '#6B7280',
-                                            margin: '4px 0 0'
-                                        }}
-                                    >
-                                        {data.industry} · {data.companySize} · Since {data.foundedYear}
-                                    </p>
                                 </div>
+                            </div>
+                            <div
+                                className="org-facts"
+                                style={{
+                                    marginTop: 'auto',
+                                    paddingTop: 16,
+                                    borderTop: '1px solid var(--border)'
+                                }}
+                            >
+                                {[
+                                    { label: 'Industry', value: data.industry },
+                                    { label: 'Company size', value: data.companySize },
+                                    { label: 'Founded', value: data.foundedYear }
+                                ].map((fact) => (
+                                    <div key={fact.label} style={{ minWidth: 0 }}>
+                                        <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>{fact.label}</p>
+                                        <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', margin: '4px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                            {fact.value || 'Not set'}
+                                        </p>
+                                    </div>
+                                ))}
                             </div>
                         </div>
 
@@ -2793,274 +2770,107 @@ export function OrganizationProfile() {
                         <div
                             className="org-bento-credits"
                             style={{
-                                background: '#FFFFFF',
-                                borderRadius: 12,
-                                padding: 20,
-                                boxShadow: '0 14px 40px rgba(15, 23, 42, 0.08)',
-                                border: '1px solid #E5E7EB',
+                                background: 'var(--surface)',
+                                borderRadius: 10,
+                                padding: 24,
+                                border: '1px solid var(--border)',
                                 display: 'flex',
                                 flexDirection: 'column',
-                                justifyContent: 'space-between',
-                                minHeight: 120
+                                gap: 20,
+                                minWidth: 0
                             }}
                         >
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    gap: 12
-                                }}
-                            >
+                            <div>
+                                <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', margin: 0 }}>Credits</p>
+                                <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '2px 0 0' }}>Available credits</p>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                                 <div>
-                                    <p
-                                        style={{
-                                            fontSize: 12,
-                                            fontWeight: 500,
-                                            textTransform: 'uppercase',
-                                            letterSpacing: 1.4,
-                                            color: '#6B7280',
-                                            margin: 0
-                                        }}
-                                    >
-                                        Credits
-                                    </p>
-                                    <p
-                                        style={{
-                                            fontSize: 28,
-                                            fontWeight: 700,
-                                            margin: '8px 0 0',
-                                            color: '#0052FF',
-                                            fontFamily:
-                                                '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace'
-                                        }}
-                                    >
+                                    <p style={{ fontSize: 36, fontWeight: 600, lineHeight: 1, margin: 0, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.03em' }}>
                                         {credits}
                                     </p>
-                                    <p
-                                        style={{
-                                            marginTop: 4,
-                                            fontSize: 12,
-                                            color: '#4B5563'
-                                        }}
-                                    >
-                                        AI Interview Credits: {aiInterviewCredits}
+                                    <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '8px 0 0' }}>Job credits</p>
+                                </div>
+                                <div style={{ borderLeft: '1px solid var(--border)', paddingLeft: 16 }}>
+                                    <p style={{ fontSize: 36, fontWeight: 600, lineHeight: 1, margin: 0, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.03em' }}>
+                                        {aiInterviewCredits}
                                     </p>
-                                </div>
-                                {isOwner && (
-                                    <button
-                                        onClick={() => setShowBuyCreditsModal(true)}
-                                        style={{
-                                            padding: '6px 12px',
-                                            borderRadius: 999,
-                                            border: '1px solid #0052FF',
-                                            background: '#0052FF',
-                                            color: '#FFFFFF',
-                                            fontSize: 11,
-                                            fontWeight: 500,
-                                            letterSpacing: 0.4,
-                                            textTransform: 'uppercase',
-                                            cursor: 'pointer',
-                                            whiteSpace: 'nowrap',
-                                            transition: 'background 200ms ease-out, border-color 200ms ease-out'
-                                        }}
-                                    >
-                                        Buy Credits
-                                    </button>
-                                )}
-                            </div>
-                            <p
-                                style={{
-                                    marginTop: 8,
-                                    fontSize: 12,
-                                    color: '#6B7280'
-                                }}
-                            >
-                                Available credits
-                            </p>
-                        </div>
-
-                        {/* AI / Integration status */}
-                        <div
-                            className="org-bento-integrations"
-                            style={{
-                                background: '#FFFFFF',
-                                borderRadius: 12,
-                                padding: 20,
-                                boxShadow: '0 14px 40px rgba(15, 23, 42, 0.08)',
-                                border: '1px solid #E5E7EB',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: 8,
-                                minHeight: 120
-                            }}
-                        >
-                            <p
-                                style={{
-                                    fontSize: 12,
-                                    fontWeight: 500,
-                                    textTransform: 'uppercase',
-                                    letterSpacing: 1.4,
-                                    color: '#6B7280',
-                                    margin: 0
-                                }}
-                            >
-                                Integrations
-                            </p>
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    gap: 10,
-                                    fontSize: 12
-                                }}
-                            >
-                                <div
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 8
-                                    }}
-                                >
-                                    <Linkedin
-                                        style={{
-                                            width: 16,
-                                            height: 16,
-                                            color: '#0A66C2'
-                                        }}
-                                    />
-                                    <span
-                                        style={{
-                                            padding: '3px 8px',
-                                            borderRadius: 999,
-                                            background:
-                                                linkedInConnected === true
-                                                    ? '#ECFDF3'
-                                                    : linkedInConnected === false
-                                                    ? '#F3F4F6'
-                                                    : '#F9FAFB',
-                                            color:
-                                                linkedInConnected === true
-                                                    ? '#15803D'
-                                                    : '#4B5563',
-                                            fontWeight: 500
-                                        }}
-                                    >
-                                        {linkedInConnected === true
-                                            ? 'LinkedIn Connected'
-                                            : 'LinkedIn Not Connected'}
-                                    </span>
-                                </div>
-                                <div
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 8
-                                    }}
-                                >
-                                    <Cloud
-                                        style={{
-                                            width: 16,
-                                            height: 16,
-                                            color: '#00A1E0'
-                                        }}
-                                    />
-                                    <span
-                                        style={{
-                                            padding: '3px 8px',
-                                            borderRadius: 999,
-                                            background:
-                                                salesforceConnected === true
-                                                    ? '#ECFDF3'
-                                                    : salesforceConnected === false
-                                                    ? '#F3F4F6'
-                                                    : '#F9FAFB',
-                                            color:
-                                                salesforceConnected === true
-                                                    ? '#15803D'
-                                                    : '#4B5563',
-                                            fontWeight: 500
-                                        }}
-                                    >
-                                        {salesforceConnected === true
-                                            ? 'Salesforce Connected'
-                                            : 'Salesforce Not Connected'}
-                                    </span>
+                                    <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '8px 0 0' }}>AI Interview Credits</p>
                                 </div>
                             </div>
+                            {isOwner && (
+                                <button
+                                    onClick={() => setShowBuyCreditsModal(true)}
+                                    className="org-btn org-btn-secondary"
+                                    style={{ marginTop: 'auto', width: '100%' }}
+                                >
+                                    <CreditCard style={{ width: 16, height: 16 }} />
+                                    Buy Credits
+                                </button>
+                            )}
                         </div>
                     </div>
 
-                    {/* Main cards */}
-                    <SectionCard>
-                        {renderBasicInfo()}
-                    </SectionCard>
-
-                    <SectionCard title="About Company" icon={FileText}>
-                        {renderDescription()}
-                    </SectionCard>
-
-                    <SectionCard title="Social Links" icon={Globe}>
-                        {renderLinks()}
-                    </SectionCard>
-
-
-                    {/* LinkedIn Connect - owner only, below Social Links */}
-                    {isOwner && (
-                        <div
-                            style={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                                gap: 16,
-                                marginBottom: 16
-                            }}
-                        >
-                            <div
-                                style={{
-                                    padding: '14px 16px',
-                                    borderRadius: 10,
-                                    border: '1px solid #E5E7EB',
-                                    background: '#FFFFFF',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    gap: 8
-                                }}
-                            >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                    <Linkedin style={{ width: 18, height: 18, color: '#0A66C2' }} />
-                                    <span style={{ fontWeight: 600, fontSize: 14, color: '#111827' }}>
-                                        LinkedIn Connect
-                                    </span>
-                                </div>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                                    <span
-                                        style={{
-                                            padding: '3px 10px',
-                                            borderRadius: 999,
-                                            fontSize: 11,
-                                            fontWeight: 600,
-                                            background:
-                                                linkedInConnected === true
-                                                    ? '#ECFDF3'
-                                                    : linkedInConnected === false
-                                                    ? '#F3F4F6'
-                                                    : '#F9FAFB',
-                                            color:
-                                                linkedInConnected === true
-                                                    ? '#15803D'
-                                                    : '#4B5563'
-                                        }}
-                                    >
-                                        {linkedInConnected === true
-                                            ? 'Connected'
-                                            : linkedInConnected === false
-                                            ? 'Not connected'
-                                            : 'Checking…'}
-                                    </span>
-                                    {linkedInConnected === false && (
-                                        <button
-                                            type="button"
-                                            disabled={linkedInConnecting}
+                    {/* Integrations */}
+                    <section
+                        className="org-section"
+                        style={{
+                            background: 'var(--surface)',
+                            borderRadius: 10,
+                            border: '1px solid var(--border)',
+                            marginBottom: 16,
+                            overflow: 'hidden'
+                        }}
+                    >
+                        <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--border)' }}>
+                            <h2 style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--text)', margin: 0 }}>
+                                Integrations
+                            </h2>
+                            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '3px 0 0' }}>Connect tools PRISM can post jobs to</p>
+                        </div>
+                        <div className="org-integration-row">
+                            <span style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--surface-3)', border: '1px solid var(--border)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <Linkedin
+                                    style={{
+                                        width: 18,
+                                        height: 18,
+                                        color: 'var(--text)'
+                                    }}
+                                />
+                            </span>
+                            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>LinkedIn</span>
+                                <span style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>Share new jobs on your company page</span>
+                            </span>
+                            <span className="org-integration-actions" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                <span
+                                    className="org-pill"
+                                    style={{
+                                        background:
+                                            linkedInConnected === true
+                                                ? 'var(--success-soft)'
+                                                : 'var(--surface-3)',
+                                        color:
+                                            linkedInConnected === true
+                                                ? 'var(--success-text)'
+                                                : 'var(--text-2)',
+                                        borderColor:
+                                            linkedInConnected === true
+                                                ? 'var(--success-border)'
+                                                : 'var(--border)'
+                                    }}
+                                >
+                                    <span style={{ width: 6, height: 6, borderRadius: 999, background: 'currentColor', opacity: linkedInConnected === true ? 1 : 0.5 }} />
+                                    {linkedInConnected === true
+                                        ? 'Connected'
+                                        : linkedInConnected === false
+                                        ? 'Not connected'
+                                        : 'Checking…'}
+                                </span>
+                                {isOwner && linkedInConnected === false && (
+                                    <button
+                                        type="button"
+                                        disabled={linkedInConnecting}
                                             onClick={async () => {
                                                 setLinkedInConnecting(true);
                                                 try {
@@ -3074,42 +2884,112 @@ export function OrganizationProfile() {
                                                         if (data.authorization_url) {
                                                             window.location.href = data.authorization_url;
                                                         }
+                                                    } else if (res) {
+                                                        let detail = 'Could not start the LinkedIn connection.';
+                                                        try {
+                                                            const err = await res.json();
+                                                            if (err?.detail) detail = typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail);
+                                                        } catch (_e) { /* keep default text */ }
+                                                        setMessage({ type: 'error', text: detail });
                                                     }
                                                 } finally {
                                                     setLinkedInConnecting(false);
                                                 }
                                             }}
-                                            style={{
-                                                padding: '6px 10px',
-                                                borderRadius: 999,
-                                                border: '1px solid #0A66C2',
-                                                background: '#0A66C2',
-                                                color: '#FFFFFF',
-                                                fontSize: 11,
-                                                fontWeight: 500,
-                                                cursor: linkedInConnecting ? 'not-allowed' : 'pointer'
-                                            }}
-                                        >
-                                            {linkedInConnecting ? 'Connecting…' : 'Connect'}
-                                        </button>
-                                    )}
+                                        className="org-btn org-btn-secondary org-btn-sm"
+                                        style={{
+                                            cursor: linkedInConnecting ? 'not-allowed' : 'pointer'
+                                        }}
+                                    >
+                                        {linkedInConnecting ? 'Connecting…' : 'Connect'}
+                                    </button>
+                                )}
+                            </span>
+                        </div>
+                                {FEATURES.salesforce && (
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 8,
+                                        padding: '14px 24px',
+                                        borderTop: '1px solid var(--border)'
+                                    }}
+                                >
+                                    <Cloud
+                                        style={{
+                                            width: 16,
+                                            height: 16,
+                                            color: 'var(--accent-text)'
+                                        }}
+                                    />
+                                    <span
+                                        style={{
+                                            padding: '3px 8px',
+                                            borderRadius: 999,
+                                            background:
+                                                salesforceConnected === true
+                                                    ? 'var(--success-soft)'
+                                                    : salesforceConnected === false
+                                                    ? 'var(--surface-3)'
+                                                    : 'var(--surface-2)',
+                                            color:
+                                                salesforceConnected === true
+                                                    ? 'var(--success-text)'
+                                                    : 'var(--text-2)',
+                                            fontWeight: 500
+                                        }}
+                                    >
+                                        {salesforceConnected === true
+                                            ? 'Salesforce Connected'
+                                            : 'Salesforce Not Connected'}
+                                    </span>
                                 </div>
-                            </div>
+                                )}
+                    </section>
 
+                    {/* Main cards */}
+                    <SectionCard
+                        title={isEditMode ? 'Company details' : 'Contact details'}
+                        subtitle={isEditMode ? 'Shown to candidates on your job posts' : undefined}
+                    >
+                        {renderBasicInfo()}
+                    </SectionCard>
+
+                    <SectionCard title="About company" icon={FileText}>
+                        {renderDescription()}
+                    </SectionCard>
+
+                    <SectionCard title="Social links" icon={Globe}>
+                        {renderLinks()}
+                    </SectionCard>
+
+
+                    {/* Salesforce Connect - owner only, hidden unless FEATURES.salesforce. LinkedIn lives in the Integrations card above. */}
+                    {isOwner && FEATURES.salesforce && (
+                        <div
+                            style={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                                gap: 16,
+                                marginBottom: 16
+                            }}
+                        >
+                            {FEATURES.salesforce && (
                             <div
                                 style={{
                                     padding: '14px 16px',
                                     borderRadius: 10,
-                                    border: '1px solid #E5E7EB',
-                                    background: '#FFFFFF',
+                                    border: '1px solid var(--border)',
+                                    background: 'var(--surface)',
                                     display: 'flex',
                                     flexDirection: 'column',
                                     gap: 8
                                 }}
                             >
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                    <Cloud style={{ width: 18, height: 18, color: '#00A1E0' }} />
-                                    <span style={{ fontWeight: 600, fontSize: 14, color: '#111827' }}>
+                                    <Cloud style={{ width: 18, height: 18, color: 'var(--accent-text)' }} />
+                                    <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>
                                         Salesforce Connect
                                     </span>
                                 </div>
@@ -3122,14 +3002,14 @@ export function OrganizationProfile() {
                                             fontWeight: 600,
                                             background:
                                                 salesforceConnected === true
-                                                    ? '#ECFDF3'
+                                                    ? 'var(--success-soft)'
                                                     : salesforceConnected === false
-                                                    ? '#F3F4F6'
-                                                    : '#F9FAFB',
+                                                    ? 'var(--surface-3)'
+                                                    : 'var(--surface-2)',
                                             color:
                                                 salesforceConnected === true
-                                                    ? '#15803D'
-                                                    : '#4B5563'
+                                                    ? 'var(--success-text)'
+                                                    : 'var(--text-2)'
                                         }}
                                     >
                                         {salesforceConnected === true
@@ -3163,9 +3043,9 @@ export function OrganizationProfile() {
                                             style={{
                                                 padding: '6px 10px',
                                                 borderRadius: 999,
-                                                border: '1px solid #00A1E0',
-                                                background: '#00A1E0',
-                                                color: '#FFFFFF',
+                                                border: '1px solid var(--accent)',
+                                                background: 'var(--accent-soft)',
+                                                color: 'var(--accent-text)',
                                                 fontSize: 11,
                                                 fontWeight: 500,
                                                 cursor: salesforceConnecting ? 'not-allowed' : 'pointer'
@@ -3176,29 +3056,34 @@ export function OrganizationProfile() {
                                     )}
                                 </div>
                             </div>
+                            )}
                         </div>
                     )}
 
-                    <SectionCard title="Our Employees" icon={Users}>
+                    <SectionCard
+                        title={`Our employees (${data.employees.length})`}
+                        subtitle={isEditMode ? 'Add people and attach resumes to parse' : undefined}
+                        icon={Users}
+                    >
                         {renderEmployees()}
                     </SectionCard>
 
                     {isOwner && (
-                        <SectionCard title="Team Members" icon={Users}>
+                        <SectionCard title="Team members" subtitle="Invite colleagues to your hiring workspace" icon={Users}>
                             {renderTeamMembers()}
                         </SectionCard>
                     )}
 
                     {/* Payment Transaction History - Owner only */}
                     {isOwner && (
-                        <SectionCard title="Transaction History" icon={CreditCard}>
+                        <SectionCard title="Transaction history" icon={CreditCard}>
                         <div style={{
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
                             marginBottom: '16px'
                         }}>
-                            <span style={{ fontSize: '14px', color: '#64748b' }}>
+                            <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
                                 {paymentHistory.length} transaction{paymentHistory.length !== 1 ? 's' : ''}
                             </span>
                             <button
@@ -3228,22 +3113,7 @@ export function OrganizationProfile() {
                                         console.error('Failed to refresh payment history:', err);
                                     }
                                 }}
-                                style={{
-                                    padding: '6px 12px',
-                                    background: '#f1f5f9',
-                                    color: '#334155',
-                                    border: '1px solid #e2e8f0',
-                                    borderRadius: '6px',
-                                    fontSize: '12px',
-                                    fontWeight: '500',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    transition: 'background 0.15s ease'
-                                }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = '#e2e8f0'}
-                                onMouseLeave={(e) => e.currentTarget.style.background = '#f1f5f9'}
+                                className="org-btn org-btn-secondary org-btn-sm"
                             >
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
@@ -3253,10 +3123,13 @@ export function OrganizationProfile() {
                 </div>
                                 {paymentHistory.length === 0 ? (
                             <p style={{
-                                color: '#94a3b8',
-                                fontStyle: 'italic',
+                                color: 'var(--text-muted)',
+                                fontSize: '14px',
                                 textAlign: 'center',
-                                padding: '12px'
+                                padding: '24px 16px',
+                                margin: 0,
+                                border: '1px dashed var(--border-strong)',
+                                borderRadius: '10px'
                             }}>
                                 No transactions yet. Purchase credits to see your transaction history here.
                             </p>
@@ -3264,10 +3137,12 @@ export function OrganizationProfile() {
                             <div style={{
                                 display: 'flex',
                                 flexDirection: 'column',
-                                gap: '8px'
+                                border: '1px solid var(--border)',
+                                borderRadius: 10,
+                                overflow: 'hidden'
                             }}>
-                                {paymentHistory.map((transaction) => {
-                                    const date = new Date(transaction.created_at);
+                                {paymentHistory.map((transaction, txIndex) => {
+                                    const date = parseServerDate(transaction.created_at);
                                     const formattedDate = date.toLocaleDateString('en-US', {
                                         year: 'numeric',
                                         month: 'short',
@@ -3280,18 +3155,17 @@ export function OrganizationProfile() {
                                         <div
                                             key={transaction.id}
                                             style={{
-                                                padding: '10px 12px',
-                                                background: '#f9fafb',
-                                                borderRadius: 8,
-                                                border: '1px solid #e5e7eb',
+                                                padding: '14px 16px',
+                                                background: 'var(--surface)',
+                                                borderTop: txIndex === 0 ? 'none' : '1px solid var(--border)',
                                                 display: 'flex',
                                                 justifyContent: 'space-between',
-                                                alignItems: 'flex-start',
+                                                alignItems: 'center',
                                                 gap: 12,
                                                 transition: 'background 0.15s ease'
                                             }}
-                                            onMouseEnter={(e) => e.currentTarget.style.background = '#f1f5f9'}
-                                            onMouseLeave={(e) => e.currentTarget.style.background = '#f8fafc'}
+                                            onMouseEnter={(e) => e.currentTarget.style.background = 'var(--surface-2)'}
+                                            onMouseLeave={(e) => e.currentTarget.style.background = 'var(--surface)'}
                                         >
                                             <div style={{ flex: 1 }}>
                                                 <div style={{
@@ -3304,7 +3178,7 @@ export function OrganizationProfile() {
                                                         <CheckCircle style={{
                                                             width: 16,
                                                             height: 16,
-                                                            color: '#16a34a',
+                                                            color: 'var(--success-text)',
                                                             flexShrink: 0
                                                         }} />
                                                     ) : (
@@ -3312,7 +3186,7 @@ export function OrganizationProfile() {
                                                             width: 16,
                                                             height: 16,
                                                             borderRadius: '50%',
-                                                            background: transaction.status === 'created' ? '#fbbf24' : '#ef4444',
+                                                            background: transaction.status === 'created' ? 'var(--warning-text)' : 'var(--danger-text)',
                                                             flexShrink: 0,
                                                             display: 'flex',
                                                             alignItems: 'center',
@@ -3322,7 +3196,7 @@ export function OrganizationProfile() {
                                                                 width: 6,
                                                                 height: 6,
                                                                 borderRadius: '50%',
-                                                                background: '#ffffff'
+                                                                background: 'var(--surface)'
                                                             }} />
             </div>
                                                     )}
@@ -3330,33 +3204,31 @@ export function OrganizationProfile() {
                                                         <div style={{
                                                             display: 'flex',
                                                             alignItems: 'center',
-                                                            gap: 6
+                                                            flexWrap: 'wrap',
+                                                            gap: 8
                                                         }}>
                                                             <p style={{
                                                                 fontSize: 14,
                                                                 fontWeight: 600,
-                                                                color: '#0f172a',
+                                                                color: 'var(--text)',
                                                                 margin: 0
                                                             }}>
                                                                 {transaction.description || `Purchase ${transaction.num_credits} credit(s)`}
                                                             </p>
-                                                            <span style={{
-                                                                padding: '2px 8px',
-                                                                borderRadius: '4px',
-                                                                fontSize: '11px',
-                                                                fontWeight: '600',
-                                                                textTransform: 'uppercase',
-                                                                background: transaction.status === 'completed' ? '#dcfce7' : 
-                                                                           transaction.status === 'created' ? '#fef9c3' : '#fee2e2',
-                                                                color: transaction.status === 'completed' ? '#16a34a' : 
-                                                                       transaction.status === 'created' ? '#a16207' : '#dc2626'
+                                                            <span className="org-pill" style={{
+                                                                height: 22,
+                                                                textTransform: 'capitalize',
+                                                                background: transaction.status === 'completed' ? 'var(--success-soft)' :
+                                                                           transaction.status === 'created' ? 'var(--warning-soft)' : 'var(--danger-soft)',
+                                                                color: transaction.status === 'completed' ? 'var(--success-text)' :
+                                                                       transaction.status === 'created' ? 'var(--warning-text)' : 'var(--danger-text)'
                                                             }}>
                                                                 {transaction.status || 'unknown'}
                                                             </span>
                                                         </div>
                                                         <p style={{
-                                                            fontSize: 12,
-                                                            color: '#64748b',
+                                                            fontSize: 13,
+                                                            color: 'var(--text-muted)',
                                                             margin: '2px 0 0 0'
                                                         }}>
                                                             {formattedDate}
@@ -3371,14 +3243,15 @@ export function OrganizationProfile() {
                                                 <p style={{
                                                     fontSize: 14,
                                                     fontWeight: 600,
-                                                    color: '#16a34a',
+                                                    color: 'var(--text)',
+                                                    fontVariantNumeric: 'tabular-nums',
                                                     margin: '0 0 2px 0'
                                                 }}>
                                                     {(transaction.currency === 'INR' ? '₹' : '$')}{transaction.amount.toFixed(2)} {transaction.currency}
                                                 </p>
                                                 <p style={{
-                                                    fontSize: 12,
-                                                    color: '#2563eb',
+                                                    fontSize: 13,
+                                                    color: 'var(--accent-text)',
                                                     fontWeight: 500,
                                                     margin: 0
                                                 }}>
@@ -3398,10 +3271,10 @@ export function OrganizationProfile() {
 
             {/* Buy Credits Modal */}
             {showBuyCreditsModal && (
-                <div style={{
+                <div className="org-scope" style={{
                     position: 'fixed',
                     inset: 0,
-                    background: 'rgba(0, 0, 0, 0.5)',
+                    background: 'rgba(15, 17, 20, 0.48)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -3417,43 +3290,50 @@ export function OrganizationProfile() {
                 }}
                 >
                     <div style={{
-                        background: '#ffffff',
+                        background: 'var(--surface)',
                         padding: '24px',
                         borderRadius: '12px',
-                        maxWidth: '400px',
+                        border: '1px solid var(--border)',
+                        maxWidth: '440px',
                         width: '100%',
-                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+                        maxHeight: 'calc(100vh - 40px)',
+                        overflowY: 'auto',
+                        boxShadow: '0 16px 48px rgba(0, 0, 0, 0.18)'
                     }}
                     onClick={(e) => e.stopPropagation()}
                     >
                         <h2 style={{
-                            fontSize: '20px',
-                            fontWeight: '600',
-                            marginBottom: '8px',
-                            color: '#0f172a'
+                            fontSize: '18px',
+                            fontWeight: 600,
+                            letterSpacing: '-0.01em',
+                            margin: '0 0 4px',
+                            color: 'var(--text)'
                         }}>
                             Buy Credits
                         </h2>
                         <p style={{
                             fontSize: '13px',
-                            color: '#64748b',
-                            marginBottom: '16px'
+                            color: 'var(--text-muted)',
+                            margin: '0 0 20px'
                         }}>
                             Select which type of credits you want to buy.
                         </p>
-                        <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 20 }}>
                             <button
                                 type="button"
                                 onClick={() => setSelectedCreditType('job')}
                                 style={{
-                                    flex: 1,
-                                    padding: '8px 10px',
-                                    borderRadius: 8,
-                                    border: selectedCreditType === 'job' ? '1px solid #2563eb' : '1px solid #e5e7eb',
-                                    background: selectedCreditType === 'job' ? '#eff6ff' : '#ffffff',
-                                    color: selectedCreditType === 'job' ? '#1d4ed8' : '#334155',
-                                    fontSize: 12,
-                                    fontWeight: 500,
+                                    minHeight: 56,
+                                    padding: '10px 12px',
+                                    borderRadius: 10,
+                                    textAlign: 'left',
+                                    lineHeight: 1.35,
+                                    border: selectedCreditType === 'job' ? '1px solid var(--accent)' : '1px solid var(--border-strong)',
+                                    boxShadow: selectedCreditType === 'job' ? 'var(--focus-ring)' : 'none',
+                                    background: selectedCreditType === 'job' ? 'var(--accent-soft)' : 'var(--surface)',
+                                    color: selectedCreditType === 'job' ? 'var(--text)' : 'var(--text-2)',
+                                    fontSize: 13,
+                                    fontWeight: 600,
                                     cursor: 'pointer'
                                 }}
                             >
@@ -3463,14 +3343,17 @@ export function OrganizationProfile() {
                                 type="button"
                                 onClick={() => setSelectedCreditType('ai')}
                                 style={{
-                                    flex: 1,
-                                    padding: '8px 10px',
-                                    borderRadius: 8,
-                                    border: selectedCreditType === 'ai' ? '1px solid #2563eb' : '1px solid #e5e7eb',
-                                    background: selectedCreditType === 'ai' ? '#eff6ff' : '#ffffff',
-                                    color: selectedCreditType === 'ai' ? '#1d4ed8' : '#334155',
-                                    fontSize: 12,
-                                    fontWeight: 500,
+                                    minHeight: 56,
+                                    padding: '10px 12px',
+                                    borderRadius: 10,
+                                    textAlign: 'left',
+                                    lineHeight: 1.35,
+                                    border: selectedCreditType === 'ai' ? '1px solid var(--accent)' : '1px solid var(--border-strong)',
+                                    boxShadow: selectedCreditType === 'ai' ? 'var(--focus-ring)' : 'none',
+                                    background: selectedCreditType === 'ai' ? 'var(--accent-soft)' : 'var(--surface)',
+                                    color: selectedCreditType === 'ai' ? 'var(--text)' : 'var(--text-2)',
+                                    fontSize: 13,
+                                    fontWeight: 600,
                                     cursor: 'pointer'
                                 }}
                             >
@@ -3480,10 +3363,10 @@ export function OrganizationProfile() {
                         
                         <label style={{
                             display: 'block',
-                            fontSize: '14px',
-                            fontWeight: '500',
-                            color: '#334155',
-                            marginBottom: '8px'
+                            fontSize: '13px',
+                            fontWeight: 500,
+                            color: 'var(--text-2)',
+                            marginBottom: '6px'
                         }}>
                             Number of Credits:
                         </label>
@@ -3497,25 +3380,27 @@ export function OrganizationProfile() {
                             }}
                             style={{
                                 width: '100%',
-                                padding: '10px 16px',
-                                borderRadius: '8px',
-                                border: '1px solid #cbd5e1',
+                                padding: '0 12px',
+                                borderRadius: '10px',
+                                border: '1px solid var(--border-strong)',
                                 fontSize: '14px',
-                                marginBottom: '16px'
+                                marginBottom: '12px'
                             }}
                             disabled={paymentLoading}
                         />
                         
                         <div style={{
-                            padding: '12px',
-                            background: '#f8fafc',
-                            borderRadius: '8px',
+                            padding: '12px 14px',
+                            background: 'var(--surface-2)',
+                            border: '1px solid var(--border)',
+                            borderRadius: '10px',
                             marginBottom: '20px'
                         }}>
                             <p style={{
-                                fontSize: '16px',
-                                fontWeight: '600',
-                                color: '#0f172a',
+                                fontSize: '15px',
+                                fontWeight: 600,
+                                color: 'var(--text)',
+                                fontVariantNumeric: 'tabular-nums',
                                 margin: 0
                             }}>
                                 {selectedCreditType === 'ai'
@@ -3526,12 +3411,12 @@ export function OrganizationProfile() {
                         
                         {paymentError && (
                             <div style={{
-                                padding: '12px',
-                                background: '#fef2f2',
-                                border: '1px solid #fecaca',
-                                borderRadius: '8px',
+                                padding: '10px 12px',
+                                background: 'var(--danger-soft)',
+                                border: '1px solid var(--danger-border)',
+                                borderRadius: '10px',
                                 marginBottom: '16px',
-                                color: '#991b1b',
+                                color: 'var(--danger-text)',
                                 fontSize: '14px'
                             }}>
                                 {paymentError}
@@ -3539,8 +3424,9 @@ export function OrganizationProfile() {
                         )}
                         <p style={{
                             fontSize: '13px',
-                            color: '#64748b',
-                            marginBottom: '12px'
+                            fontWeight: 500,
+                            color: 'var(--text-2)',
+                            margin: '0 0 8px'
                         }}>
                             Choose payment method:
                         </p>
@@ -3552,39 +3438,21 @@ export function OrganizationProfile() {
                             <button
                                 onClick={() => handleBuyCredits('paypal')}
                                 disabled={paymentLoading}
-                                style={{
-                                    padding: '10px 20px',
-                                    background: paymentLoading ? '#94a3b8' : '#003087',
-                                    color: '#ffffff',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    fontWeight: '500',
-                                    cursor: paymentLoading ? 'not-allowed' : 'pointer',
-                                    transition: 'background 0.15s ease',
-                                    fontSize: '14px'
-                                }}
+                                className="org-btn org-btn-secondary"
+                                style={{ width: '100%' }}
                             >
                                 {paymentLoading ? 'Processing...' : 'Pay with PayPal'}
                             </button>
                             <button
                                 onClick={() => handleBuyCredits('razorpay')}
                                 disabled={paymentLoading}
-                                style={{
-                                    padding: '10px 20px',
-                                    background: paymentLoading ? '#94a3b8' : '#3395ff',
-                                    color: '#ffffff',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    fontWeight: '500',
-                                    cursor: paymentLoading ? 'not-allowed' : 'pointer',
-                                    transition: 'background 0.15s ease',
-                                    fontSize: '14px'
-                                }}
+                                className="org-btn org-btn-primary"
+                                style={{ width: '100%' }}
                             >
                                 {paymentLoading ? 'Processing...' : 'Pay with Razorpay (INR)'}
                             </button>
                         </div>
-                        <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'flex-end' }}>
+                        <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end' }}>
                             <button
                                 onClick={() => {
                                     setShowBuyCreditsModal(false);
@@ -3592,17 +3460,7 @@ export function OrganizationProfile() {
                                     setPaymentError(null);
                                 }}
                                 disabled={paymentLoading}
-                                style={{
-                                    padding: '8px 16px',
-                                    background: '#f1f5f9',
-                                    color: '#334155',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    fontWeight: '500',
-                                    cursor: paymentLoading ? 'not-allowed' : 'pointer',
-                                    transition: 'background 0.15s ease',
-                                    fontSize: '14px'
-                                }}
+                                className="org-btn org-btn-secondary"
                             >
                                 Cancel
                             </button>

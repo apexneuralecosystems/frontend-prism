@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../config/api';
 import { Calendar, Clock, CheckCircle, AlertCircle } from 'lucide-react';
+import { BrandMark } from './BrandMark';
 
 export function ScheduleInterview() {
     const [searchParams] = useSearchParams();
@@ -156,7 +157,7 @@ export function ScheduleInterview() {
             if (data.success) {
                 // Show success message
                 setError(''); // Clear any errors
-                alert('✅ Interview scheduled successfully! You will receive a confirmation email shortly.');
+                alert('Interview scheduled successfully! You will receive a confirmation email shortly.');
                 // Redirect to home page
                 setTimeout(() => {
                     navigate('/');
@@ -173,296 +174,203 @@ export function ScheduleInterview() {
     
     const availableDates = Object.keys(freeSlots);
     const slotsForSelectedDate = selectedDate ? freeSlots[selectedDate] || [] : [];
-    
+
+    // Presentation helpers only: split "Friday 27-Nov-2026" into a weekday and a short date.
+    const dayParts = (key: string) => {
+        const [weekday, rest] = key.includes(' ') ? [key.slice(0, key.indexOf(' ')), key.slice(key.indexOf(' ') + 1)] : [key, ''];
+        const bits = rest.split('-');
+        return { weekday: weekday.slice(0, 3), date: bits.length >= 2 ? `${bits[0]} ${bits[1]}` : rest };
+    };
+    const submitDisabled = !selectedDate || !selectedSlot || submitting;
+    const fieldLabel: React.CSSProperties = { display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--text)', marginBottom: '10px' };
+    const notice = (tone: 'danger' | 'warning' | 'accent'): React.CSSProperties => ({
+        background: `var(--${tone === 'accent' ? 'accent' : tone}-soft)`,
+        border: `1px solid var(--${tone}-border)`,
+        borderRadius: '10px',
+        padding: '12px 14px',
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: '10px',
+    });
+
     return (
         <div style={{
             minHeight: '100vh',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            padding: '48px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
+            background: 'var(--bg)',
+            padding: '32px 16px 56px',
         }}>
-            <div style={{
-                maxWidth: '700px',
-                width: '100%',
-                background: '#ffffff',
-                borderRadius: '24px',
-                boxShadow: '0 25px 70px rgba(0, 0, 0, 0.3)',
-                overflow: 'hidden',
-                animation: 'slideUp 0.4s ease-out'
-            }}>
+            <div style={{ maxWidth: '640px', margin: '0 auto' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '28px' }}>
+                    <BrandMark size={28} radius={7} />
+                    <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text)' }}>PRISM</span>
+                </div>
+
                 {/* Header */}
-                <div style={{
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    padding: '36px 32px',
-                    textAlign: 'center',
-                    boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
-                }}>
-                    <div style={{
-                        width: '80px',
-                        height: '80px',
-                        background: 'rgba(255, 255, 255, 0.2)',
-                        borderRadius: '20px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        margin: '0 auto 20px',
-                        backdropFilter: 'blur(10px)'
-                    }}>
-                        <Calendar style={{ width: '40px', height: '40px', color: '#ffffff' }} />
-                    </div>
+                <div style={{ marginBottom: '20px' }}>
                     <h1 style={{
-                        fontSize: '32px',
-                        fontWeight: '800',
-                        color: '#ffffff',
-                        margin: '0 0 12px 0',
-                        letterSpacing: '-0.5px'
+                        fontSize: '26px',
+                        fontWeight: 600,
+                        color: 'var(--text)',
+                        margin: '0 0 6px 0',
+                        letterSpacing: '-0.015em'
                     }}>
                         Schedule Your Interview
                     </h1>
-                    <p style={{
-                        fontSize: '16px',
-                        color: 'rgba(255, 255, 255, 0.9)',
-                        margin: '0',
-                        fontWeight: '500'
-                    }}>
-                        {round} at <strong>{orgName}</strong>
+                    <p style={{ fontSize: '15px', color: 'var(--text-muted)', margin: 0, lineHeight: 1.55 }}>
+                        {round} at <strong style={{ color: 'var(--text)', fontWeight: 600 }}>{orgName}</strong>
                     </p>
                     {team && (
-                        <p style={{
-                            fontSize: '14px',
-                            color: 'rgba(255, 255, 255, 0.8)',
-                            margin: '8px 0 0 0',
-                            fontWeight: '400'
-                        }}>
+                        <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '4px 0 0 0' }}>
                             Team: {team}
                         </p>
                     )}
                 </div>
 
-                {/* Content */}
-                <div style={{ padding: '32px' }}>
+                <div style={{
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '12px',
+                    boxShadow: 'var(--shadow-xs)',
+                    padding: 'clamp(18px, 5vw, 28px)',
+                }}>
                     {alreadyScheduled && scheduledData && (
-                        <div style={{
-                            background: 'linear-gradient(to bottom right, #d1fae5, #a7f3d0)',
-                            border: '2px solid #10b981',
-                            borderRadius: '16px',
-                            padding: '24px',
-                            textAlign: 'center'
-                        }}>
-                            <div style={{
-                                width: '60px',
-                                height: '60px',
-                                background: '#10b981',
-                                borderRadius: '50%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                margin: '0 auto 16px'
-                            }}>
-                                <CheckCircle style={{ width: '32px', height: '32px', color: '#ffffff' }} />
-                            </div>
-                            <h3 style={{
-                                fontSize: '20px',
-                                fontWeight: '700',
-                                color: '#065f46',
-                                margin: '0 0 12px 0'
-                            }}>
-                                ✅ Interview Already Scheduled
-                            </h3>
-                            <p style={{
-                                fontSize: '14px',
-                                color: '#047857',
-                                margin: '0 0 20px 0',
-                                fontWeight: '500'
-                            }}>
-                                Your interview has already been scheduled for:
-                            </p>
-                            <div style={{
-                                background: '#ffffff',
-                                borderRadius: '12px',
-                                padding: '20px',
-                                border: '1px solid #6ee7b7'
-                            }}>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                    <p style={{
-                                        fontSize: '15px',
-                                        color: '#1f2937',
-                                        margin: 0,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '10px',
-                                        justifyContent: 'center'
-                                    }}>
-                                        <Calendar style={{ width: '18px', height: '18px', color: '#10b981' }} />
-                                        <strong>Date:</strong> {scheduledData.selected_date}
+                        <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+                                <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'var(--success-soft)', border: '1px solid var(--success-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                    <CheckCircle style={{ width: '20px', height: '20px', color: 'var(--success-text)' }} />
+                                </div>
+                                <div>
+                                    <h3 style={{ fontSize: '17px', fontWeight: 600, color: 'var(--text)', margin: 0 }}>
+                                        Interview Already Scheduled
+                                    </h3>
+                                    <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '2px 0 0 0' }}>
+                                        Your interview has already been scheduled for:
                                     </p>
-                                    <p style={{
-                                        fontSize: '15px',
-                                        color: '#1f2937',
-                                        margin: 0,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '10px',
-                                        justifyContent: 'center'
-                                    }}>
-                                        <Clock style={{ width: '18px', height: '18px', color: '#10b981' }} />
-                                        <strong>Time:</strong> {scheduledData.selected_time}
-                                    </p>
-                                    {scheduledData.location_type && (
-                                        <p style={{
-                                            fontSize: '15px',
-                                            color: '#1f2937',
-                                            margin: 0,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '10px',
-                                            justifyContent: 'center'
-                                        }}>
-                                            <strong>Location:</strong> {scheduledData.location_type === 'online' ? '💻 Online' : '🏢 Offline'}
-                                        </p>
-                                    )}
-                                    {scheduledData.location && (
-                                        <p style={{
-                                            fontSize: '14px',
-                                            color: '#4b5563',
-                                            margin: '8px 0 0 0',
-                                            padding: '12px',
-                                            background: '#f3f4f6',
-                                            borderRadius: '8px'
-                                        }}>
-                                            <strong>Address:</strong> {scheduledData.location}
-                                        </p>
-                                    )}
                                 </div>
                             </div>
-                            <p style={{
-                                fontSize: '13px',
-                                color: '#047857',
-                                margin: '16px 0 0 0',
-                                lineHeight: '1.6',
-                                fontWeight: '500'
-                            }}>
+                            <div style={{ border: '1px solid var(--border)', borderRadius: '10px', overflow: 'hidden' }}>
+                                {[
+                                    { icon: <Calendar style={{ width: 16, height: 16, color: 'var(--text-subtle)' }} />, label: 'Date:', value: scheduledData.selected_date },
+                                    { icon: <Clock style={{ width: 16, height: 16, color: 'var(--text-subtle)' }} />, label: 'Time:', value: scheduledData.selected_time },
+                                    ...(scheduledData.location_type ? [{ icon: null, label: 'Location:', value: scheduledData.location_type === 'online' ? 'Online' : 'Offline' }] : []),
+                                    ...(scheduledData.location ? [{ icon: null, label: 'Address:', value: scheduledData.location }] : []),
+                                ].map((row, i) => (
+                                    <p key={row.label} style={{
+                                        fontSize: '15px',
+                                        color: 'var(--text)',
+                                        margin: 0,
+                                        padding: '12px 14px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '10px',
+                                        borderTop: i ? '1px solid var(--border)' : 'none',
+                                        overflowWrap: 'anywhere'
+                                    }}>
+                                        <span style={{ width: 16, display: 'flex', flexShrink: 0 }}>{row.icon}</span>
+                                        <strong style={{ fontWeight: 500, color: 'var(--text-muted)', fontSize: '14px', width: '72px', flexShrink: 0 }}>{row.label}</strong>
+                                        <span style={{ minWidth: 0 }}>{row.value}</span>
+                                    </p>
+                                ))}
+                            </div>
+                            <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '16px 0 0 0', lineHeight: 1.6 }}>
                                 You will receive a confirmation email with the interview details. If you need to reschedule, please contact {orgName}.
                             </p>
                         </div>
                     )}
-                    
+
                     {loading && !alreadyScheduled && (
-                        <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+                        <div style={{ textAlign: 'center', padding: '48px 20px' }}>
                             <div style={{
-                                width: '60px',
-                                height: '60px',
-                                border: '4px solid #e5e7eb',
-                                borderTop: '4px solid #667eea',
+                                width: '28px',
+                                height: '28px',
+                                border: '2px solid var(--border-strong)',
+                                borderTop: '2px solid var(--accent)',
                                 borderRadius: '50%',
-                                margin: '0 auto 20px',
-                                animation: 'spin 1s linear infinite'
+                                margin: '0 auto 14px',
+                                animation: 'spin 0.9s linear infinite'
                             }}></div>
-                            <p style={{
-                                fontSize: '16px',
-                                color: '#6b7280',
-                                margin: 0,
-                                fontWeight: '500'
-                            }}>
+                            <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: 0, fontWeight: 500 }}>
                                 Loading available time slots...
                             </p>
                         </div>
                     )}
-                    
+
                     {error && !alreadyScheduled && (
-                        <div style={{
-                            background: 'linear-gradient(to bottom right, #fee2e2, #fecaca)',
-                            border: '2px solid #ef4444',
-                            borderRadius: '12px',
-                            padding: '16px',
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            gap: '12px',
-                            marginBottom: '20px'
-                        }}>
-                            <AlertCircle style={{ width: '22px', height: '22px', color: '#dc2626', flexShrink: 0, marginTop: '2px' }} />
-                            <p style={{
-                                fontSize: '14px',
-                                color: '#991b1b',
-                                margin: 0,
-                                lineHeight: '1.6',
-                                fontWeight: '500'
-                            }}>
+                        <div role="alert" style={{ ...notice('danger'), marginBottom: availableDates.length > 0 ? '20px' : 0 }}>
+                            <AlertCircle style={{ width: '18px', height: '18px', color: 'var(--danger-text)', flexShrink: 0, marginTop: '1px' }} />
+                            <p style={{ fontSize: '14px', color: 'var(--danger-text)', margin: 0, lineHeight: 1.55, fontWeight: 500 }}>
                                 {error}
                             </p>
                         </div>
                     )}
-                    
+
                     {!loading && !error && !alreadyScheduled && availableDates.length === 0 && (
-                        <div style={{
-                            background: 'linear-gradient(to bottom right, #fef3c7, #fde68a)',
-                            border: '2px solid #f59e0b',
-                            borderRadius: '12px',
-                            padding: '20px',
-                            textAlign: 'center'
-                        }}>
-                            <AlertCircle style={{ width: '40px', height: '40px', color: '#d97706', margin: '0 auto 12px' }} />
-                            <p style={{
-                                fontSize: '14px',
-                                color: '#92400e',
-                                margin: 0,
-                                fontWeight: '500'
-                            }}>
+                        <div style={notice('warning')}>
+                            <AlertCircle style={{ width: '18px', height: '18px', color: 'var(--warning-text)', flexShrink: 0, marginTop: '1px' }} />
+                            <p style={{ fontSize: '14px', color: 'var(--warning-text)', margin: 0, fontWeight: 500, lineHeight: 1.55 }}>
                                 No available time slots found. Please contact {orgName} for alternative arrangements.
                             </p>
                         </div>
                     )}
-                    
+
                     {!loading && !error && !alreadyScheduled && availableDates.length > 0 && (
                         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
                             {/* Select Date */}
                             <div>
-                                <label style={{
-                                    display: 'block',
-                                    fontSize: '14px',
-                                    fontWeight: '600',
-                                    color: '#374151',
-                                    marginBottom: '10px',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '8px'
-                                }}>
-                                    <Calendar style={{ width: '18px', height: '18px', color: '#667eea' }} />
+                                <label id="schedule-date-label" style={fieldLabel}>
                                     Select Interview Date
                                 </label>
+                                <div role="radiogroup" aria-labelledby="schedule-date-label" style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))',
+                                    gap: '8px'
+                                }}>
+                                    {availableDates.map(date => {
+                                        const active = selectedDate === date;
+                                        const { weekday, date: short } = dayParts(date);
+                                        return (
+                                            <button
+                                                key={date}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={active}
+                                                aria-label={date}
+                                                title={date}
+                                                onClick={() => {
+                                                    setSelectedDate(date);
+                                                    setSelectedSlot(''); // Reset slot when date changes
+                                                }}
+                                                style={{
+                                                    padding: '10px 8px',
+                                                    borderRadius: '10px',
+                                                    border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+                                                    boxShadow: active ? 'inset 0 0 0 1px var(--accent)' : 'none',
+                                                    background: active ? 'var(--accent-soft)' : 'var(--surface)',
+                                                    color: 'var(--text)',
+                                                    cursor: 'pointer',
+                                                    textAlign: 'center',
+                                                    display: 'flex',
+                                                    flexDirection: 'column',
+                                                    gap: '2px'
+                                                }}
+                                            >
+                                                <span style={{ fontSize: '13px', color: active ? 'var(--accent-text)' : 'var(--text-muted)', fontWeight: 500 }}>{weekday}</span>
+                                                <span style={{ fontSize: '15px', fontWeight: 600 }}>{short}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                {/* Native select kept for keyboard / assistive fallback and form validation */}
                                 <select
+                                    aria-label="Select Interview Date"
                                     value={selectedDate}
                                     onChange={(e) => {
                                         setSelectedDate(e.target.value);
                                         setSelectedSlot(''); // Reset slot when date changes
                                     }}
                                     required
-                                    style={{
-                                        width: '100%',
-                                        padding: '14px 16px',
-                                        fontSize: '15px',
-                                        border: '2px solid #e5e7eb',
-                                        borderRadius: '12px',
-                                        background: '#f9fafb',
-                                        color: '#1f2937',
-                                        outline: 'none',
-                                        appearance: 'none',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.2s ease',
-                                        fontWeight: '500'
-                                    }}
-                                    onFocus={(e) => {
-                                        e.currentTarget.style.borderColor = '#667eea';
-                                        e.currentTarget.style.background = '#ffffff';
-                                        e.currentTarget.style.boxShadow = '0 0 0 4px rgba(102, 126, 234, 0.1)';
-                                    }}
-                                    onBlur={(e) => {
-                                        e.currentTarget.style.borderColor = '#e5e7eb';
-                                        e.currentTarget.style.background = '#f9fafb';
-                                        e.currentTarget.style.boxShadow = 'none';
-                                    }}
+                                    tabIndex={-1}
+                                    style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }}
                                 >
                                     <option value="">Choose a date...</option>
                                     {availableDates.map(date => (
@@ -472,50 +380,59 @@ export function ScheduleInterview() {
                                     ))}
                                 </select>
                             </div>
-                            
+
+                            {!selectedDate && (
+                                <div style={{ border: '1px dashed var(--border-strong)', borderRadius: '10px', padding: '18px', textAlign: 'center', fontSize: '14px', color: 'var(--text-muted)' }}>
+                                    Choose a date...
+                                </div>
+                            )}
+
                             {selectedDate && slotsForSelectedDate.length > 0 && (
                                 <div>
-                                    <label style={{
-                                        display: 'block',
-                                        fontSize: '14px',
-                                        fontWeight: '600',
-                                        color: '#374151',
-                                        marginBottom: '10px',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '8px'
-                                    }}>
-                                        <Clock style={{ width: '18px', height: '18px', color: '#667eea' }} />
+                                    <label id="schedule-slot-label" style={fieldLabel}>
                                         Select Time Slot
                                     </label>
+                                    <div role="radiogroup" aria-labelledby="schedule-slot-label" style={{
+                                        display: 'grid',
+                                        gridTemplateColumns: 'repeat(auto-fill, minmax(146px, 1fr))',
+                                        gap: '8px'
+                                    }}>
+                                        {slotsForSelectedDate.map(slot => {
+                                            const active = selectedSlot === slot.slot_id;
+                                            return (
+                                                <button
+                                                    key={slot.slot_id}
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={active}
+                                                    onClick={() => setSelectedSlot(slot.slot_id)}
+                                                    style={{
+                                                        height: '40px',
+                                                        padding: '0 6px',
+                                                        borderRadius: '10px',
+                                                        border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+                                                        boxShadow: active ? 'inset 0 0 0 1px var(--accent)' : 'none',
+                                                        background: active ? 'var(--accent-soft)' : 'var(--surface)',
+                                                        color: active ? 'var(--accent-text)' : 'var(--text)',
+                                                        fontSize: '14px',
+                                                        fontWeight: active ? 600 : 500,
+                                                        fontVariantNumeric: 'tabular-nums',
+                                                        cursor: 'pointer',
+                                                        whiteSpace: 'nowrap'
+                                                    }}
+                                                >
+                                                    {slot.start} - {slot.end}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
                                     <select
+                                        aria-label="Select Time Slot"
                                         value={selectedSlot}
                                         onChange={(e) => setSelectedSlot(e.target.value)}
                                         required
-                                        style={{
-                                            width: '100%',
-                                            padding: '14px 16px',
-                                            fontSize: '15px',
-                                            border: '2px solid #e5e7eb',
-                                            borderRadius: '12px',
-                                            background: '#f9fafb',
-                                            color: '#1f2937',
-                                            outline: 'none',
-                                            appearance: 'none',
-                                            cursor: 'pointer',
-                                            transition: 'all 0.2s ease',
-                                            fontWeight: '500'
-                                        }}
-                                        onFocus={(e) => {
-                                            e.currentTarget.style.borderColor = '#667eea';
-                                            e.currentTarget.style.background = '#ffffff';
-                                            e.currentTarget.style.boxShadow = '0 0 0 4px rgba(102, 126, 234, 0.1)';
-                                        }}
-                                        onBlur={(e) => {
-                                            e.currentTarget.style.borderColor = '#e5e7eb';
-                                            e.currentTarget.style.background = '#f9fafb';
-                                            e.currentTarget.style.boxShadow = 'none';
-                                        }}
+                                        tabIndex={-1}
+                                        style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }}
                                     >
                                         <option value="">Choose a time slot...</option>
                                         {slotsForSelectedDate.map(slot => (
@@ -526,95 +443,61 @@ export function ScheduleInterview() {
                                     </select>
                                 </div>
                             )}
-                            
+
                             {selectedDate && slotsForSelectedDate.length === 0 && (
-                                <div style={{
-                                    background: 'linear-gradient(to bottom right, #fef3c7, #fde68a)',
-                                    border: '2px solid #f59e0b',
-                                    borderRadius: '12px',
-                                    padding: '16px',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '12px'
-                                }}>
-                                    <AlertCircle style={{ width: '20px', height: '20px', color: '#d97706', flexShrink: 0 }} />
-                                    <p style={{
-                                        fontSize: '13px',
-                                        color: '#92400e',
-                                        margin: 0,
-                                        fontWeight: '500'
-                                    }}>
+                                <div style={{ ...notice('warning'), alignItems: 'center' }}>
+                                    <AlertCircle style={{ width: '18px', height: '18px', color: 'var(--warning-text)', flexShrink: 0 }} />
+                                    <p style={{ fontSize: '14px', color: 'var(--warning-text)', margin: 0, fontWeight: 500 }}>
                                         No available slots for this date. Please select another date.
                                     </p>
                                 </div>
                             )}
-                            
-                            
+
                             {submitting && (
-                                <div style={{
-                                    background: 'linear-gradient(to bottom right, #dbeafe, #bfdbfe)',
-                                    border: '2px solid #3b82f6',
-                                    borderRadius: '12px',
-                                    padding: '16px',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '12px'
-                                }}>
+                                <div style={{ ...notice('accent'), alignItems: 'center' }}>
                                     <div style={{
-                                        width: '20px',
-                                        height: '20px',
-                                        border: '2px solid #3b82f6',
-                                        borderTop: '2px solid transparent',
+                                        width: '16px',
+                                        height: '16px',
+                                        border: '2px solid var(--accent-border)',
+                                        borderTop: '2px solid var(--accent)',
                                         borderRadius: '50%',
                                         animation: 'spin 1s linear infinite',
                                         flexShrink: 0
                                     }}></div>
-                                    <span style={{
-                                        fontSize: '14px',
-                                        color: '#1e40af',
-                                        fontWeight: '500'
-                                    }}>
+                                    <span style={{ fontSize: '14px', color: 'var(--accent-text)', fontWeight: 500 }}>
                                         Checking slot availability and scheduling interview...
                                     </span>
                                 </div>
                             )}
-                            
-                            <button
-                                type="submit"
-                                disabled={!selectedDate || !selectedSlot || submitting}
-                                style={{
-                                    width: '100%',
-                                    background: (!selectedDate || !selectedSlot || submitting) 
-                                        ? '#d1d5db' 
-                                        : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                                    color: '#ffffff',
-                                    padding: '16px 24px',
-                                    borderRadius: '12px',
-                                    fontSize: '16px',
-                                    fontWeight: '700',
-                                    border: 'none',
-                                    cursor: (!selectedDate || !selectedSlot || submitting) ? 'not-allowed' : 'pointer',
-                                    transition: 'all 0.2s ease',
-                                    boxShadow: (!selectedDate || !selectedSlot || submitting) 
-                                        ? 'none' 
-                                        : '0 6px 20px rgba(102, 126, 234, 0.4)',
-                                    letterSpacing: '0.3px'
-                                }}
-                                onMouseEnter={(e) => {
-                                    if (selectedDate && selectedSlot && !submitting) {
-                                        e.currentTarget.style.transform = 'translateY(-2px)';
-                                        e.currentTarget.style.boxShadow = '0 8px 25px rgba(102, 126, 234, 0.5)';
-                                    }
-                                }}
-                                onMouseLeave={(e) => {
-                                    if (selectedDate && selectedSlot && !submitting) {
-                                        e.currentTarget.style.transform = 'translateY(0)';
-                                        e.currentTarget.style.boxShadow = '0 6px 20px rgba(102, 126, 234, 0.4)';
-                                    }
-                                }}
-                            >
-                                {submitting ? '⏳ Scheduling...' : '✓ Confirm Interview Time'}
-                            </button>
+
+                            <div style={{ borderTop: '1px solid var(--border)', paddingTop: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                                <p style={{ margin: 0, fontSize: '14px', color: selectedSlot ? 'var(--text)' : 'var(--text-muted)', minWidth: 0 }}>
+                                    {selectedDate && selectedSlot
+                                        ? `${selectedDate}, ${(slotsForSelectedDate.find(s => s.slot_id === selectedSlot) || { start: '' }).start}`
+                                        : ''}
+                                </p>
+                                <button
+                                    type="submit"
+                                    disabled={!selectedDate || !selectedSlot || submitting}
+                                    style={{
+                                        flex: '1 1 220px',
+                                        maxWidth: '100%',
+                                        height: '40px',
+                                        background: submitDisabled ? 'var(--surface-4)' : 'var(--primary)',
+                                        color: submitDisabled ? 'var(--text-muted)' : 'var(--primary-contrast)',
+                                        padding: '0 18px',
+                                        borderRadius: '10px',
+                                        fontSize: '14px',
+                                        fontWeight: 600,
+                                        border: 'none',
+                                        cursor: submitDisabled ? 'not-allowed' : 'pointer',
+                                    }}
+                                    onMouseEnter={(e) => { if (!submitDisabled) e.currentTarget.style.background = 'var(--primary-hover)'; }}
+                                    onMouseLeave={(e) => { if (!submitDisabled) e.currentTarget.style.background = 'var(--primary)'; }}
+                                >
+                                    {submitting ? 'Scheduling...' : 'Confirm Interview Time'}
+                                </button>
+                            </div>
                         </form>
                     )}
                 </div>
@@ -625,16 +508,6 @@ export function ScheduleInterview() {
                 @keyframes spin {
                     from { transform: rotate(0deg); }
                     to { transform: rotate(360deg); }
-                }
-                @keyframes slideUp {
-                    from {
-                        opacity: 0;
-                        transform: translateY(30px);
-                    }
-                    to {
-                        opacity: 1;
-                        transform: translateY(0);
-                    }
                 }
             `}</style>
         </div>

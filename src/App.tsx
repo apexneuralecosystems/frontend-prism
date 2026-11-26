@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { NotFound } from './components/NotFound';
 import { ApplicationTracker } from './components/ApplicationTracker';
 import { Home } from "./components/Home";
 import { UserProfile } from "./components/UserProfile";
@@ -24,7 +25,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/auth" element={<Auth />} />
         <Route path="/login" element={<Navigate to="/auth" replace />} />
-        <Route path="/signup" element={<Navigate to="/auth" replace />} />
+        <Route path="/signup" element={<Navigate to="/auth?mode=signup" replace />} />
         <Route path="/user-profile" element={<UserProfile />} />
         <Route path="/organization-profile" element={<OrganizationProfile />} />
         <Route path="/organization-team" element={<OrganizationTeam />} />
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/invite-accept/:token" element={<InviteAccept />} />
         <Route path="/payment/success" element={<PaymentSuccess />} />
         <Route path="/payment/cancel" element={<Navigate to="/organization-profile" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Router>
   );

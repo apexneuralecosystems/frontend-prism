@@ -6,6 +6,8 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch, clearAuthAndRedirect } from '../utils/auth';
 import { API_ENDPOINTS } from '../config/api';
+import { BrandMark } from './BrandMark';
+import { ThemeToggle } from './ThemeToggle';
 
 // --- Types ---
 
@@ -39,102 +41,78 @@ const TeamCard = ({
     onDelete: (teamId: string) => void;
 }) => {
     return (
-        <div style={{ 
-            background: '#ffffff', 
-            borderRadius: '12px', 
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)', 
-            padding: '24px',
-            transition: 'all 0.2s ease-in-out',
-            transform: 'translateY(0)',
-            border: '1px solid #e2e8f0'
-        }}
-        onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'translateY(-4px)';
-            e.currentTarget.style.boxShadow = '0 8px 20px rgba(0, 0, 0, 0.1)';
-        }}
-        onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'translateY(0)';
-            e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.05)';
+        <div className="tm-card" style={{
+            background: 'var(--surface)',
+            borderRadius: '10px',
+            border: '1px solid var(--border)',
+            display: 'flex',
+            flexDirection: 'column',
+            minWidth: 0,
+            overflow: 'hidden'
         }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ 
-                        background: 'linear-gradient(to bottom right, #60a5fa, #3b82f6)', 
-                        borderRadius: '10px', 
-                        padding: '10px',
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                    <div style={{
+                        width: 36,
+                        height: 36,
+                        flexShrink: 0,
+                        background: 'var(--surface-3)',
+                        border: '1px solid var(--border)',
+                        borderRadius: '10px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center'
                     }}>
-                        <Users style={{ width: '20px', height: '20px', color: '#ffffff' }} />
+                        <Users style={{ width: '18px', height: '18px', color: 'var(--text-2)' }} />
                     </div>
-                    <h3 style={{ fontSize: '18px', fontWeight: '600', color: '#1e293b', margin: 0 }}>{team.team_name}</h3>
+                    <div style={{ minWidth: 0 }}>
+                        <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{team.team_name}</h3>
+                        <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '1px 0 0' }}>{team.members.length} member{team.members.length !== 1 ? 's' : ''}</p>
+                    </div>
                 </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
                     <button
                         onClick={() => onEdit(team)}
-                        style={{ 
-                            padding: '8px', 
-                            background: '#f8fafc',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                        }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = '#e2e8f0'}
-                        onMouseLeave={(e) => e.currentTarget.style.background = '#f8fafc'}
+                        className="tm-icon-btn"
                         title="Edit team"
+                        aria-label="Edit team"
                     >
-                        <Edit style={{ width: '16px', height: '16px', color: '#475569' }} />
+                        <Edit style={{ width: '16px', height: '16px' }} />
                     </button>
                     <button
                         onClick={() => onDelete(team.team_id)}
-                        style={{ 
-                            padding: '8px', 
-                            background: '#fef2f2',
-                            border: '1px solid #fee2e2',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                        }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = '#fee2e2'}
-                        onMouseLeave={(e) => e.currentTarget.style.background = '#fef2f2'}
+                        className="tm-icon-btn tm-icon-btn-danger"
                         title="Delete team"
+                        aria-label="Delete team"
                     >
-                        <Trash2 style={{ width: '16px', height: '16px', color: '#ef4444' }} />
+                        <Trash2 style={{ width: '16px', height: '16px' }} />
                     </button>
                 </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {team.members.map((member, index) => (
                     <div
                         key={index}
                         style={{
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '16px',
-                            background: '#FFFFFF',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.04)'
+                            gap: '12px',
+                            padding: '12px 20px',
+                            borderTop: index === 0 ? 'none' : '1px solid var(--border)'
                         }}
                     >
-                        <div style={{ flex: 1 }}>
-                            <p style={{ fontWeight: 500, color: '#1e293b', margin: '0 0 4px 0' }}>{member.name}</p>
-                            <p style={{ fontSize: 14, color: '#64748b', margin: 0 }}>{member.email}</p>
+                        <span className="tm-avatar" aria-hidden="true">
+                            {String(member.name || member.email || '?').trim().split(/[\s@._-]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
+                        </span>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                            <p style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text)', margin: 0 }}>{member.name}</p>
+                            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '1px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{member.email}</p>
                         </div>
                     </div>
                 ))}
                 {team.members.length === 0 && (
-                    <p style={{ color: '#94a3b8', fontStyle: 'italic', textAlign: 'center', padding: '20px', margin: 0 }}>No members added yet</p>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '14px', textAlign: 'center', padding: '24px 20px', margin: 0 }}>No members added yet</p>
                 )}
             </div>
         </div>
@@ -204,70 +182,63 @@ const TeamFormModal = ({
     if (!isOpen) return null;
 
     return (
-        <div style={{ 
-            position: 'fixed', 
-            inset: 0, 
-            background: 'rgba(0, 0, 0, 0.5)', 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center', 
-            padding: '16px', 
-            zIndex: 50,
-            backdropFilter: 'blur(4px)'
+        <div style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 17, 20, 0.48)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+            zIndex: 50
         }}>
-            <div style={{ 
-                background: '#ffffff', 
-                borderRadius: '16px', 
-                boxShadow: '0 20px 50px rgba(0, 0, 0, 0.2)', 
-                maxWidth: '800px', 
-                width: '100%', 
-                maxHeight: '90vh', 
-                overflowY: 'auto',
+            <div className="tm-scope" style={{
+                background: 'var(--surface)',
+                borderRadius: '12px',
+                border: '1px solid var(--border)',
+                boxShadow: '0 16px 48px rgba(0, 0, 0, 0.18)',
+                maxWidth: '720px',
+                width: '100%',
+                maxHeight: '90vh',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
                 animation: 'slideIn 0.2s ease-out'
             }}>
-                <div style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'space-between', 
-                    padding: '20px 24px', 
-                    borderBottom: '1px solid #e2e8f0',
-                    background: '#F9FAFB'
+                <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '16px',
+                    padding: '18px 24px',
+                    borderBottom: '1px solid var(--border)'
                 }}>
-                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#111827', margin: 0 }}>
+                    <h2 style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--text)', margin: 0 }}>
                         {editingTeam ? 'Edit Team' : 'Create New Team'}
                     </h2>
                     <button
                         onClick={onClose}
-                        style={{ 
-                            padding: 8, 
-                            background: '#E5E7EB',
-                            border: 'none',
-                            borderRadius: 999,
-                            cursor: 'pointer',
-                            transition: 'background 0.15s ease',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                        }}
+                        aria-label="Close"
+                        className="tm-icon-btn"
                     >
-                        <X style={{ width: 18, height: 18, color: '#4B5563' }} />
+                        <X style={{ width: 18, height: 18 }} />
                     </button>
                 </div>
 
-                <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                <div className="tm-modal-body" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', overflowY: 'auto', flex: 1, minHeight: 0 }}>
                     {/* Team Name */}
                     <div>
-                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#475569', marginBottom: '8px' }}>
+                        <label className="tm-label">
                             Team Name *
                         </label>
                         <input
                             type="text"
                             value={teamName}
                             onChange={(e) => setTeamName(e.target.value)}
-                            style={{ 
-                                width: '100%', 
-                                padding: '12px 16px', 
-                                border: '1px solid #cbd5e1', 
+                            style={{
+                                width: '100%',
+                                padding: '0 12px',
+                                border: '1px solid var(--border-strong)',
                                 borderRadius: '10px',
                                 fontSize: '14px',
                                 outline: 'none',
@@ -275,11 +246,11 @@ const TeamFormModal = ({
                                 boxSizing: 'border-box'
                             }}
                             onFocus={(e) => {
-                                e.currentTarget.style.borderColor = '#2563eb';
-                                e.currentTarget.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1)';
+                                e.currentTarget.style.borderColor = 'var(--accent)';
+                                e.currentTarget.style.boxShadow = 'var(--focus-ring)';
                             }}
                             onBlur={(e) => {
-                                e.currentTarget.style.borderColor = '#cbd5e1';
+                                e.currentTarget.style.borderColor = 'var(--border-strong)';
                                 e.currentTarget.style.boxShadow = 'none';
                             }}
                             placeholder="Enter team name"
@@ -288,260 +259,205 @@ const TeamFormModal = ({
 
                     {/* Team Members */}
                     <div>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                            <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#475569' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '12px' }}>
+                            <label className="tm-label" style={{ marginBottom: 0 }}>
                                 Team Members
                             </label>
                             <button
                                 onClick={addMember}
-                                style={{ 
-                                    display: 'flex', 
-                                    alignItems: 'center', 
-                                    gap: '8px', 
-                                    padding: '8px 16px', 
-                                    fontSize: '14px', 
-                                    background: 'linear-gradient(to bottom right, #2563eb, #1d4ed8)',
-                                    color: '#ffffff',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    cursor: 'pointer',
-                                    fontWeight: '500',
-                                    transition: 'all 0.15s ease',
-                                    boxShadow: '0 2px 6px rgba(37, 99, 235, 0.3)',
-                                    transform: 'translateY(0)'
-                                }}
-                                onMouseEnter={(e) => {
-                                    e.currentTarget.style.transform = 'translateY(-2px)';
-                                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(37, 99, 235, 0.4)';
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.transform = 'translateY(0)';
-                                    e.currentTarget.style.boxShadow = '0 2px 6px rgba(37, 99, 235, 0.3)';
-                                }}
+                                className="tm-btn tm-btn-secondary tm-btn-sm"
                             >
                                 <UserPlus style={{ width: '16px', height: '16px' }} />
                                 Add Member
                             </button>
                         </div>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                             {members.map((member, index) => (
-                                <div key={index} style={{ 
-                                    border: '1px solid #e2e8f0', 
-                                    borderRadius: '12px', 
-                                    padding: '20px', 
+                                <div key={index} style={{
+                                    border: '1px solid var(--border)',
+                                    borderRadius: '10px',
+                                    padding: '16px',
                                     position: 'relative',
-                                    background: 'linear-gradient(to bottom right, #f8fafc, #f1f5f9)',
-                                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)'
+                                    background: 'var(--surface-2)'
                                 }}>
                                     <button
                                         onClick={() => removeMember(index)}
-                                        style={{ 
-                                            position: 'absolute', 
-                                            top: '12px', 
-                                            right: '12px', 
-                                            padding: '6px',
-                                            background: '#fef2f2',
-                                            border: '1px solid #fee2e2',
-                                            borderRadius: '6px',
-                                            cursor: 'pointer',
-                                            transition: 'all 0.15s ease',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center'
-                                        }}
-                                        onMouseEnter={(e) => e.currentTarget.style.background = '#fee2e2'}
-                                        onMouseLeave={(e) => e.currentTarget.style.background = '#fef2f2'}
+                                        className="tm-icon-btn tm-icon-btn-danger"
+                                        style={{ position: 'absolute', top: '12px', right: '12px', width: 32, height: 32 }}
                                         title="Remove member"
+                                        aria-label="Remove member"
                                     >
-                                        <UserMinus style={{ width: '16px', height: '16px', color: '#ef4444' }} />
+                                        <UserMinus style={{ width: '16px', height: '16px' }} />
                                     </button>
 
-                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', paddingRight: '40px' }}>
+                                    <div className="tm-member-grid">
                                         <div>
-                                            <label style={{ display: 'block', fontSize: '12px', fontWeight: '500', color: '#64748b', marginBottom: '6px' }}>
+                                            <label className="tm-label">
                                                 Name
                                             </label>
                                             <input
                                                 type="text"
                                                 value={member.name}
                                                 onChange={(e) => updateMember(index, 'name', e.target.value)}
-                                                style={{ 
-                                                    width: '100%', 
-                                                    padding: '8px 12px', 
-                                                    fontSize: '14px', 
-                                                    border: '1px solid #cbd5e1', 
-                                                    borderRadius: '8px',
+                                                style={{
+                                                    width: '100%',
+                                                    padding: '0 12px',
+                                                    fontSize: '14px',
+                                                    border: '1px solid var(--border-strong)',
+                                                    borderRadius: '10px',
                                                     outline: 'none',
                                                     transition: 'all 0.15s ease',
                                                     boxSizing: 'border-box',
-                                                    background: '#ffffff'
+                                                    background: 'var(--surface)'
                                                 }}
                                                 onFocus={(e) => {
-                                                    e.currentTarget.style.borderColor = '#2563eb';
-                                                    e.currentTarget.style.boxShadow = '0 0 0 2px rgba(37, 99, 235, 0.1)';
+                                                    e.currentTarget.style.borderColor = 'var(--accent)';
+                                                    e.currentTarget.style.boxShadow = 'var(--focus-ring)';
                                                 }}
                                                 onBlur={(e) => {
-                                                    e.currentTarget.style.borderColor = '#cbd5e1';
+                                                    e.currentTarget.style.borderColor = 'var(--border-strong)';
                                                     e.currentTarget.style.boxShadow = 'none';
                                                 }}
                                                 placeholder="Employee name"
                                             />
                                         </div>
                                         <div>
-                                            <label style={{ display: 'block', fontSize: '12px', fontWeight: '500', color: '#64748b', marginBottom: '6px' }}>
+                                            <label className="tm-label">
                                                 Email
                                             </label>
                                             <input
                                                 type="email"
                                                 value={member.email}
                                                 onChange={(e) => updateMember(index, 'email', e.target.value)}
-                                                style={{ 
-                                                    width: '100%', 
-                                                    padding: '8px 12px', 
-                                                    fontSize: '14px', 
-                                                    border: '1px solid #cbd5e1', 
-                                                    borderRadius: '8px',
+                                                style={{
+                                                    width: '100%',
+                                                    padding: '0 12px',
+                                                    fontSize: '14px',
+                                                    border: '1px solid var(--border-strong)',
+                                                    borderRadius: '10px',
                                                     outline: 'none',
                                                     transition: 'all 0.15s ease',
                                                     boxSizing: 'border-box',
-                                                    background: '#ffffff'
+                                                    background: 'var(--surface)'
                                                 }}
                                                 onFocus={(e) => {
-                                                    e.currentTarget.style.borderColor = '#2563eb';
-                                                    e.currentTarget.style.boxShadow = '0 0 0 2px rgba(37, 99, 235, 0.1)';
+                                                    e.currentTarget.style.borderColor = 'var(--accent)';
+                                                    e.currentTarget.style.boxShadow = 'var(--focus-ring)';
                                                 }}
                                                 onBlur={(e) => {
-                                                    e.currentTarget.style.borderColor = '#cbd5e1';
+                                                    e.currentTarget.style.borderColor = 'var(--border-strong)';
                                                     e.currentTarget.style.boxShadow = 'none';
                                                 }}
                                                 placeholder="employee@email.com"
                                             />
                                         </div>
                                         <div>
-                                            <label style={{ display: 'block', fontSize: '12px', fontWeight: '500', color: '#64748b', marginBottom: '6px' }}>
+                                            <label className="tm-label">
                                                 Calendar Link
                                             </label>
                                             <input
                                                 type="url"
                                                 value={member.calendar_link}
                                                 onChange={(e) => updateMember(index, 'calendar_link', e.target.value)}
-                                                style={{ 
-                                                    width: '100%', 
-                                                    padding: '8px 12px', 
-                                                    fontSize: '14px', 
-                                                    border: '1px solid #cbd5e1', 
-                                                    borderRadius: '8px',
+                                                style={{
+                                                    width: '100%',
+                                                    padding: '0 12px',
+                                                    fontSize: '14px',
+                                                    border: '1px solid var(--border-strong)',
+                                                    borderRadius: '10px',
                                                     outline: 'none',
                                                     transition: 'all 0.15s ease',
                                                     boxSizing: 'border-box',
-                                                    background: '#ffffff'
+                                                    background: 'var(--surface)'
                                                 }}
                                                 onFocus={(e) => {
-                                                    e.currentTarget.style.borderColor = '#2563eb';
-                                                    e.currentTarget.style.boxShadow = '0 0 0 2px rgba(37, 99, 235, 0.1)';
+                                                    e.currentTarget.style.borderColor = 'var(--accent)';
+                                                    e.currentTarget.style.boxShadow = 'var(--focus-ring)';
                                                 }}
                                                 onBlur={(e) => {
-                                                    e.currentTarget.style.borderColor = '#cbd5e1';
+                                                    e.currentTarget.style.borderColor = 'var(--border-strong)';
                                                     e.currentTarget.style.boxShadow = 'none';
                                                 }}
-                                                placeholder="https://calendar.google.com/..."
+                                                placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"
                                             />
+                                            <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', margin: '6px 0 0', lineHeight: 1.5 }}>
+                                                The calendar's iCal (.ics) address, used to find free interview slots. See the steps below.
+                                            </p>
+                                            {member.calendar_link.trim() !== '' && !/\.ics(\?|$)/i.test(member.calendar_link.trim()) && (
+                                                <p style={{ fontSize: '12.5px', color: 'var(--warning-text)', margin: '4px 0 0', lineHeight: 1.5 }}>
+                                                    This doesn't look like an iCal address. It should end with ".ics".
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
                             ))}
 
                             {members.length === 0 && (
-                                <div style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8' }}>
-                                    <Users style={{ width: '48px', height: '48px', margin: '0 auto 8px', opacity: 0.5 }} />
-                                    <p style={{ margin: '0 0 4px 0', fontSize: '14px' }}>No team members added yet</p>
-                                    <p style={{ fontSize: '12px', margin: 0 }}>Click "Add Member" to get started</p>
+                                <div style={{ textAlign: 'center', padding: '28px 20px', color: 'var(--text-muted)', border: '1px dashed var(--border-strong)', borderRadius: '10px' }}>
+                                    <Users style={{ width: '24px', height: '24px', margin: '0 auto 8px', color: 'var(--text-subtle)' }} />
+                                    <p style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 500, color: 'var(--text-2)' }}>No team members added yet</p>
+                                    <p style={{ fontSize: '13px', margin: 0 }}>Click "Add Member" to get started</p>
                                 </div>
                             )}
                         </div>
                     </div>
 
                     {/* Instructions */}
-                    <div style={{ 
-                        background: 'linear-gradient(to bottom right, #dbeafe, #e0e7ff)',
-                        border: '1px solid #93c5fd',
-                        borderRadius: '12px',
-                        padding: '16px'
+                    <div style={{
+                        background: 'var(--surface-2)',
+                        border: '1px solid var(--border)',
+                        borderRadius: '10px',
+                        padding: '14px 16px'
                     }}>
-                        <h4 style={{ fontSize: '14px', fontWeight: '500', color: '#1e40af', margin: '0 0 8px 0' }}>Instructions:</h4>
-                        <ul style={{ fontSize: '13px', color: '#1e3a8a', margin: 0, paddingLeft: '20px', lineHeight: '1.6' }}>
-                            <li>Fill in the team name and add team members</li>
-                            {/* <li>Each member needs a name, email, and calendar link</li> */}
-                            <li>You can add or remove members as needed</li>
-                            {/* <li>All changes will be saved to your organization data</li> */}
-                            <li>Calendar link is the link to the calendar of the employee</li>
-                            <li>Enable public access in Google Calendar settings and share the public iCal (ICS) address.</li>
-                        </ul>
+                        <h4 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)', margin: '0 0 6px 0' }}>How to get a member's calendar link (iCal)</h4>
+                        <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 8px 0', lineHeight: 1.6 }}>
+                            Interviews are shared between team members round robin, only in slots where their calendar is free.
+                            Each member needs their Google Calendar iCal address:
+                        </p>
+                        <ol style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, paddingLeft: '20px', lineHeight: '1.7', listStyle: 'decimal' }}>
+                            <li>Open Google Calendar and click the gear icon, then <strong style={{ color: 'var(--text-2)', fontWeight: 600 }}>Settings</strong>.</li>
+                            <li>On the left, under <strong style={{ color: 'var(--text-2)', fontWeight: 600 }}>Settings for my calendars</strong>, choose the member's calendar.</li>
+                            <li>Scroll down to <strong style={{ color: 'var(--text-2)', fontWeight: 600 }}>Integrate calendar</strong>.</li>
+                            <li>Copy the <strong style={{ color: 'var(--text-2)', fontWeight: 600 }}>Public address in iCal format</strong> (it ends with .ics) and paste it in Calendar link.</li>
+                        </ol>
+                        <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', margin: '8px 0 0 0', lineHeight: 1.6 }}>
+                            If the calendar is not public, use the <strong style={{ color: 'var(--text-2)', fontWeight: 600 }}>Secret address in iCal format</strong> from the same section instead.
+                            PRISM uses this link only to read when the member is busy.
+                        </p>
                     </div>
                 </div>
 
-                <div style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'flex-end', 
-                    gap: '12px', 
-                    padding: '20px 24px', 
-                    borderTop: '1px solid #e2e8f0',
-                    background: '#f8fafc'
+                <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    gap: '12px',
+                    padding: '16px 24px',
+                    borderTop: '1px solid var(--border)'
                 }}>
                     <button
                         onClick={onClose}
                         disabled={loading}
-                        style={{ 
-                            padding: '10px 20px',
-                            color: '#475569',
-                            background: '#ffffff',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: '8px',
-                            cursor: loading ? 'not-allowed' : 'pointer',
-                            transition: 'all 0.15s ease',
-                            fontWeight: '500',
-                            fontSize: '14px',
-                            opacity: loading ? 0.5 : 1
-                        }}
-                        onMouseEnter={(e) => !loading && (e.currentTarget.style.background = '#f1f5f9')}
-                        onMouseLeave={(e) => !loading && (e.currentTarget.style.background = '#ffffff')}
+                        className="tm-btn tm-btn-secondary"
                     >
                         Cancel
                     </button>
                     <button
                         onClick={handleSave}
                         disabled={loading}
-                        style={{ 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            gap: '8px', 
-                            padding: '10px 24px',
-                            background: loading ? '#94a3b8' : 'linear-gradient(to bottom right, #16a34a, #15803d)',
-                            color: '#ffffff',
-                            border: 'none',
-                            borderRadius: '8px',
-                            cursor: loading ? 'not-allowed' : 'pointer',
-                            opacity: loading ? 0.7 : 1,
-                            transition: 'all 0.15s ease',
-                            fontWeight: '500',
-                            fontSize: '14px',
-                            boxShadow: '0 2px 6px rgba(22, 163, 74, 0.3)',
-                            transform: 'translateY(0)'
-                        }}
-                        onMouseEnter={(e) => !loading && (e.currentTarget.style.transform = 'translateY(-2px)')}
-                        onMouseLeave={(e) => !loading && (e.currentTarget.style.transform = 'translateY(0)')}
+                        className="tm-btn tm-btn-primary"
                     >
                         {loading ? (
                             <>
-                                <div style={{ 
-                                    width: '16px', 
-                                    height: '16px', 
-                                    border: '2px solid white', 
-                                    borderTop: '2px solid transparent', 
-                                    borderRadius: '50%', 
-                                    animation: 'spin 1s linear infinite' 
+                                <div style={{
+                                    width: '16px',
+                                    height: '16px',
+                                    border: '2px solid white',
+                                    borderTop: '2px solid transparent',
+                                    borderRadius: '50%',
+                                    animation: 'spin 1s linear infinite'
                                 }}></div>
                                 Saving...
                             </>
@@ -578,14 +494,14 @@ export function OrganizationTeam() {
         const storedUserData = localStorage.getItem('user');
 
         if (!token) {
-            navigate('/');
+            navigate('/auth');
             return;
         }
 
         if (storedUserData) {
             const parsedUser = JSON.parse(storedUserData);
             if (parsedUser.user_type !== 'organization') {
-                navigate('/');
+                navigate('/user-profile');
                 return;
             }
             setUserData(parsedUser);
@@ -747,7 +663,7 @@ export function OrganizationTeam() {
             <div
                 style={{
                     minHeight: '100vh',
-                    background: 'linear-gradient(to bottom right, #f8fafc, #dbeafe)',
+                    background: 'var(--bg)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center'
@@ -758,7 +674,7 @@ export function OrganizationTeam() {
                         style={{
                             width: 56,
                             height: 56,
-                            border: '5px solid #0052FF',
+                            border: '5px solid var(--accent)',
                             borderTop: '5px solid transparent',
                             borderRadius: '50%',
                             animation: 'spin 1s linear infinite',
@@ -767,7 +683,7 @@ export function OrganizationTeam() {
                     />
                     <p
                         style={{
-                            color: '#6B7280',
+                            color: 'var(--text-muted)',
                             fontSize: 14,
                             fontWeight: 500
                         }}
@@ -802,102 +718,75 @@ export function OrganizationTeam() {
                         opacity: 1;
                     }
                 }
+
+                .tm-scope input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { min-height: 40px; border-radius: 10px !important; color: var(--text); background-color: var(--surface); }
+                .tm-scope input:focus { outline: none; border-color: var(--accent) !important; box-shadow: var(--focus-ring) !important; }
+                .tm-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 6px; }
+                .tm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background 150ms ease, border-color 150ms ease; }
+                .tm-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+                .tm-btn-primary { background: var(--primary); color: var(--primary-contrast); border: 1px solid transparent; }
+                .tm-btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+                .tm-btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); }
+                .tm-btn-secondary:hover:not(:disabled) { background: var(--surface-3); }
+                .tm-btn-sm { height: 34px; padding: 0 12px; font-size: 13px; }
+                .tm-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); cursor: pointer; transition: background 150ms ease, color 150ms ease, border-color 150ms ease; }
+                .tm-icon-btn:hover { background: var(--surface-3); color: var(--text); }
+                .tm-icon-btn-danger:hover { background: var(--danger-soft); color: var(--danger-text); border-color: var(--danger-border); }
+                .tm-avatar { width: 32px; height: 32px; flex-shrink: 0; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--text-2); }
+                .tm-card:hover { border-color: var(--border-strong) !important; }
+                .tm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+                .tm-member-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-right: 44px; }
+                .tm-main { max-width: 1200px; margin: 0 auto; padding: 24px 32px 40px; }
+                .tm-header-inner { max-width: 1200px; margin: 0 auto; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+                @media (max-width: 768px) {
+                    .tm-main { padding: 16px 16px 32px; }
+                    .tm-header-inner { padding: 12px 16px; gap: 12px; flex-wrap: wrap; }
+                    .tm-header-inner > div:last-child { gap: 8px; flex-wrap: wrap; }
+                    .tm-header-inner .tm-btn { height: 36px; padding: 0 12px; font-size: 13px; }
+                    .tm-member-grid { grid-template-columns: 1fr; }
+                    .tm-modal-body { padding: 16px !important; }
+                }
             `}</style>
-            <div style={{ minHeight: '100vh', background: 'linear-gradient(to bottom right, #f8fafc, #dbeafe)', paddingBottom: '80px' }}>
+            <div data-app-shell="org" style={{ minHeight: '100vh', background: 'var(--bg)', paddingBottom: '80px' }}>
                 {/* Header */}
                 <div
                     style={{
                         position: 'sticky',
                         top: 0,
                         zIndex: 10,
-                        background: 'rgba(245, 247, 250, 0.92)',
+                        background: 'var(--surface-glass)',
                         backdropFilter: 'blur(16px)',
-                        borderBottom: '1px solid #E5E7EB'
+                        borderBottom: '1px solid var(--border)'
                     }}
                 >
-                    <div
-                        style={{
-                            maxWidth: 1360,
-                            margin: '0 auto',
-                            padding: '16px 32px',
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 24
-                        }}
-                    >
+                    <div className="tm-header-inner">
                         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                            <div
-                                style={{
-                                    width: 40,
-                                    height: 40,
-                                    borderRadius: 12,
-                                    background: '#0052FF',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    boxShadow: '0 10px 25px rgba(0, 82, 255, 0.45)'
-                                }}
-                            >
-                                <Users style={{ width: 22, height: 22, color: '#ffffff' }} />
-                            </div>
+                            <BrandMark size={40} className="page-brand" />
                             <div>
-                                <p
-                                    style={{
-                                        fontSize: 12,
-                                        letterSpacing: 2,
-                                        textTransform: 'uppercase',
-                                        fontWeight: 500,
-                                        color: '#6B7280',
-                                        margin: 0
-                                    }}
-                                >
-                                    Prism · Organization
-                                </p>
                                 <h1
                                     style={{
-                                        fontSize: 22,
-                                        fontWeight: 700,
-                                        color: '#111827',
-                                        margin: '4px 0 0',
-                                        lineHeight: 1.2
+                                        fontSize: 20,
+                                        fontWeight: 600,
+                                        letterSpacing: '-0.015em',
+                                        color: 'var(--text)',
+                                        margin: 0,
+                                        lineHeight: 1.25
                                     }}
                                 >
-                                    Organization Teams
+                                    Organization teams
                                 </h1>
+                                <p className="page-subtitle" style={{ fontSize: 13, color: 'var(--text-muted)', margin: '2px 0 0', lineHeight: 1.4 }}>People who can access your hiring workspace</p>
                             </div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                             <button
                                 onClick={handleCreateTeam}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 8,
-                                    padding: '9px 18px',
-                                    borderRadius: 999,
-                                    fontWeight: 600,
-                                    fontSize: 13,
-                                    border: 'none',
-                                    cursor: 'pointer',
-                                    background: '#0052FF',
-                                    color: '#ffffff',
-                                    boxShadow: '0 12px 30px rgba(0, 82, 255, 0.35)',
-                                    transition: 'background 0.2s ease-out, box-shadow 0.2s ease-out, transform 0.2s ease-out',
-                                    transform: 'translateY(0)'
-                                }}
-                                onMouseEnter={(e) => {
-                                    e.currentTarget.style.transform = 'translateY(-1px)';
-                                    e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 82, 255, 0.40)';
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.transform = 'translateY(0)';
-                                    e.currentTarget.style.boxShadow = '0 12px 30px rgba(0, 82, 255, 0.35)';
-                                }}
+                                className="tm-btn tm-btn-primary"
                             >
                                 <Plus style={{ width: 16, height: 16 }} />
                                 Add Team
                             </button>
+                            <ThemeToggle />
                             <button
                                 data-menu-button
                                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -907,13 +796,13 @@ export function OrganizationTeam() {
                                     justifyContent: 'center',
                                     width: 40,
                                     height: 40,
-                                    borderRadius: 999,
+                                    borderRadius: 10,
                                     fontWeight: 500,
-                                    color: '#111827',
-                                    background: menuHovered ? '#EEF2FF' : '#FFFFFF',
-                                    border: '1px solid #E5E7EB',
+                                    color: 'var(--text)',
+                                    background: menuHovered ? 'var(--surface-3)' : 'var(--surface)',
+                                    border: '1px solid var(--border)',
                                     cursor: 'pointer',
-                                    boxShadow: '0 4px 10px rgba(15, 23, 42, 0.08)',
+                                    boxShadow: 'var(--shadow-sm)',
                                     transition: 'background 200ms ease-out, border-color 200ms ease-out'
                                 }}
                                 onMouseEnter={() => setMenuHovered(true)}
@@ -951,8 +840,8 @@ export function OrganizationTeam() {
                         left: 0,
                         height: '100vh',
                         width: 260,
-                        background: '#ffffff',
-                        boxShadow: '16px 0 45px rgba(15, 23, 42, 0.18)',
+                        background: 'var(--surface)',
+                        boxShadow: isSidebarOpen ? 'var(--shadow-lg)' : 'none',
                         zIndex: 40,
                         transform: isSidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
                         transition: 'transform 0.22s ease-out',
@@ -964,31 +853,13 @@ export function OrganizationTeam() {
                     {/* Sidebar Header */}
                     <div style={{
                         padding: '20px 20px 16px',
-                        borderBottom: '1px solid #e2e8f0',
+                        borderBottom: '1px solid var(--border)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        background: '#ffffff'
+                        background: 'var(--surface)'
                     }}>
-                        <div>
-                            <p style={{
-                                fontSize: 11,
-                                letterSpacing: 1.8,
-                                textTransform: 'uppercase',
-                                color: '#9CA3AF',
-                                fontWeight: 500,
-                                margin: 0
-                            }}>
-                                Navigation
-                            </p>
-                            <p style={{
-                                fontSize: 13,
-                                color: '#4B5563',
-                                margin: '4px 0 0 0'
-                            }}>
-                                Move across Prism
-                            </p>
-                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><BrandMark size={32} radius={8} /><div><p style={{ fontSize: 15, fontWeight: 700, color: 'inherit', margin: 0, lineHeight: 1.2 }}>PRISM</p><p style={{ fontSize: 12, margin: 0, opacity: 0.7 }}>by ApexNeural</p></div></div>
                         <button
                             onClick={() => setIsSidebarOpen(false)}
                             style={{
@@ -998,13 +869,13 @@ export function OrganizationTeam() {
                                 width: 30,
                                 height: 30,
                                 borderRadius: 999,
-                                border: '1px solid #E5E7EB',
-                                background: '#F9FAFB',
+                                border: '1px solid var(--border)',
+                                background: 'var(--surface-2)',
                                 cursor: 'pointer',
                                 transition: 'background 0.15s ease'
                             }}
                         >
-                            <X style={{ width: 16, height: 16, color: '#64748b' }} />
+                            <X style={{ width: 16, height: 16, color: 'var(--text-muted)' }} />
                         </button>
                     </div>
 
@@ -1039,6 +910,7 @@ export function OrganizationTeam() {
                             return (
                                 <button
                                     key={item.href}
+                                    aria-current={isActive ? 'page' : undefined}
                                     onClick={() => {
                                         navigate(item.href);
                                         setIsSidebarOpen(false);
@@ -1053,13 +925,13 @@ export function OrganizationTeam() {
                                         margin: '2px 4px',
                                         borderRadius: 10,
                                         border: 'none',
-                                        background: isActive ? '#EEF2FF' : 'transparent',
+                                        background: isActive ? 'var(--accent-soft)' : 'transparent',
                                         cursor: 'pointer',
                                         fontSize: 13,
                                         fontWeight: 500,
-                                        letterSpacing: 0.4,
-                                        textTransform: 'uppercase',
-                                        color: isActive ? '#111827' : '#4B5563',
+                                        letterSpacing: 0,
+                                        textTransform: 'none',
+                                        color: isActive ? 'var(--text)' : 'var(--text-2)',
                                         transition: 'background 200ms ease-out, color 200ms ease-out'
                                     }}
                                 >
@@ -1067,7 +939,7 @@ export function OrganizationTeam() {
                                         style={{
                                             width: 18,
                                             height: 18,
-                                            color: isActive ? '#0052FF' : '#6B7280'
+                                            color: isActive ? 'var(--accent-text)' : 'var(--text-muted)'
                                         }}
                                     />
                                     {item.label}
@@ -1079,7 +951,7 @@ export function OrganizationTeam() {
                     {/* Sidebar Footer with Logout */}
                     <div style={{
                         padding: '12px 12px 18px',
-                        borderTop: '1px solid #e2e8f0',
+                        borderTop: '1px solid var(--border)',
                         marginTop: 'auto'
                     }}>
                         <button
@@ -1100,13 +972,13 @@ export function OrganizationTeam() {
                                 cursor: 'pointer',
                                 fontSize: 13,
                                 fontWeight: 500,
-                                letterSpacing: 0.4,
-                                textTransform: 'uppercase',
-                                color: '#dc2626',
+                                letterSpacing: 0,
+                                textTransform: 'none',
+                                color: 'var(--danger-text)',
                                 transition: 'background 0.15s ease'
                             }}
                         >
-                            <LogOut style={{ width: 18, height: 18, color: '#dc2626' }} />
+                            <LogOut style={{ width: 18, height: 18, color: 'var(--danger-text)' }} />
                             Logout
                         </button>
                     </div>
@@ -1130,10 +1002,10 @@ export function OrganizationTeam() {
                         display: 'flex',
                         alignItems: 'center',
                         gap: 8,
-                        background: message.type === 'success' ? '#ECFDF3' : '#FEF2F2',
-                        border: `1px solid ${message.type === 'success' ? '#BBF7D0' : '#FCA5A5'}`,
-                        color: message.type === 'success' ? '#166534' : '#B91C1C',
-                        boxShadow: '0 18px 45px rgba(15, 23, 42, 0.12)',
+                        background: message.type === 'success' ? 'var(--success-soft)' : 'var(--surface-2)',
+                        border: `1px solid ${message.type === 'success' ? 'var(--success-border)' : 'var(--danger-border)'}`,
+                        color: message.type === 'success' ? 'var(--success-text)' : 'var(--danger-text)',
+                        boxShadow: 'var(--shadow-lg)',
                         fontWeight: 500
                     }}>
                         {message.type === 'success'
@@ -1161,66 +1033,40 @@ export function OrganizationTeam() {
             )}
 
             {/* Content */}
-            <div style={{ maxWidth: 1360, margin: '0 auto', padding: '24px 32px 40px' }}>
+            <div className="tm-main">
                 {teams.length === 0 ? (
-                    <div style={{ 
-                        textAlign: 'center', 
-                        padding: '80px 20px',
-                        background: '#ffffff',
-                        borderRadius: '16px',
-                        boxShadow: '0 4px 20px rgba(0, 0, 0, 0.06)'
+                    <div style={{
+                        textAlign: 'center',
+                        padding: '64px 20px',
+                        background: 'var(--surface)',
+                        borderRadius: '10px',
+                        border: '1px solid var(--border)'
                     }}>
-                        <div style={{ 
-                            background: 'linear-gradient(to bottom right, #dbeafe, #e0e7ff)',
-                            borderRadius: '20px',
-                            width: '120px',
-                            height: '120px',
+                        <div style={{
+                            background: 'var(--surface-3)',
+                            border: '1px solid var(--border)',
+                            borderRadius: '12px',
+                            width: '56px',
+                            height: '56px',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            margin: '0 auto 24px'
+                            margin: '0 auto 16px'
                         }}>
-                            <Users style={{ width: '64px', height: '64px', color: '#3b82f6' }} />
+                            <Users style={{ width: '24px', height: '24px', color: 'var(--text-muted)' }} />
                         </div>
-                        <h3 style={{ fontSize: '24px', fontWeight: '600', color: '#1e293b', margin: '0 0 8px 0' }}>No teams created yet</h3>
-                        <p style={{ color: '#64748b', margin: '0 0 32px 0', fontSize: '15px' }}>Create your first team to get started with team management</p>
+                        <h3 style={{ fontSize: '17px', fontWeight: 600, color: 'var(--text)', margin: '0 0 6px 0' }}>No teams created yet</h3>
+                        <p style={{ color: 'var(--text-muted)', margin: '0 0 24px 0', fontSize: '14px' }}>Create your first team to get started with team management</p>
                         <button
                             onClick={handleCreateTeam}
-                            style={{ 
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '10px',
-                                background: 'linear-gradient(to bottom right, #2563eb, #1d4ed8)',
-                                color: '#ffffff',
-                                padding: '14px 28px',
-                                borderRadius: '10px',
-                                fontWeight: '500',
-                                fontSize: '15px',
-                                border: 'none',
-                                cursor: 'pointer',
-                                boxShadow: '0 4px 16px rgba(37, 99, 235, 0.4)',
-                                transition: 'all 0.2s ease',
-                                transform: 'translateY(0)'
-                            }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.transform = 'translateY(-3px)';
-                                e.currentTarget.style.boxShadow = '0 8px 24px rgba(37, 99, 235, 0.5)';
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.transform = 'translateY(0)';
-                                e.currentTarget.style.boxShadow = '0 4px 16px rgba(37, 99, 235, 0.4)';
-                            }}
+                            className="tm-btn tm-btn-primary"
                         >
-                            <Plus style={{ width: '20px', height: '20px' }} />
+                            <Plus style={{ width: '16px', height: '16px' }} />
                             Create Your First Team
                         </button>
                     </div>
                 ) : (
-                    <div style={{ 
-                        display: 'grid', 
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', 
-                        gap: '24px' 
-                    }}>
+                    <div className="tm-grid">
                         {teams.map((team) => (
                             <TeamCard
                                 key={team.team_id}

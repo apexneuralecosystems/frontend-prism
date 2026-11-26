@@ -132,3 +132,20 @@ export async function fetchPresignedStorageUrl(
 export { API_BASE_URL };
 export default API_ENDPOINTS;
 
+
+// Feature switches (turn back on when ready)
+export const FEATURES = {
+  salesforce: false, // Salesforce integration hidden for now
+};
+
+/**
+ * Parse a date/time sent by the server. The server stores times in UTC but sends them without a
+ * time zone (e.g. "2026-11-26T18:51:56"); a browser would read that as local time and show the
+ * wrong day between 00:00 and 05:30 IST. Plain dates ("2026-12-31") are left as they are.
+ */
+export function parseServerDate(value: string | number | Date | null | undefined): Date {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(value) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(value.trim())) {
+    return new Date(value.trim().replace(' ', 'T') + 'Z');
+  }
+  return new Date(value as any);
+}

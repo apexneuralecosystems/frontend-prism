@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../config/api';
+import { CircleCheck as IcCheck, Info as IcInfo, TriangleAlert as IcAlert, Users as IcUsers, Star as IcStar, MessageSquare as IcMessage, Target as IcTarget } from 'lucide-react';
+import { BrandMark } from './BrandMark';
 
 export function InterviewFeedback() {
     const [searchParams] = useSearchParams();
@@ -9,6 +11,7 @@ export function InterviewFeedback() {
     const feedbackId = searchParams.get('feedback_id');
     const webhookId = searchParams.get('webhook_id');
     
+    const [isFinalRound, setIsFinalRound] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -49,6 +52,7 @@ export function InterviewFeedback() {
                 if (data.success && data.submitted) {
                     setAlreadySubmitted(true);
                 }
+                setIsFinalRound(!!data.is_final_round);
             }
         } catch (err) {
             console.error('Error checking feedback status:', err);
@@ -78,7 +82,8 @@ export function InterviewFeedback() {
             const requiredFields = [
                 'technical_configuration', 'technical_customization',
                 'communication_skills', 'leadership_abilities',
-                'enthusiasm', 'teamwork', 'attitude', 'interview_outcome'
+                'enthusiasm', 'teamwork', 'attitude',
+                ...(isFinalRound ? [] : ['interview_outcome'])
             ];
             
             for (const field of requiredFields) {
@@ -107,7 +112,7 @@ export function InterviewFeedback() {
                     teamwork: parseInt(formData.teamwork) || 0,
                     attitude: parseInt(formData.attitude) || 0,
                     comments: formData.comments || '',
-                    interview_outcome: formData.interview_outcome
+                    interview_outcome: isFinalRound ? 'final_review' : formData.interview_outcome
                 })
             });
             
@@ -118,7 +123,7 @@ export function InterviewFeedback() {
             
             const data = await res.json();
             if (data.success) {
-                alert('✅ Feedback submitted successfully!');
+                alert('Feedback submitted successfully!');
                 navigate('/');
             } else {
                 throw new Error(data.message || 'Failed to submit feedback');
@@ -130,781 +135,290 @@ export function InterviewFeedback() {
         }
     };
     
+    const ratingFields: { name: keyof typeof formData; label: string }[] = [
+        { name: 'technical_configuration', label: 'Technical Skills: Configuration' },
+        { name: 'technical_customization', label: 'Technical Skills: Customization' },
+        { name: 'communication_skills', label: 'Communication Skills' },
+        { name: 'leadership_abilities', label: 'Leadership Abilities' },
+        { name: 'enthusiasm', label: 'Enthusiasm' },
+        { name: 'teamwork', label: 'Team Work' },
+        { name: 'attitude', label: 'Attitude' },
+    ];
+    const chevron = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236f7680' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")";
+    const selectStyle: React.CSSProperties = {
+        width: '100%',
+        height: '40px',
+        padding: '0 36px 0 12px',
+        border: '1px solid var(--border-strong)',
+        borderRadius: '10px',
+        fontSize: '14px',
+        fontWeight: 500,
+        color: 'var(--text)',
+        background: `var(--surface) ${chevron} no-repeat right 12px center`,
+        appearance: 'none',
+        WebkitAppearance: 'none',
+        cursor: 'pointer',
+        outline: 'none',
+    };
+    const labelStyle: React.CSSProperties = { display: 'block', fontSize: '14px', fontWeight: 500, color: 'var(--text)', marginBottom: '6px' };
+    const req = <span aria-hidden="true" style={{ color: 'var(--danger-text)', marginLeft: '2px' }}>*</span>;
+    const sectionHead = (icon: React.ReactNode, title: string, hint?: string) => (
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '16px' }}>
+            <span style={{ display: 'flex', marginTop: '2px', color: 'var(--text-subtle)' }}>{icon}</span>
+            <div>
+                <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text)', margin: 0 }}>{title}</h3>
+                {hint && <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '2px 0 0 0' }}>{hint}</p>}
+            </div>
+        </div>
+    );
+    const section: React.CSSProperties = { borderTop: '1px solid var(--border)', paddingTop: '24px' };
+    const spin = (
+        <style>{`
+            @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+            @media (max-width: 520px) { .fb-submit { width: 100%; } }
+        `}</style>
+    );
+    const shell = (children: React.ReactNode, max = 720) => (
+        <div style={{ minHeight: '100vh', background: 'var(--bg)', padding: '32px 16px 56px' }}>
+            <div style={{ maxWidth: `${max}px`, margin: '0 auto' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '28px' }}>
+                    <BrandMark size={28} radius={7} />
+                    <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text)' }}>PRISM</span>
+                </div>
+                {children}
+            </div>
+            {spin}
+        </div>
+    );
+    const card: React.CSSProperties = {
+        background: 'var(--surface)',
+        border: '1px solid var(--border)',
+        borderRadius: '12px',
+        boxShadow: 'var(--shadow-xs)',
+        padding: 'clamp(20px, 5vw, 32px)',
+    };
+
     if (loading) {
-        return (
-            <div style={{
-                minHeight: '100vh',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                padding: '48px 16px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-            }}>
+        return shell(
+            <div style={{ ...card, textAlign: 'center', padding: '56px 24px' }}>
                 <div style={{
-                    maxWidth: '800px',
-                    width: '100%',
-                    background: 'white',
-                    borderRadius: '20px',
-                    boxShadow: '0 25px 50px rgba(0, 0, 0, 0.25)',
-                    padding: '48px'
-                }}>
-                    <div style={{
-                        textAlign: 'center',
-                        padding: '32px'
-                    }}>
-                        <div style={{
-                            display: 'inline-block',
-                            width: '50px',
-                            height: '50px',
-                            border: '4px solid #667eea',
-                            borderTop: '4px solid transparent',
-                            borderRadius: '50%',
-                            animation: 'spin 1s linear infinite'
-                        }} />
-                        <p style={{
-                            marginTop: '20px',
-                            fontSize: '16px',
-                            color: '#64748b',
-                            fontWeight: '500'
-                        }}>Loading feedback form...</p>
-                        <style>{`
-                            @keyframes spin {
-                                0% { transform: rotate(0deg); }
-                                100% { transform: rotate(360deg); }
-                            }
-                        `}</style>
-                    </div>
-                </div>
+                    display: 'inline-block',
+                    width: '28px',
+                    height: '28px',
+                    border: '2px solid var(--border-strong)',
+                    borderTop: '2px solid var(--accent)',
+                    borderRadius: '50%',
+                    animation: 'spin 0.9s linear infinite'
+                }} />
+                <p style={{ marginTop: '14px', marginBottom: 0, fontSize: '14px', color: 'var(--text-muted)', fontWeight: 500 }}>Loading feedback form...</p>
             </div>
         );
     }
-    
+
     if (alreadySubmitted) {
-        return (
-            <div style={{
-                minHeight: '100vh',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                padding: '48px 16px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-            }}>
-                <div style={{
-                    maxWidth: '600px',
-                    width: '100%',
-                    background: 'white',
-                    borderRadius: '20px',
-                    boxShadow: '0 25px 50px rgba(0, 0, 0, 0.25)',
-                    padding: '48px'
-                }}>
-                    <div style={{
-                        background: 'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)',
-                        border: '2px solid #10b981',
-                        borderRadius: '16px',
-                        padding: '32px',
-                        textAlign: 'center'
-                    }}>
-                        <div style={{
-                            width: '80px',
-                            height: '80px',
-                            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                            borderRadius: '50%',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            margin: '0 auto 20px',
-                            boxShadow: '0 8px 20px rgba(16, 185, 129, 0.3)'
-                        }}>
-                            <span style={{ fontSize: '40px' }}>✓</span>
-                        </div>
-                        <h3 style={{
-                            fontSize: '24px',
-                            fontWeight: '700',
-                            color: '#065f46',
-                            margin: '0 0 12px 0'
-                        }}>Feedback Already Submitted</h3>
-                        <p style={{
-                            fontSize: '15px',
-                            color: '#047857',
-                            margin: 0,
-                            lineHeight: '1.6'
-                        }}>You have already submitted feedback for this interview. Thank you for your time and input!</p>
-                    </div>
+        return shell(
+            <div style={card}>
+                <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'var(--success-soft)', border: '1px solid var(--success-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '18px' }}>
+                    <IcCheck style={{ width: 22, height: 22, color: 'var(--success-text)' }} />
                 </div>
-            </div>
+                <h3 style={{ fontSize: '20px', fontWeight: 600, color: 'var(--text)', margin: '0 0 6px 0' }}>Feedback Already Submitted</h3>
+                <p style={{ fontSize: '15px', color: 'var(--text-muted)', margin: 0, lineHeight: 1.6 }}>You have already submitted feedback for this interview. Thank you for your time and input!</p>
+            </div>,
+            480
         );
     }
-    
-    return (
-        <div style={{
-            minHeight: '100vh',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            padding: '48px 16px'
-        }}>
-            <div style={{
-                maxWidth: '900px',
-                margin: '0 auto',
-                background: 'white',
-                borderRadius: '20px',
-                boxShadow: '0 25px 50px rgba(0, 0, 0, 0.25)',
-                overflow: 'hidden'
-            }}>
-                {/* Header Section */}
-                <div style={{
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    padding: '40px',
-                    textAlign: 'center'
-                }}>
-                    <div style={{
-                        width: '100px',
-                        height: '100px',
-                        background: 'rgba(255, 255, 255, 0.2)',
-                        backdropFilter: 'blur(10px)',
-                        borderRadius: '20px',
+
+    return shell(
+        <>
+            {/* Header Section */}
+            <div style={{ marginBottom: '20px' }}>
+                <h1 style={{ fontSize: '26px', fontWeight: 600, letterSpacing: '-0.015em', color: 'var(--text)', margin: '0 0 6px 0' }}>Interview Feedback Form</h1>
+                <p style={{ fontSize: '15px', color: 'var(--text-muted)', margin: 0, lineHeight: 1.55 }}>
+                    Please provide your honest feedback for the interview conducted
+                </p>
+            </div>
+
+            <div style={card}>
+                {error && (
+                    <div role="alert" style={{
+                        background: 'var(--danger-soft)',
+                        border: '1px solid var(--danger-border)',
+                        borderRadius: '10px',
+                        padding: '12px 14px',
+                        marginBottom: '20px',
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'center',
-                        margin: '0 auto 24px',
-                        border: '2px solid rgba(255, 255, 255, 0.3)',
-                        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)'
+                        gap: '10px'
                     }}>
-                        <span style={{ fontSize: '50px' }}>📋</span>
+                        <IcAlert style={{ width: 16, height: 16, color: 'var(--danger-text)', flexShrink: 0 }} />
+                        <span style={{ color: 'var(--danger-text)', fontSize: '14px', fontWeight: 500 }}>{error}</span>
                     </div>
-                    <h1 style={{
-                        fontSize: '32px',
-                        fontWeight: '800',
-                        color: 'white',
-                        margin: '0 0 12px 0',
-                        textShadow: '0 2px 4px rgba(0,0,0,0.1)'
-                    }}>Interview Feedback Form</h1>
-                    <p style={{
-                        fontSize: '16px',
-                        color: 'rgba(255, 255, 255, 0.9)',
-                        margin: 0,
-                        fontWeight: '500'
-                    }}>
-                        Please provide your honest feedback for the interview conducted
-                    </p>
-                </div>
-                
-                <div style={{ padding: '40px' }}>
-                    {error && (
-                        <div style={{
-                            background: 'linear-gradient(135deg, #fee2e2 0%, #fecaca 100%)',
-                            border: '2px solid #ef4444',
-                            borderRadius: '12px',
-                            padding: '16px 20px',
-                            marginBottom: '24px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '12px'
-                        }}>
-                            <span style={{ fontSize: '20px' }}>⚠️</span>
-                            <span style={{
-                                color: '#991b1b',
-                                fontSize: '14px',
-                                fontWeight: '600'
-                            }}>{error}</span>
-                        </div>
-                    )}
-                    
-                    <form onSubmit={handleSubmit} style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '24px'
-                    }}>
-                        <div>
-                            <label style={{
-                                display: 'block',
-                                fontSize: '14px',
-                                fontWeight: '600',
-                                color: '#1e293b',
-                                marginBottom: '10px'
-                            }}>
-                                Did the candidate attend the Interview? <span style={{ color: '#ef4444' }}>*</span>
-                            </label>
-                            <div style={{ position: 'relative' }}>
-                                <span style={{
-                                    position: 'absolute',
-                                    left: '16px',
-                                    top: '50%',
-                                    transform: 'translateY(-50%)',
-                                    fontSize: '18px',
-                                    pointerEvents: 'none'
-                                }}>👥</span>
-                                <select
-                                    name="candidate_attended"
-                                    value={formData.candidate_attended}
+                )}
+
+                <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                    <div>
+                        {sectionHead(<IcUsers style={{ width: 16, height: 16 }} />, 'Attendance')}
+                        <label htmlFor="fb-attended" style={labelStyle}>
+                            Did the candidate attend the Interview? {req}
+                        </label>
+                        <select
+                            id="fb-attended"
+                            name="candidate_attended"
+                            value={formData.candidate_attended}
+                            onChange={handleChange}
+                            required
+                            style={selectStyle}
+                        >
+                            <option value="">Select attendance status...</option>
+                            <option value="yes">Yes - Candidate attended</option>
+                            <option value="no">No - Candidate did not attend</option>
+                            <option value="reschedule">Reschedule required</option>
+                        </select>
+                    </div>
+
+                    {formData.candidate_attended === 'yes' && (
+                        <>
+                            <div style={section}>
+                                {sectionHead(<IcStar style={{ width: 16, height: 16 }} />, 'Rate Candidate Performance (1-5 scale)', '1 Poor, 2 Below Average, 3 Average, 4 Good, 5 Excellent')}
+                                <div style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                                    gap: '16px 20px'
+                                }}>
+                                    {ratingFields.map(({ name, label }) => (
+                                        <div key={name}>
+                                            <label htmlFor={`fb-${name}`} style={labelStyle}>
+                                                {label} {req}
+                                            </label>
+                                            <select
+                                                id={`fb-${name}`}
+                                                name={name}
+                                                value={formData[name]}
+                                                onChange={handleChange}
+                                                required
+                                                style={selectStyle}
+                                            >
+                                                <option value="">Rate (1-5)</option>
+                                                {[1, 2, 3, 4, 5].map(num => (
+                                                    <option key={num} value={num}>
+                                                        {num} {num === 5 ? 'Excellent' : num === 4 ? 'Good' : num === 3 ? 'Average' : num === 2 ? 'Below Average' : 'Poor'}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div style={section}>
+                                {sectionHead(<IcMessage style={{ width: 16, height: 16 }} />, 'Comments')}
+                                <label htmlFor="fb-comments" style={labelStyle}>
+                                    Additional Comments
+                                </label>
+                                <textarea
+                                    id="fb-comments"
+                                    name="comments"
+                                    value={formData.comments}
                                     onChange={handleChange}
-                                    required
+                                    placeholder="Enter any additional comments, observations, or feedback about the candidate..."
+                                    rows={5}
                                     style={{
                                         width: '100%',
-                                        padding: '14px 16px 14px 48px',
-                                        border: '2px solid #e2e8f0',
-                                        borderRadius: '12px',
-                                        fontSize: '15px',
-                                        fontWeight: '500',
-                                        color: '#1e293b',
-                                        background: 'white',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.2s ease',
-                                        outline: 'none'
+                                        padding: '10px 12px',
+                                        border: '1px solid var(--border-strong)',
+                                        borderRadius: '10px',
+                                        fontSize: '14px',
+                                        lineHeight: 1.55,
+                                        color: 'var(--text)',
+                                        background: 'var(--surface)',
+                                        resize: 'vertical',
+                                        fontFamily: 'inherit',
+                                        outline: 'none',
+                                        minHeight: '120px',
+                                        display: 'block'
                                     }}
-                                    onFocus={(e) => {
-                                        e.target.style.borderColor = '#667eea';
-                                        e.target.style.boxShadow = '0 0 0 3px rgba(102, 126, 234, 0.1)';
-                                    }}
-                                    onBlur={(e) => {
-                                        e.target.style.borderColor = '#e2e8f0';
-                                        e.target.style.boxShadow = 'none';
-                                    }}
-                                >
-                                    <option value="">Select attendance status...</option>
-                                    <option value="yes">✅ Yes - Candidate attended</option>
-                                    <option value="no">❌ No - Candidate did not attend</option>
-                                    <option value="reschedule">🔄 Reschedule required</option>
-                                </select>
+                                />
                             </div>
-                        </div>
-                    
-                        {formData.candidate_attended === 'yes' && (
-                            <>
-                                <div style={{
-                                    background: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
-                                    border: '2px solid #3b82f6',
-                                    borderRadius: '16px',
-                                    padding: '24px',
-                                    marginTop: '8px'
-                                }}>
-                                    <h3 style={{
-                                        fontSize: '18px',
-                                        fontWeight: '700',
-                                        color: '#1e40af',
-                                        margin: '0 0 20px 0',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '10px'
-                                    }}>
-                                        <span style={{ fontSize: '24px' }}>⭐</span>
-                                        Rate Candidate Performance (1-5 scale)
-                                    </h3>
-                                    
-                                    <div style={{
-                                        display: 'grid',
-                                        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                                        gap: '20px'
-                                    }}>
-                                        <div>
-                                            <label style={{
-                                                display: 'block',
-                                                fontSize: '13px',
-                                                fontWeight: '600',
-                                                color: '#1e293b',
-                                                marginBottom: '8px'
-                                            }}>
-                                                🔧 Technical Skills: Configuration <span style={{ color: '#ef4444' }}>*</span>
-                                            </label>
-                                            <select
-                                                name="technical_configuration"
-                                                value={formData.technical_configuration}
-                                                onChange={handleChange}
-                                                required
-                                                style={{
-                                                    width: '100%',
-                                                    padding: '12px 16px',
-                                                    border: '2px solid #e2e8f0',
-                                                    borderRadius: '10px',
-                                                    fontSize: '14px',
-                                                    fontWeight: '500',
-                                                    color: '#1e293b',
-                                                    background: 'white',
-                                                    cursor: 'pointer',
-                                                    transition: 'all 0.2s ease',
-                                                    outline: 'none'
-                                                }}
-                                                onFocus={(e) => {
-                                                    e.target.style.borderColor = '#667eea';
-                                                    e.target.style.boxShadow = '0 0 0 3px rgba(102, 126, 234, 0.1)';
-                                                }}
-                                                onBlur={(e) => {
-                                                    e.target.style.borderColor = '#e2e8f0';
-                                                    e.target.style.boxShadow = 'none';
-                                                }}
-                                            >
-                                                <option value="">Rate (1-5)</option>
-                                                {[1, 2, 3, 4, 5].map(num => (
-                                                    <option key={num} value={num}>
-                                                        {num} {num === 5 ? '⭐ Excellent' : num === 4 ? '👍 Good' : num === 3 ? '👌 Average' : num === 2 ? '⚠️ Below Average' : '❌ Poor'}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                
-                                        <div>
-                                            <label style={{
-                                                display: 'block',
-                                                fontSize: '13px',
-                                                fontWeight: '600',
-                                                color: '#1e293b',
-                                                marginBottom: '8px'
-                                            }}>
-                                                🎨 Technical Skills: Customization <span style={{ color: '#ef4444' }}>*</span>
-                                            </label>
-                                            <select
-                                                name="technical_customization"
-                                                value={formData.technical_customization}
-                                                onChange={handleChange}
-                                                required
-                                                style={{
-                                                    width: '100%',
-                                                    padding: '12px 16px',
-                                                    border: '2px solid #e2e8f0',
-                                                    borderRadius: '10px',
-                                                    fontSize: '14px',
-                                                    fontWeight: '500',
-                                                    color: '#1e293b',
-                                                    background: 'white',
-                                                    cursor: 'pointer',
-                                                    transition: 'all 0.2s ease',
-                                                    outline: 'none'
-                                                }}
-                                                onFocus={(e) => {
-                                                    e.target.style.borderColor = '#667eea';
-                                                    e.target.style.boxShadow = '0 0 0 3px rgba(102, 126, 234, 0.1)';
-                                                }}
-                                                onBlur={(e) => {
-                                                    e.target.style.borderColor = '#e2e8f0';
-                                                    e.target.style.boxShadow = 'none';
-                                                }}
-                                            >
-                                                <option value="">Rate (1-5)</option>
-                                                {[1, 2, 3, 4, 5].map(num => (
-                                                    <option key={num} value={num}>
-                                                        {num} {num === 5 ? '⭐ Excellent' : num === 4 ? '👍 Good' : num === 3 ? '👌 Average' : num === 2 ? '⚠️ Below Average' : '❌ Poor'}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        
-                                        <div>
-                                            <label style={{
-                                                display: 'block',
-                                                fontSize: '13px',
-                                                fontWeight: '600',
-                                                color: '#1e293b',
-                                                marginBottom: '8px'
-                                            }}>
-                                                💬 Communication Skills <span style={{ color: '#ef4444' }}>*</span>
-                                            </label>
-                                            <select
-                                                name="communication_skills"
-                                                value={formData.communication_skills}
-                                                onChange={handleChange}
-                                                required
-                                                style={{
-                                                    width: '100%',
-                                                    padding: '12px 16px',
-                                                    border: '2px solid #e2e8f0',
-                                                    borderRadius: '10px',
-                                                    fontSize: '14px',
-                                                    fontWeight: '500',
-                                                    color: '#1e293b',
-                                                    background: 'white',
-                                                    cursor: 'pointer',
-                                                    transition: 'all 0.2s ease',
-                                                    outline: 'none'
-                                                }}
-                                                onFocus={(e) => {
-                                                    e.target.style.borderColor = '#667eea';
-                                                    e.target.style.boxShadow = '0 0 0 3px rgba(102, 126, 234, 0.1)';
-                                                }}
-                                                onBlur={(e) => {
-                                                    e.target.style.borderColor = '#e2e8f0';
-                                                    e.target.style.boxShadow = 'none';
-                                                }}
-                                            >
-                                                <option value="">Rate (1-5)</option>
-                                                {[1, 2, 3, 4, 5].map(num => (
-                                                    <option key={num} value={num}>
-                                                        {num} {num === 5 ? '⭐ Excellent' : num === 4 ? '👍 Good' : num === 3 ? '👌 Average' : num === 2 ? '⚠️ Below Average' : '❌ Poor'}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        
-                                        <div>
-                                            <label style={{
-                                                display: 'block',
-                                                fontSize: '13px',
-                                                fontWeight: '600',
-                                                color: '#1e293b',
-                                                marginBottom: '8px'
-                                            }}>
-                                                👔 Leadership Abilities <span style={{ color: '#ef4444' }}>*</span>
-                                            </label>
-                                            <select
-                                                name="leadership_abilities"
-                                                value={formData.leadership_abilities}
-                                                onChange={handleChange}
-                                                required
-                                                style={{
-                                                    width: '100%',
-                                                    padding: '12px 16px',
-                                                    border: '2px solid #e2e8f0',
-                                                    borderRadius: '10px',
-                                                    fontSize: '14px',
-                                                    fontWeight: '500',
-                                                    color: '#1e293b',
-                                                    background: 'white',
-                                                    cursor: 'pointer',
-                                                    transition: 'all 0.2s ease',
-                                                    outline: 'none'
-                                                }}
-                                                onFocus={(e) => {
-                                                    e.target.style.borderColor = '#667eea';
-                                                    e.target.style.boxShadow = '0 0 0 3px rgba(102, 126, 234, 0.1)';
-                                                }}
-                                                onBlur={(e) => {
-                                                    e.target.style.borderColor = '#e2e8f0';
-                                                    e.target.style.boxShadow = 'none';
-                                                }}
-                                            >
-                                                <option value="">Rate (1-5)</option>
-                                                {[1, 2, 3, 4, 5].map(num => (
-                                                    <option key={num} value={num}>
-                                                        {num} {num === 5 ? '⭐ Excellent' : num === 4 ? '👍 Good' : num === 3 ? '👌 Average' : num === 2 ? '⚠️ Below Average' : '❌ Poor'}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        
-                                        <div>
-                                            <label style={{
-                                                display: 'block',
-                                                fontSize: '13px',
-                                                fontWeight: '600',
-                                                color: '#1e293b',
-                                                marginBottom: '8px'
-                                            }}>
-                                                🔥 Enthusiasm <span style={{ color: '#ef4444' }}>*</span>
-                                            </label>
-                                            <select
-                                                name="enthusiasm"
-                                                value={formData.enthusiasm}
-                                                onChange={handleChange}
-                                                required
-                                                style={{
-                                                    width: '100%',
-                                                    padding: '12px 16px',
-                                                    border: '2px solid #e2e8f0',
-                                                    borderRadius: '10px',
-                                                    fontSize: '14px',
-                                                    fontWeight: '500',
-                                                    color: '#1e293b',
-                                                    background: 'white',
-                                                    cursor: 'pointer',
-                                                    transition: 'all 0.2s ease',
-                                                    outline: 'none'
-                                                }}
-                                                onFocus={(e) => {
-                                                    e.target.style.borderColor = '#667eea';
-                                                    e.target.style.boxShadow = '0 0 0 3px rgba(102, 126, 234, 0.1)';
-                                                }}
-                                                onBlur={(e) => {
-                                                    e.target.style.borderColor = '#e2e8f0';
-                                                    e.target.style.boxShadow = 'none';
-                                                }}
-                                            >
-                                                <option value="">Rate (1-5)</option>
-                                                {[1, 2, 3, 4, 5].map(num => (
-                                                    <option key={num} value={num}>
-                                                        {num} {num === 5 ? '⭐ Excellent' : num === 4 ? '👍 Good' : num === 3 ? '👌 Average' : num === 2 ? '⚠️ Below Average' : '❌ Poor'}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        
-                                        <div>
-                                            <label style={{
-                                                display: 'block',
-                                                fontSize: '13px',
-                                                fontWeight: '600',
-                                                color: '#1e293b',
-                                                marginBottom: '8px'
-                                            }}>
-                                                🤝 Team Work <span style={{ color: '#ef4444' }}>*</span>
-                                            </label>
-                                            <select
-                                                name="teamwork"
-                                                value={formData.teamwork}
-                                                onChange={handleChange}
-                                                required
-                                                style={{
-                                                    width: '100%',
-                                                    padding: '12px 16px',
-                                                    border: '2px solid #e2e8f0',
-                                                    borderRadius: '10px',
-                                                    fontSize: '14px',
-                                                    fontWeight: '500',
-                                                    color: '#1e293b',
-                                                    background: 'white',
-                                                    cursor: 'pointer',
-                                                    transition: 'all 0.2s ease',
-                                                    outline: 'none'
-                                                }}
-                                                onFocus={(e) => {
-                                                    e.target.style.borderColor = '#667eea';
-                                                    e.target.style.boxShadow = '0 0 0 3px rgba(102, 126, 234, 0.1)';
-                                                }}
-                                                onBlur={(e) => {
-                                                    e.target.style.borderColor = '#e2e8f0';
-                                                    e.target.style.boxShadow = 'none';
-                                                }}
-                                            >
-                                                <option value="">Rate (1-5)</option>
-                                                {[1, 2, 3, 4, 5].map(num => (
-                                                    <option key={num} value={num}>
-                                                        {num} {num === 5 ? '⭐ Excellent' : num === 4 ? '👍 Good' : num === 3 ? '👌 Average' : num === 2 ? '⚠️ Below Average' : '❌ Poor'}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        
-                                        <div>
-                                            <label style={{
-                                                display: 'block',
-                                                fontSize: '13px',
-                                                fontWeight: '600',
-                                                color: '#1e293b',
-                                                marginBottom: '8px'
-                                            }}>
-                                                😊 Attitude <span style={{ color: '#ef4444' }}>*</span>
-                                            </label>
-                                            <select
-                                                name="attitude"
-                                                value={formData.attitude}
-                                                onChange={handleChange}
-                                                required
-                                                style={{
-                                                    width: '100%',
-                                                    padding: '12px 16px',
-                                                    border: '2px solid #e2e8f0',
-                                                    borderRadius: '10px',
-                                                    fontSize: '14px',
-                                                    fontWeight: '500',
-                                                    color: '#1e293b',
-                                                    background: 'white',
-                                                    cursor: 'pointer',
-                                                    transition: 'all 0.2s ease',
-                                                    outline: 'none'
-                                                }}
-                                                onFocus={(e) => {
-                                                    e.target.style.borderColor = '#667eea';
-                                                    e.target.style.boxShadow = '0 0 0 3px rgba(102, 126, 234, 0.1)';
-                                                }}
-                                                onBlur={(e) => {
-                                                    e.target.style.borderColor = '#e2e8f0';
-                                                    e.target.style.boxShadow = 'none';
-                                                }}
-                                            >
-                                                <option value="">Rate (1-5)</option>
-                                                {[1, 2, 3, 4, 5].map(num => (
-                                                    <option key={num} value={num}>
-                                                        {num} {num === 5 ? '⭐ Excellent' : num === 4 ? '👍 Good' : num === 3 ? '👌 Average' : num === 2 ? '⚠️ Below Average' : '❌ Poor'}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
+
+                            <div style={section}>
+                                {sectionHead(<IcTarget style={{ width: 16, height: 16 }} />, 'Final Decision')}
+
+                                {isFinalRound ? (
+                                    <div data-testid="final-round-note" style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: '10px', padding: '12px 14px', fontSize: '14px', color: 'var(--text-2)', lineHeight: 1.55, display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+                                        <IcInfo style={{ width: 16, height: 16, color: 'var(--accent-text)', flexShrink: 0, marginTop: '2px' }} />
+                                        <span><strong style={{ color: 'var(--accent-text)', fontWeight: 600 }}>This is the final round.</strong> Just submit your review - HR will make the final decision (Selected / On hold / Rejected).</span>
                                     </div>
-                                </div>
-                                
-                                <div style={{
-                                    background: 'linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%)',
-                                    border: '2px solid #6366f1',
-                                    borderRadius: '16px',
-                                    padding: '24px',
-                                    marginTop: '24px'
-                                }}>
-                                    <h3 style={{
-                                        fontSize: '18px',
-                                        fontWeight: '700',
-                                        color: '#312e81',
-                                        margin: '0 0 16px 0',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '10px'
-                                    }}>
-                                        <span style={{ fontSize: '24px' }}>💬</span>
-                                        Comments
-                                    </h3>
-                                    
-                                    <label style={{
-                                        display: 'block',
-                                        fontSize: '13px',
-                                        fontWeight: '600',
-                                        color: '#1e293b',
-                                        marginBottom: '8px'
-                                    }}>
-                                        Additional Comments
-                                    </label>
-                                    <textarea
-                                        name="comments"
-                                        value={formData.comments}
-                                        onChange={handleChange}
-                                        placeholder="Enter any additional comments, observations, or feedback about the candidate..."
-                                        rows={5}
-                                        style={{
-                                            width: '100%',
-                                            padding: '14px 16px',
-                                            border: '2px solid #e2e8f0',
-                                            borderRadius: '10px',
-                                            fontSize: '14px',
-                                            fontWeight: '500',
-                                            color: '#1e293b',
-                                            background: 'white',
-                                            resize: 'vertical',
-                                            fontFamily: 'inherit',
-                                            transition: 'all 0.2s ease',
-                                            outline: 'none',
-                                            minHeight: '120px'
-                                        }}
-                                        onFocus={(e) => {
-                                            e.target.style.borderColor = '#667eea';
-                                            e.target.style.boxShadow = '0 0 0 3px rgba(102, 126, 234, 0.1)';
-                                        }}
-                                        onBlur={(e) => {
-                                            e.target.style.borderColor = '#e2e8f0';
-                                            e.target.style.boxShadow = 'none';
-                                        }}
-                                    />
-                                </div>
-                                
-                                <div style={{
-                                    background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
-                                    border: '2px solid #f59e0b',
-                                    borderRadius: '16px',
-                                    padding: '24px',
-                                    marginTop: '24px'
-                                }}>
-                                    <h3 style={{
-                                        fontSize: '18px',
-                                        fontWeight: '700',
-                                        color: '#92400e',
-                                        margin: '0 0 16px 0',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '10px'
-                                    }}>
-                                        <span style={{ fontSize: '24px' }}>🎯</span>
-                                        Final Decision
-                                    </h3>
-                                    
-                                    <label style={{
-                                        display: 'block',
-                                        fontSize: '13px',
-                                        fontWeight: '600',
-                                        color: '#1e293b',
-                                        marginBottom: '8px'
-                                    }}>
-                                        Interview Outcome <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <select
-                                        name="interview_outcome"
-                                        value={formData.interview_outcome}
-                                        onChange={handleChange}
-                                        required
-                                        style={{
-                                            width: '100%',
-                                            padding: '14px 16px',
-                                            border: '2px solid #e2e8f0',
-                                            borderRadius: '10px',
-                                            fontSize: '15px',
-                                            fontWeight: '600',
-                                            color: '#1e293b',
-                                            background: 'white',
-                                            cursor: 'pointer',
-                                            transition: 'all 0.2s ease',
-                                            outline: 'none'
-                                        }}
-                                        onFocus={(e) => {
-                                            e.target.style.borderColor = '#667eea';
-                                            e.target.style.boxShadow = '0 0 0 3px rgba(102, 126, 234, 0.1)';
-                                        }}
-                                        onBlur={(e) => {
-                                            e.target.style.borderColor = '#e2e8f0';
-                                            e.target.style.boxShadow = 'none';
-                                        }}
-                                    >
-                                        <option value="">Select final decision...</option>
-                                        <option value="selected">✅ Selected - Hire the candidate</option>
-                                        <option value="proceed">➡️ Proceed - Next round of interview</option>
-                                        <option value="rejected">❌ Rejected - Not suitable</option>
-                                    </select>
-                                </div>
-                            </>
-                        )}
-                    
+                                ) : (
+                                    <>
+                                        <label htmlFor="fb-outcome" style={labelStyle}>
+                                            Interview Outcome {req}
+                                        </label>
+                                        <select
+                                            id="fb-outcome"
+                                            name="interview_outcome"
+                                            value={formData.interview_outcome}
+                                            onChange={handleChange}
+                                            required
+                                            style={selectStyle}
+                                        >
+                                            <option value="">Select final decision...</option>
+                                            <option value="selected">Selected - Hire the candidate</option>
+                                            <option value="proceed">Proceed - Next round of interview</option>
+                                            <option value="rejected">Rejected - Not suitable</option>
+                                        </select>
+                                    </>
+                                )}
+                            </div>
+                        </>
+                    )}
+
+                    <div style={{ borderTop: '1px solid var(--border)', paddingTop: '20px', display: 'flex', justifyContent: 'flex-end' }}>
                         <button
                             type="submit"
+                            className="fb-submit"
                             disabled={submitting}
                             style={{
-                                width: '100%',
-                                padding: '18px',
-                                background: submitting 
-                                    ? 'linear-gradient(135deg, #94a3b8 0%, #64748b 100%)' 
-                                    : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                                color: 'white',
+                                minWidth: '200px',
+                                flex: '0 1 auto',
+                                height: '40px',
+                                padding: '0 20px',
+                                background: submitting ? 'var(--surface-4)' : 'var(--primary)',
+                                color: submitting ? 'var(--text-muted)' : 'var(--primary-contrast)',
                                 border: 'none',
-                                borderRadius: '12px',
-                                fontSize: '16px',
-                                fontWeight: '700',
+                                borderRadius: '10px',
+                                fontSize: '14px',
+                                fontWeight: 600,
                                 cursor: submitting ? 'not-allowed' : 'pointer',
-                                transition: 'all 0.3s ease',
-                                boxShadow: submitting 
-                                    ? 'none' 
-                                    : '0 10px 25px rgba(102, 126, 234, 0.3)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                gap: '10px',
-                                marginTop: '8px'
+                                gap: '8px'
                             }}
-                            onMouseEnter={(e) => {
-                                if (!submitting) {
-                                    e.currentTarget.style.transform = 'translateY(-2px)';
-                                    e.currentTarget.style.boxShadow = '0 15px 35px rgba(102, 126, 234, 0.4)';
-                                }
-                            }}
-                            onMouseLeave={(e) => {
-                                if (!submitting) {
-                                    e.currentTarget.style.transform = 'translateY(0)';
-                                    e.currentTarget.style.boxShadow = '0 10px 25px rgba(102, 126, 234, 0.3)';
-                                }
-                            }}
+                            onMouseEnter={(e) => { if (!submitting) e.currentTarget.style.background = 'var(--primary-hover)'; }}
+                            onMouseLeave={(e) => { if (!submitting) e.currentTarget.style.background = 'var(--primary)'; }}
                         >
                             {submitting ? (
                                 <>
                                     <div style={{
-                                        width: '20px',
-                                        height: '20px',
-                                        border: '3px solid rgba(255, 255, 255, 0.3)',
-                                        borderTop: '3px solid white',
+                                        width: '14px',
+                                        height: '14px',
+                                        border: '2px solid var(--border-strong)',
+                                        borderTop: '2px solid var(--text-muted)',
                                         borderRadius: '50%',
                                         animation: 'spin 1s linear infinite'
                                     }} />
                                     <span>Submitting Feedback...</span>
                                 </>
                             ) : (
-                                <>
-                                    <span style={{ fontSize: '20px' }}>📤</span>
-                                    <span>Submit Feedback</span>
-                                </>
+                                <span>Submit Feedback</span>
                             )}
                         </button>
-                    </form>
-                </div>
+                    </div>
+                </form>
             </div>
-        </div>
+        </>
     );
 }
-

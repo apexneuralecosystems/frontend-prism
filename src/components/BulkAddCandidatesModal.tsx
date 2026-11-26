@@ -3,6 +3,16 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../config/api';
 import { authenticatedFetch } from '../utils/auth';
+import { Upload as IcUpload, X as IcX, FileText as IcFile } from 'lucide-react';
+
+const BULK_CSS = `
+.bk-dialog .bk-icon:hover:not(:disabled), .bk-dialog .bk-ghost:hover { background: var(--surface-3) !important; color: var(--text) !important; }
+.bk-dialog .bk-drop:hover { border-color: var(--accent) !important; }
+.bk-dialog .bk-drop:focus-visible, .bk-dialog button:focus-visible, .bk-dialog .bk-field:focus { outline: none; border-color: var(--accent) !important; box-shadow: var(--focus-ring) !important; }
+.bk-dialog .bk-primary:not(:disabled):hover { filter: brightness(1.06); }
+.bk-dialog .bk-stat { display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1px solid; font-weight: 500; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { .bk-dialog .bk-primary { width: 100%; } }
+`;
 
 type Result = { file: string; status: 'pending' | 'added' | 'skipped' | 'failed'; reason: string; name: string; email: string; phone: string };
 
@@ -103,35 +113,38 @@ export function BulkAddCandidatesModal({
     const pct = progress ? Math.round((progress.done / Math.max(1, progress.total)) * 100) : 0;
     const badge = (st: Result['status']) =>
         ({
-            added: { bg: '#dcfce7', fg: '#166534', label: 'Added' },
-            skipped: { bg: '#fef9c3', fg: '#854d0e', label: 'Already in flow' },
-            failed: { bg: '#fee2e2', fg: '#991b1b', label: 'Not added' },
-            pending: { bg: '#e2e8f0', fg: '#334155', label: 'Reading…' },
+            added: { bg: 'var(--success-soft)', fg: 'var(--success-text)', bd: 'var(--success-border)', label: 'Added' },
+            skipped: { bg: 'var(--warning-soft)', fg: 'var(--warning-text)', bd: 'var(--warning-border)', label: 'Already in flow' },
+            failed: { bg: 'var(--danger-soft)', fg: 'var(--danger-text)', bd: 'var(--danger-border)', label: 'Not added' },
+            pending: { bg: 'var(--surface-3)', fg: 'var(--text-2)', bd: 'var(--border)', label: 'Reading…' },
         })[st];
+    const disabledAdd = uploading || !files.length;
 
     return createPortal(
         <div role="dialog" aria-modal="true" aria-label="Add candidates" onClick={() => !busy && onClose()}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-            <div onClick={(e) => e.stopPropagation()}
-                style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 640, maxHeight: '92vh', overflowY: 'auto', padding: 24, boxSizing: 'border-box', boxShadow: '0 20px 60px rgba(0,0,0,0.3)', color: '#0f172a' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
-                    <div>
-                        <h2 style={{ margin: 0, fontSize: 20 }}>Add candidates</h2>
-                        <div style={{ fontSize: 13, color: '#64748b', marginTop: 2 }}>{jobTitle}</div>
+            style={{ position: 'fixed', inset: 0, background: 'rgba(10,12,15,0.55)', backdropFilter: 'blur(2px)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+            <style>{BULK_CSS}</style>
+            <div className="bk-dialog" onClick={(e) => e.stopPropagation()}
+                style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, width: '100%', maxWidth: 600, maxHeight: 'calc(100vh - 32px)', overflowY: 'auto', boxSizing: 'border-box', boxShadow: '0 24px 64px rgba(0,0,0,0.28)', color: 'var(--text)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start', padding: '18px 20px', borderBottom: '1px solid var(--border)' }}>
+                    <div style={{ minWidth: 0 }}>
+                        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>Add candidates</h2>
+                        {jobTitle && <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>{jobTitle.split(' · ').join(', ')}</div>}
                     </div>
-                    <button type="button" aria-label="Close" onClick={onClose} disabled={busy}
-                        style={{ background: '#f1f5f9', border: 'none', borderRadius: 8, width: 34, height: 34, cursor: busy ? 'not-allowed' : 'pointer', fontSize: 18, flexShrink: 0 }}>×</button>
+                    <button type="button" aria-label="Close" onClick={onClose} disabled={busy} className="bk-icon"
+                        style={{ background: 'transparent', border: '1px solid transparent', borderRadius: 8, width: 32, height: 32, cursor: busy ? 'not-allowed' : 'pointer', flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}><IcX style={{ width: 18, height: 18 }} /></button>
                 </div>
 
+                <div style={{ padding: 20 }}>
                 {!batchId && (
                     <>
-                        <p style={{ fontSize: 14, color: '#475569', margin: '12px 0' }}>
-                            Drop resumes you received outside PRISM. We read the name, email and phone from each resume, score it with AI and add it to <b>Decision Pending</b>.
+                        <p style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--text-2)', margin: '0 0 16px' }}>
+                            Drop resumes you received outside PRISM. We read the name, email and phone from each resume, score it with AI and add it to <b style={{ fontWeight: 600, color: 'var(--text)' }}>Decision Pending</b>.
                         </p>
-                        <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 12 }}>
+                        <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 500, color: 'var(--text-2)', marginBottom: 16 }}>
                             Where did these resumes come from?
-                            <select value={source} onChange={(e) => setSource(e.target.value)}
-                                style={{ padding: 10, borderRadius: 10, border: '1px solid #cbd5e1', fontSize: 14, maxWidth: 260 }}>
+                            <select value={source} onChange={(e) => setSource(e.target.value)} className="bk-field"
+                                style={{ height: 40, padding: '0 12px', borderRadius: 10, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text)', fontSize: 14, maxWidth: 280, fontFamily: 'inherit' }}>
                                 {SOURCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                             </select>
                         </label>
@@ -139,78 +152,96 @@ export function BulkAddCandidatesModal({
                             role="button"
                             tabIndex={0}
                             aria-label="Drop resumes here or click to choose files"
+                            className="bk-drop"
                             onClick={() => inputRef.current?.click()}
                             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && inputRef.current?.click()}
                             onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                             onDragLeave={() => setDragOver(false)}
                             onDrop={(e) => { e.preventDefault(); setDragOver(false); addFiles(e.dataTransfer.files); }}
-                            style={{ border: `2px dashed ${dragOver ? '#2563eb' : '#cbd5e1'}`, background: dragOver ? '#eff6ff' : '#f8fafc', borderRadius: 14, padding: '28px 16px', textAlign: 'center', cursor: 'pointer' }}
+                            style={{ border: `1px dashed ${dragOver ? 'var(--accent)' : 'var(--border-strong)'}`, background: dragOver ? 'var(--accent-soft)' : 'var(--surface-2)', borderRadius: 10, padding: '28px 16px', textAlign: 'center', cursor: 'pointer' }}
                         >
-                            <div style={{ fontSize: 30 }}>📄</div>
-                            <div style={{ fontWeight: 700, marginTop: 6 }}>Drop resumes here</div>
-                            <div style={{ fontSize: 13, color: '#64748b' }}>or click to choose · PDF or DOCX · up to 50 at a time</div>
+                            <div style={{ display: 'flex', justifyContent: 'center' }}>
+                                <span style={{ width: 40, height: 40, borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                                    <IcUpload style={{ width: 18, height: 18, color: 'var(--text-2)' }} />
+                                </span>
+                            </div>
+                            <div style={{ fontWeight: 600, fontSize: 14, marginTop: 10, color: 'var(--text)' }}>Drop resumes here</div>
+                            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>or click to choose. PDF or DOCX, up to 50 at a time</div>
                             <input ref={inputRef} type="file" multiple accept=".pdf,.docx" style={{ display: 'none' }}
                                 data-testid="bulk-file-input" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
                         </div>
                         {files.length > 0 && (
-                            <div style={{ marginTop: 12, maxHeight: 180, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 10 }}>
+                            <div style={{ marginTop: 12, maxHeight: 200, overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 10 }}>
                                 {files.map((f, i) => (
-                                    <div key={f.name + i} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 12px', borderTop: i ? '1px solid #f1f5f9' : 'none', fontSize: 13 }}>
-                                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
-                                        <button type="button" onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`}
-                                            style={{ border: 'none', background: 'none', color: '#64748b', cursor: 'pointer' }}>Remove</button>
+                                    <div key={f.name + i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '6px 6px 6px 12px', borderTop: i ? '1px solid var(--border)' : 'none', fontSize: 13 }}>
+                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                                            <IcFile style={{ width: 14, height: 14, color: 'var(--text-muted)', flexShrink: 0 }} />
+                                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text)' }}>{f.name}</span>
+                                        </span>
+                                        <button type="button" onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`} className="bk-ghost"
+                                            style={{ border: 'none', background: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13, height: 28, padding: '0 8px', borderRadius: 6, flexShrink: 0, fontFamily: 'inherit' }}>Remove</button>
                                     </div>
                                 ))}
                             </div>
                         )}
-                        {error && <div role="alert" style={{ marginTop: 12, color: '#b91c1c', fontSize: 13 }}>{error}</div>}
-                        <button type="button" onClick={start} disabled={uploading || !files.length}
-                            style={{ marginTop: 16, width: '100%', padding: 13, borderRadius: 10, border: 'none', fontWeight: 700, fontSize: 15, color: '#fff', background: uploading || !files.length ? '#93c5fd' : '#2563eb', cursor: uploading || !files.length ? 'not-allowed' : 'pointer' }}>
-                            {uploading ? 'Uploading…' : `Add ${files.length || ''} candidate${files.length === 1 ? '' : 's'}`}
-                        </button>
+                        {error && <div role="alert" style={{ marginTop: 12, color: 'var(--danger-text)', background: 'var(--danger-soft)', border: '1px solid var(--danger-border)', borderRadius: 10, padding: '8px 12px', fontSize: 13 }}>{error}</div>}
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
+                            <button type="button" onClick={start} disabled={disabledAdd} className="bk-primary"
+                                style={{ height: 40, padding: '0 18px', borderRadius: 10, border: '1px solid', fontWeight: 600, fontSize: 14, fontFamily: 'inherit', color: disabledAdd ? 'var(--text-subtle)' : '#ffffff', background: disabledAdd ? 'var(--surface-3)' : 'var(--cta)', borderColor: disabledAdd ? 'var(--border)' : 'var(--cta)', cursor: disabledAdd ? 'not-allowed' : 'pointer', minWidth: 160 }}>
+                                {uploading ? 'Uploading…' : `Add ${files.length || ''} candidate${files.length === 1 ? '' : 's'}`}
+                            </button>
+                        </div>
                     </>
                 )}
 
                 {batchId && (
-                    <div style={{ marginTop: 16 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 600 }}>
+                    <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, fontSize: 14, fontWeight: 600 }}>
                             <span>{progress?.status === 'completed' ? 'Done' : 'Reading and scoring resumes…'}</span>
-                            <span>{progress ? `${progress.done} of ${progress.total}` : ''}</span>
+                            <span style={{ fontWeight: 500, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{progress ? `${progress.done} of ${progress.total}` : ''}</span>
                         </div>
-                        <div style={{ height: 8, background: '#e2e8f0', borderRadius: 999, marginTop: 8, overflow: 'hidden' }}>
-                            <div style={{ width: `${pct}%`, height: '100%', background: '#2563eb', transition: 'width .3s' }} />
+                        <div style={{ height: 6, background: 'var(--surface-4)', borderRadius: 999, marginTop: 10, overflow: 'hidden' }}>
+                            <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent)', borderRadius: 999, transition: 'width .3s' }} />
                         </div>
                         {progress && (
-                            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 13, marginTop: 10 }}>
-                                <span style={{ color: '#166534' }}>✔ {progress.counts.added || 0} added</span>
-                                <span style={{ color: '#854d0e' }}>↺ {progress.counts.skipped || 0} already in flow</span>
-                                <span style={{ color: '#991b1b' }}>✖ {progress.counts.failed || 0} not added</span>
+                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 13, marginTop: 12 }}>
+                                <span className="bk-stat" style={{ color: 'var(--success-text)', background: 'var(--success-soft)', borderColor: 'var(--success-border)' }}>{progress.counts.added || 0} added</span>
+                                <span className="bk-stat" style={{ color: 'var(--warning-text)', background: 'var(--warning-soft)', borderColor: 'var(--warning-border)' }}>{progress.counts.skipped || 0} already in flow</span>
+                                <span className="bk-stat" style={{ color: 'var(--danger-text)', background: 'var(--danger-soft)', borderColor: 'var(--danger-border)' }}>{progress.counts.failed || 0} not added</span>
                             </div>
                         )}
-                        <div style={{ marginTop: 12, border: '1px solid #e2e8f0', borderRadius: 10 }}>
+                        <div style={{ marginTop: 12, border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' }}>
                             {(progress?.results || []).map((r, i) => {
                                 const b = badge(r.status);
                                 return (
-                                    <div key={i} data-testid="bulk-result" style={{ padding: '10px 12px', borderTop: i ? '1px solid #f1f5f9' : 'none', fontSize: 13 }}>
+                                    <div key={i} data-testid="bulk-result" style={{ padding: '10px 12px', borderTop: i ? '1px solid var(--border)' : 'none', fontSize: 13, display: 'grid', gap: 2 }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-                                            <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name || r.file}</span>
-                                            <span style={{ background: b.bg, color: b.fg, borderRadius: 999, padding: '2px 8px', fontWeight: 600, fontSize: 12, flexShrink: 0 }}>{b.label}</span>
+                                            <span style={{ fontWeight: 600, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name || r.file}</span>
+                                            <span style={{ background: b.bg, color: b.fg, border: `1px solid ${b.bd}`, borderRadius: 999, padding: '1px 8px', fontWeight: 500, fontSize: 13, flexShrink: 0 }}>{b.label}</span>
                                         </div>
-                                        {(r.email || r.phone) && <div style={{ color: '#475569', overflowWrap: 'anywhere' }}>{[r.email, r.phone].filter(Boolean).join(' · ')}</div>}
-                                        {r.reason && <div style={{ color: r.status === 'added' ? '#854d0e' : '#991b1b' }}>{r.reason}</div>}
-                                        {r.name && <div style={{ color: '#94a3b8', fontSize: 12 }}>{r.file}</div>}
+                                        {(r.email || r.phone) && (
+                                            <div style={{ color: 'var(--text-2)', overflowWrap: 'anywhere', display: 'flex', flexWrap: 'wrap', gap: '0 12px' }}>
+                                                {r.email && <span>{r.email}</span>}
+                                                {r.phone && <span>{r.phone}</span>}
+                                            </div>
+                                        )}
+                                        {r.reason && <div style={{ color: r.status === 'added' ? 'var(--warning-text)' : 'var(--danger-text)' }}>{r.reason}</div>}
+                                        {r.name && <div style={{ color: 'var(--text-subtle)', fontSize: 13 }}>{r.file}</div>}
                                     </div>
                                 );
                             })}
                         </div>
                         {progress?.status === 'completed' && (
-                            <button type="button" onClick={onClose}
-                                style={{ marginTop: 16, width: '100%', padding: 12, borderRadius: 10, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
-                                Done
-                            </button>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
+                                <button type="button" onClick={onClose} className="bk-primary"
+                                    style={{ height: 40, padding: '0 18px', minWidth: 120, borderRadius: 10, border: '1px solid var(--primary)', background: 'var(--primary)', color: 'var(--primary-contrast)', fontWeight: 600, fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>
+                                    Done
+                                </button>
+                            </div>
                         )}
                     </div>
                 )}
+                </div>
             </div>
         </div>,
         document.body

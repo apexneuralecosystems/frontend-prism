@@ -14,6 +14,26 @@ import {
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { API_ENDPOINTS } from "../config/api";
+import { BrandMark } from "./BrandMark";
+
+const demoCss = `
+[data-demo-form] .demo-head { padding-bottom: 20px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-right: 32px; }
+[data-demo-form] .demo-label { font-size: 14px; font-weight: 500; color: var(--text); }
+[data-demo-form] input, [data-demo-form] select, [data-demo-form] textarea, [data-demo-form] button[data-slot="popover-trigger"] {
+  border: 1px solid var(--border-strong) !important; border-radius: 10px !important; background-color: var(--surface) !important; color: var(--text) !important; font-size: 14px !important; box-shadow: none; }
+[data-demo-form] input, [data-demo-form] select { height: 40px !important; }
+[data-demo-form] select { padding: 0 12px !important; }
+[data-demo-form] [data-slot="form-message"] { color: var(--danger-text); font-size: 13px; }
+[data-demo-form] .demo-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 20px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+[data-demo-form] .demo-btn { height: 40px !important; padding: 0 18px !important; border-radius: 10px !important; font-size: 14px !important; font-weight: 600 !important; }
+[data-demo-form] .demo-btn-secondary { background: var(--surface) !important; border: 1px solid var(--border-strong) !important; color: var(--text) !important; }
+[data-demo-form] .demo-btn-secondary:hover { background: var(--surface-3) !important; }
+[data-demo-form] .demo-btn-primary { background: var(--primary) !important; color: var(--primary-contrast) !important; border: none !important; }
+[data-demo-form] .demo-btn-primary:hover { background: var(--primary-hover) !important; }
+[data-demo-form] .demo-btn-primary:disabled { opacity: 0.6; }
+[data-demo-form] .col-span-2 { grid-column: span 2 / span 2; }
+@media (max-width: 640px) { [data-demo-form] .grid-cols-3 { grid-template-columns: 1fr; } [data-demo-form] .col-span-2 { grid-column: auto; } [data-demo-form] .demo-btn { flex: 1 1 auto; } }
+`;
 
 interface DemoRequestFormData {
   name: string;
@@ -170,7 +190,7 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
         position: 'fixed',
         inset: 0,
         zIndex: 9999,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backgroundColor: 'rgba(15, 17, 20, 0.55)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -192,17 +212,19 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
       }}
     >
       <div
+        data-demo-form=""
         style={{
-          backgroundColor: 'white',
-          borderRadius: '0.5rem',
+          backgroundColor: 'var(--surface)',
+          borderRadius: 14,
+          border: '1px solid var(--border)',
           padding: '1.5rem',
-          maxWidth: '42rem',
+          maxWidth: '40rem',
           width: '100%',
           maxHeight: '90vh',
           overflowY: 'auto',
           overflowX: 'visible',
           position: 'relative',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05)',
+          boxShadow: 'var(--shadow-lg)',
           zIndex: 10000,
           isolation: 'isolate'
         }}
@@ -210,34 +232,38 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
         onPointerDown={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="border-b border-gray-200 pb-4 mb-6">
-          <div className="flex items-center gap-3">
-            {/* Logo */}
-            <div className="w-12 h-12 bg-gradient-to-br from-[#0052FF] to-[#00A3FF] rounded-lg flex items-center justify-center shadow-lg">
-              <span className="text-white" style={{ fontWeight: 700, fontSize: '1.5rem' }}>A</span>
+        <style>{demoCss}</style>
+        <div className="demo-head">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <BrandMark size={36} radius={9} />
+            <div>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: 'var(--text)', letterSpacing: '-0.015em' }}>
+                Request for Demo
+              </h2>
+              <p style={{ margin: 0, fontSize: 14, color: 'var(--text-muted)' }}>Pick a time and we will walk you through PRISM.</p>
             </div>
-            <h2 className="text-2xl text-[#1E1E1E]" style={{ fontWeight: 700 }}>
-              Request for Demo
-            </h2>
           </div>
         </div>
 
         {isSuccess ? (
-          <div className="py-20 text-center">
-            <div className="mb-8 flex justify-center">
+          <div style={{ padding: '48px 0 24px', textAlign: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
               <div 
-                className="bg-gradient-to-br from-[#0052FF] to-[#00A3FF] rounded-full flex items-center justify-center shadow-xl"
                 style={{
-                  width: '96px',
-                  height: '96px',
-                  minWidth: '96px',
-                  minHeight: '96px'
+                  width: 64,
+                  height: 64,
+                  borderRadius: 999,
+                  background: 'var(--accent-soft)',
+                  border: '1px solid var(--accent-border)',
+                  color: 'var(--accent-text)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
                 }}
               >
                 <svg
-                  className="text-white"
-                  width="48"
-                  height="48"
+                  width="28"
+                  height="28"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -249,23 +275,26 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
                 </svg>
               </div>
             </div>
-            <h3 className="text-3xl font-bold text-[#1E1E1E] mb-4">
+            <h3 style={{ fontSize: 22, fontWeight: 600, color: 'var(--text)', margin: '0 0 8px' }}>
               Demo Placed!
             </h3>
-            <div className="space-y-2 mb-8">
-              <p className="text-lg text-[#4A5568]">
+            <div style={{ marginBottom: 28 }}>
+              <p style={{ fontSize: 15, color: 'var(--text-2)', margin: '0 0 4px' }}>
                 Your demo request has been submitted successfully.
               </p>
-              <p className="text-base text-[#718096]">
+              <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>
                 We'll get back to you soon. Redirecting to home page...
               </p>
             </div>
-            <div className="flex justify-center">
-              <div className="w-64 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <div style={{ width: 240, height: 6, background: 'var(--surface-3)', borderRadius: 999, overflow: 'hidden' }}>
                 <div 
-                  className="h-full bg-gradient-to-r from-[#0052FF] to-[#00A3FF] rounded-full transition-all duration-100 ease-linear"
+                  className="transition-all duration-100"
                   style={{
-                    width: `${progress}%`
+                    width: `${progress}%`,
+                    height: '100%',
+                    background: 'var(--accent)',
+                    borderRadius: 999
                   }}
                 ></div>
               </div>
@@ -281,13 +310,13 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
                 rules={{ required: "Name is required" }}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[#1E1E1E]" style={{ fontWeight: 600 }}>
+                    <FormLabel className="demo-label">
                       Name *
                     </FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Enter your full name"
-                        className="border-gray-300 focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF] transition-all duration-200 hover:border-[#0052FF]/50"
+                        className="border-gray-300 transition-all duration-200"
                         {...field}
                       />
                     </FormControl>
@@ -309,14 +338,14 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
                 }}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[#1E1E1E]" style={{ fontWeight: 600 }}>
+                    <FormLabel className="demo-label">
                       Email *
                     </FormLabel>
                     <FormControl>
                       <Input
                         type="email"
                         placeholder="Enter your email"
-                        className="border-gray-300 focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF] transition-all duration-200 hover:border-[#0052FF]/50"
+                        className="border-gray-300 transition-all duration-200"
                         {...field}
                       />
                     </FormControl>
@@ -333,13 +362,13 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
                   rules={{ required: "Country code is required" }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[#1E1E1E]" style={{ fontWeight: 600 }}>
+                      <FormLabel className="demo-label">
                         Country Code *
                       </FormLabel>
                       <FormControl>
                         <select
                           {...field}
-                          className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF] focus:outline-none transition-all duration-200 hover:border-[#0052FF]/50 cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpolyline points=%226 9 12 15 18 9%22%3E%3C/polyline%3E%3C/svg%3E')] bg-[length:1.5em_1.5em] bg-[right_0.5rem_center] bg-no-repeat pr-10"
+                          className="flex h-10 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none transition-all duration-200 cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpolyline points=%226 9 12 15 18 9%22%3E%3C/polyline%3E%3C/svg%3E')] bg-[length:1.5em_1.5em] bg-[right_0.5rem_center] bg-no-repeat pr-10"
                         >
                           <option value="">Select code</option>
                           {countryCodes.map((code) => (
@@ -359,14 +388,14 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
                   rules={{ required: "Phone number is required" }}
                   render={({ field }) => (
                     <FormItem className="col-span-2">
-                      <FormLabel className="text-[#1E1E1E]" style={{ fontWeight: 600 }}>
+                      <FormLabel className="demo-label">
                         Phone Number *
                       </FormLabel>
                       <FormControl>
                         <Input
                           type="tel"
                           placeholder="Enter your phone number"
-                          className="border-gray-300 focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF] transition-all duration-200 hover:border-[#0052FF]/50"
+                          className="border-gray-300 transition-all duration-200"
                           {...field}
                         />
                       </FormControl>
@@ -383,13 +412,13 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
                 rules={{ required: "Company name is required" }}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[#1E1E1E]" style={{ fontWeight: 600 }}>
+                    <FormLabel className="demo-label">
                       Company Name *
                     </FormLabel>
                     <FormControl>
                         <Input
                           placeholder="Enter your company name"
-                          className="border-gray-300 focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF] transition-all duration-200 hover:border-[#0052FF]/50"
+                          className="border-gray-300 transition-all duration-200"
                           {...field}
                         />
                     </FormControl>
@@ -405,13 +434,13 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
                 rules={{ required: "Position is required" }}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[#1E1E1E]" style={{ fontWeight: 600 }}>
+                    <FormLabel className="demo-label">
                       Position *
                     </FormLabel>
                     <FormControl>
                         <Input
                           placeholder="Enter your position in the company"
-                          className="border-gray-300 focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF] transition-all duration-200 hover:border-[#0052FF]/50"
+                          className="border-gray-300 transition-all duration-200"
                           {...field}
                         />
                     </FormControl>
@@ -428,13 +457,13 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
                   rules={{ required: "Date is required" }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[#1E1E1E]" style={{ fontWeight: 600 }}>
+                      <FormLabel className="demo-label">
                         Preferred Date *
                       </FormLabel>
                       <FormControl>
                         <Input
                           type="date"
-                          className="border-gray-300 focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF] cursor-pointer transition-all duration-200 hover:border-[#0052FF]/50"
+                          className="border-gray-300 cursor-pointer transition-all duration-200"
                           style={{
                             cursor: 'pointer',
                             paddingRight: '2.5rem'
@@ -462,13 +491,13 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
                   rules={{ required: "Time is required" }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[#1E1E1E]" style={{ fontWeight: 600 }}>
+                      <FormLabel className="demo-label">
                         Preferred Time *
                       </FormLabel>
                       <FormControl>
                         <select
                           {...field}
-                          className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF] focus:outline-none transition-all duration-200 hover:border-[#0052FF]/50 cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpolyline points=%226 9 12 15 18 9%22%3E%3C/polyline%3E%3C/svg%3E')] bg-[length:1.5em_1.5em] bg-[right_0.5rem_center] bg-no-repeat pr-10"
+                          className="flex h-10 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none transition-all duration-200 cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpolyline points=%226 9 12 15 18 9%22%3E%3C/polyline%3E%3C/svg%3E')] bg-[length:1.5em_1.5em] bg-[right_0.5rem_center] bg-no-repeat pr-10"
                         >
                           <option value="">Select time</option>
                           {timeSlots.map((time) => (
@@ -490,13 +519,13 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
                 name="comments"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[#1E1E1E]" style={{ fontWeight: 600 }}>
+                    <FormLabel className="demo-label">
                       Additional Information
                     </FormLabel>
                     <FormControl>
                       <Textarea
                         placeholder="Tell us about your requirements or any specific information you'd like to share..."
-                        className="border-gray-300 focus:border-[#0052FF] focus:ring-2 focus:ring-[#0052FF] min-h-24 transition-all duration-200 hover:border-[#0052FF]/50 resize-none"
+                        className="border-gray-300 min-h-24 transition-all duration-200 resize-none"
                         {...field}
                       />
                     </FormControl>
@@ -506,19 +535,19 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
               />
 
               {/* Submit Button */}
-              <div className="flex justify-end gap-3 pt-6 border-t border-gray-200">
+              <div className="demo-actions">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => onOpenChange(false)}
-                  className="border-gray-300 text-[#4A5568] hover:bg-gray-50 transition-all duration-200 px-6"
+                  className="demo-btn demo-btn-secondary"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="bg-[#0052FF] hover:bg-[#0046DD] text-white transition-all duration-200 shadow-md hover:shadow-lg px-6 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="demo-btn demo-btn-primary"
                 >
                   {isSubmitting ? (
                     <>
@@ -545,7 +574,7 @@ export function DemoRequestForm({ open, onOpenChange }: DemoRequestFormProps) {
             border: 'none',
             cursor: 'pointer',
             fontSize: '1.5rem',
-            color: '#4A5568',
+            color: 'var(--text-2)',
             opacity: 0.7,
             padding: '0.25rem',
             display: 'flex',

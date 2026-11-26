@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { authenticatedFetch, clearAuthAndRedirect } from '../utils/auth';
 import { API_BASE_URL, API_ENDPOINTS, getStorageUrl } from '../config/api';
+import { BrandMark } from './BrandMark';
+import { ThemeToggle } from './ThemeToggle';
 
 // --- Types ---
 
@@ -96,66 +98,34 @@ const SectionCard = ({
     icon?: any;
     children: React.ReactNode;
 }) => {
-    const [isHovered, setIsHovered] = useState(false);
-
     return (
-        <div
+        <section
             style={{
-                background: '#FFFFFF',
+                background: 'var(--surface)',
                 borderRadius: 12,
-                boxShadow: isHovered
-                    ? '0 18px 45px rgba(15, 23, 42, 0.10)'
-                    : '0 10px 30px rgba(15, 23, 42, 0.06)',
-                border: '1px solid #E2E8F0',
-                marginBottom: 24,
+                border: '1px solid var(--border)',
+                boxShadow: 'var(--shadow-xs)',
+                marginBottom: 16,
                 overflow: 'hidden',
-                transform: isHovered ? 'translateY(-2px)' : 'translateY(0)',
-                transition: 'transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out'
             }}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
         >
             <div
                 style={{
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '16px 24px',
-                    borderBottom: '1px solid #E5E7EB',
-                    background: '#F9FAFB'
+                    gap: 10,
+                    padding: '16px clamp(16px, 4vw, 24px) 0',
                 }}
             >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    {Icon && (
-                        <Icon
-                            style={{
-                                width: 20,
-                                height: 20,
-                                color: '#0052FF'
-                            }}
-                        />
-                    )}
-                    <h2
-                        style={{
-                            fontSize: 16,
-                            fontWeight: 600,
-                            letterSpacing: 0.2,
-                            color: '#111827',
-                            margin: 0
-                        }}
-                    >
-                        {title}
-                    </h2>
-                </div>
+                {Icon && <Icon style={{ width: 16, height: 16, color: 'var(--text-muted)' }} />}
+                <h2 style={{ fontSize: 16, fontWeight: 650, color: 'var(--text)', margin: 0, letterSpacing: '-0.005em' }}>
+                    {title}
+                </h2>
             </div>
-            <div
-                style={{
-                    padding: 24
-                }}
-            >
+            <div style={{ padding: '14px clamp(16px, 4vw, 24px) 20px' }}>
                 {children}
             </div>
-        </div>
+        </section>
     );
 };
 
@@ -500,17 +470,16 @@ export function UserProfile() {
                     >
                         <div
                             style={{
-                                width: 80,
-                                height: 80,
+                                width: 64,
+                                height: 64,
                                 borderRadius: '50%',
-                                background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 40%, #8B5CF6 100%)',
+                                background: 'var(--surface-3)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 flexShrink: 0,
                                 overflow: 'hidden',
-                                boxShadow: '0 12px 30px rgba(15, 23, 42, 0.25)',
-                                border: '4px solid #F9FAFB',
+                                border: '1px solid var(--border)',
                                 position: 'relative'
                             }}
                         >
@@ -526,15 +495,16 @@ export function UserProfile() {
                                     }}
                                 />
                             ) : (
-                                <User style={{ width: 40, height: 40, color: '#FFFFFF' }} />
+                                <User style={{ width: 28, height: 28, color: 'var(--text-muted)' }} />
                             )}
                         </div>
                         <div>
                             <h2
                                 style={{
-                                    fontSize: 18,
-                                    fontWeight: 700,
-                                    color: '#111827',
+                                    fontSize: 20,
+                                    fontWeight: 650,
+                                    letterSpacing: '-0.01em',
+                                    color: 'var(--text)',
                                     margin: 0
                                 }}
                             >
@@ -542,11 +512,15 @@ export function UserProfile() {
                             </h2>
                             <p
                                 style={{
-                                    fontSize: 13,
-                                    color: '#6B7280',
-                                    margin: '4px 0 0'
+                                    fontSize: 14,
+                                    color: 'var(--text-muted)',
+                                    margin: '2px 0 0',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 4
                                 }}
                             >
+                                <MapPin style={{ width: 14, height: 14 }} />
                                 {data.location || 'Location not specified'}
                             </p>
                         </div>
@@ -556,24 +530,27 @@ export function UserProfile() {
                     <div
                         style={{
                             display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                            gap: 16
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                            gap: 1,
+                            background: 'var(--border)',
+                            border: '1px solid var(--border)',
+                            borderRadius: 10,
+                            overflow: 'hidden'
                         }}
                     >
                         {/* Email */}
                         <div
                             style={{
                                 padding: '12px 14px',
-                                borderRadius: 10,
-                                border: '1px solid #E5E7EB',
-                                background: '#F9FAFB'
+                                background: 'var(--surface)',
+                                minWidth: 0
                             }}
                         >
                             <p
                                 style={{
-                                    fontSize: 12,
-                                    color: '#6B7280',
-                                    marginBottom: 4,
+                                    fontSize: 13,
+                                    color: 'var(--text-muted)',
+                                    margin: '0 0 2px',
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 6,
@@ -584,9 +561,9 @@ export function UserProfile() {
                             </p>
                             <p
                                 style={{
-                                    fontSize: 14,
-                                    fontWeight: 600,
-                                    color: '#111827',
+                                    fontSize: 15,
+                                    fontWeight: 500,
+                                    color: 'var(--text)',
                                     margin: 0,
                                     overflow: 'hidden',
                                     textOverflow: 'ellipsis',
@@ -601,16 +578,15 @@ export function UserProfile() {
                         <div
                             style={{
                                 padding: '12px 14px',
-                                borderRadius: 10,
-                                border: '1px solid #E5E7EB',
-                                background: '#F9FAFB'
+                                background: 'var(--surface)',
+                                minWidth: 0
                             }}
                         >
                             <p
                                 style={{
-                                    fontSize: 12,
-                                    color: '#6B7280',
-                                    marginBottom: 4,
+                                    fontSize: 13,
+                                    color: 'var(--text-muted)',
+                                    margin: '0 0 2px',
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 6,
@@ -621,9 +597,9 @@ export function UserProfile() {
                             </p>
                             <p
                                 style={{
-                                    fontSize: 14,
-                                    fontWeight: 600,
-                                    color: data.phone ? '#111827' : '#9CA3AF',
+                                    fontSize: 15,
+                                    fontWeight: 500,
+                                    color: data.phone ? 'var(--text)' : 'var(--text-subtle)',
                                     margin: 0
                                 }}
                             >
@@ -635,16 +611,15 @@ export function UserProfile() {
                         <div
                             style={{
                                 padding: '12px 14px',
-                                borderRadius: 10,
-                                border: '1px solid #E5E7EB',
-                                background: '#F9FAFB'
+                                background: 'var(--surface)',
+                                minWidth: 0
                             }}
                         >
                             <p
                                 style={{
-                                    fontSize: 12,
-                                    color: '#6B7280',
-                                    marginBottom: 4,
+                                    fontSize: 13,
+                                    color: 'var(--text-muted)',
+                                    margin: '0 0 2px',
                                     fontWeight: 500
                                 }}
                             >
@@ -652,9 +627,9 @@ export function UserProfile() {
                             </p>
                             <p
                                 style={{
-                                    fontSize: 14,
-                                    fontWeight: 600,
-                                    color: data.gender ? '#111827' : '#9CA3AF',
+                                    fontSize: 15,
+                                    fontWeight: 500,
+                                    color: data.gender ? 'var(--text)' : 'var(--text-subtle)',
                                     margin: 0
                                 }}
                             >
@@ -666,16 +641,15 @@ export function UserProfile() {
                         <div
                             style={{
                                 padding: '12px 14px',
-                                borderRadius: 10,
-                                border: '1px solid #E5E7EB',
-                                background: '#F9FAFB'
+                                background: 'var(--surface)',
+                                minWidth: 0
                             }}
                         >
                             <p
                                 style={{
-                                    fontSize: 12,
-                                    color: '#6B7280',
-                                    marginBottom: 4,
+                                    fontSize: 13,
+                                    color: 'var(--text-muted)',
+                                    margin: '0 0 2px',
                                     fontWeight: 500
                                 }}
                             >
@@ -683,9 +657,9 @@ export function UserProfile() {
                             </p>
                             <p
                                 style={{
-                                    fontSize: 14,
-                                    fontWeight: 600,
-                                    color: data.dob ? '#111827' : '#9CA3AF',
+                                    fontSize: 15,
+                                    fontWeight: 500,
+                                    color: data.dob ? 'var(--text)' : 'var(--text-subtle)',
                                     margin: 0
                                 }}
                             >
@@ -699,19 +673,18 @@ export function UserProfile() {
 
         return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
                     <div style={{
-                        width: '140px',
-                        height: '140px',
+                        width: 72,
+                        height: 72,
                         borderRadius: '50%',
-                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        background: 'var(--surface-3)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         overflow: 'hidden',
                         flexShrink: 0,
-                        boxShadow: '0 8px 16px rgba(102, 126, 234, 0.4)',
-                        border: '4px solid #ffffff'
+                        border: '1px solid var(--border)'
                     }}>
                         {data.profilePhotoUrl ? (
                             <img 
@@ -720,11 +693,11 @@ export function UserProfile() {
                                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                             />
                         ) : (
-                            <User style={{ width: '70px', height: '70px', color: '#ffffff' }} />
+                            <User style={{ width: 30, height: 30, color: 'var(--text-muted)' }} />
                         )}
                     </div>
-                    <div style={{ flex: 1 }}>
-                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>Profile Photo</label>
+                    <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Profile Photo</label>
                         <input
                             type="file"
                             accept="image/*"
@@ -732,12 +705,12 @@ export function UserProfile() {
                                 display: 'block',
                                 width: '100%',
                                 fontSize: '14px',
-                                color: '#4b5563',
+                                color: 'var(--text-2)',
                                 padding: '10px',
-                                border: '2px dashed #d1d5db',
+                                border: '2px dashed var(--border-strong)',
                                 borderRadius: '8px',
                                 cursor: 'pointer',
-                                background: '#f9fafb'
+                                background: 'var(--surface-2)'
                             }}
                             onChange={(e) => {
                                 const file = e.target.files?.[0];
@@ -751,10 +724,10 @@ export function UserProfile() {
                     </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '18px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '18px' }}>
                     <div>
-                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>
-                            Full Name <span style={{ fontSize: '12px', color: '#9ca3af' }}>(Read Only)</span>
+                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>
+                            Full Name <span style={{ fontSize: '12px', color: 'var(--text-subtle)' }}>(Read Only)</span>
                         </label>
                         <input
                             type="text"
@@ -764,28 +737,28 @@ export function UserProfile() {
                             style={{
                                 width: '100%',
                                 padding: '10px 14px',
-                                background: '#f3f4f6',
-                                border: '1px solid #e5e7eb',
+                                background: 'var(--surface-3)',
+                                border: '1px solid var(--border)',
                                 borderRadius: '8px',
-                                color: '#6b7280',
+                                color: 'var(--text-muted)',
                                 fontSize: '14px',
                                 cursor: 'not-allowed'
                             }}
                         />
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>Gender</label>
+                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Gender</label>
                         <select
                             value={data.gender}
                             onChange={e => handleChange('gender', e.target.value)}
                             style={{
                                 width: '100%',
                                 padding: '10px 14px',
-                                background: '#ffffff',
-                                border: '1px solid #d1d5db',
+                                background: 'var(--surface)',
+                                border: '1px solid var(--border-strong)',
                                 borderRadius: '8px',
                                 fontSize: '14px',
-                                color: '#111827',
+                                color: 'var(--text)',
                                 cursor: 'pointer',
                                 outline: 'none'
                             }}
@@ -797,7 +770,7 @@ export function UserProfile() {
                         </select>
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>Date of Birth</label>
+                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Date of Birth</label>
                         <input
                             type="date"
                             value={data.dob}
@@ -805,17 +778,17 @@ export function UserProfile() {
                             style={{
                                 width: '100%',
                                 padding: '10px 14px',
-                                background: '#ffffff',
-                                border: '1px solid #d1d5db',
+                                background: 'var(--surface)',
+                                border: '1px solid var(--border-strong)',
                                 borderRadius: '8px',
                                 fontSize: '14px',
-                                color: '#111827',
+                                color: 'var(--text)',
                                 outline: 'none'
                             }}
                         />
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>Location</label>
+                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Location</label>
                         <input
                             type="text"
                             placeholder="City, State, Country"
@@ -824,18 +797,18 @@ export function UserProfile() {
                             style={{
                                 width: '100%',
                                 padding: '10px 14px',
-                                background: '#ffffff',
-                                border: '1px solid #d1d5db',
+                                background: 'var(--surface)',
+                                border: '1px solid var(--border-strong)',
                                 borderRadius: '8px',
                                 fontSize: '14px',
-                                color: '#111827',
+                                color: 'var(--text)',
                                 outline: 'none'
                             }}
                         />
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>
-                            Phone Number <span style={{ color: '#9ca3af', fontSize: '12px' }}>(Numbers only)</span>
+                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>
+                            Phone Number <span style={{ color: 'var(--text-subtle)', fontSize: '12px' }}>(Numbers only)</span>
                         </label>
                         <input
                             type="tel"
@@ -863,19 +836,19 @@ export function UserProfile() {
                             style={{
                                 width: '100%',
                                 padding: '10px 14px',
-                                background: '#ffffff',
-                                border: errors.phone ? '2px solid #ef4444' : '1px solid #d1d5db',
+                                background: 'var(--surface)',
+                                border: errors.phone ? '2px solid #ef4444' : '1px solid var(--border-strong)',
                                 borderRadius: '8px',
                                 fontSize: '14px',
-                                color: '#111827',
+                                color: 'var(--text)',
                                 outline: 'none'
                             }}
                         />
-                        {errors.phone && <p style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>⚠️ {errors.phone}</p>}
+                        {errors.phone && <p style={{ color: 'var(--danger-text)', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>{errors.phone}</p>}
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>
-                            Email Address <span style={{ fontSize: '12px', color: '#9ca3af' }}>(Read Only)</span>
+                        <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>
+                            Email Address <span style={{ fontSize: '12px', color: 'var(--text-subtle)' }}>(Read Only)</span>
                         </label>
                         <input
                             type="email"
@@ -885,10 +858,10 @@ export function UserProfile() {
                             style={{
                                 width: '100%',
                                 padding: '10px 14px',
-                                background: '#f3f4f6',
-                                border: '1px solid #e5e7eb',
+                                background: 'var(--surface-3)',
+                                border: '1px solid var(--border)',
                                 borderRadius: '8px',
-                                color: '#6b7280',
+                                color: 'var(--text-muted)',
                                 fontSize: '14px',
                                 cursor: 'not-allowed'
                             }}
@@ -903,14 +876,11 @@ export function UserProfile() {
         if (!isEditMode) {
             return (
                 <p style={{
-                    color: '#374151',
-                    lineHeight: '1.7',
-                    fontSize: '15px',
+                    color: data.summary ? 'var(--text-2)' : 'var(--text-muted)',
+                    lineHeight: 1.65,
+                    fontSize: 15,
                     margin: 0,
-                    padding: '16px',
-                    background: '#f8fafc',
-                    borderRadius: '10px',
-                    border: '1px solid #e2e8f0'
+                    whiteSpace: 'pre-wrap'
                 }}>
                     {data.summary || "No summary added yet."}
                 </p>
@@ -918,7 +888,7 @@ export function UserProfile() {
         }
         return (
             <div>
-                <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>Profile Summary</label>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Profile Summary</label>
                 <textarea
                     value={data.summary}
                     onChange={e => handleChange('summary', e.target.value)}
@@ -927,11 +897,11 @@ export function UserProfile() {
                     style={{
                         width: '100%',
                         padding: '12px 14px',
-                        background: '#ffffff',
-                        border: '1px solid #d1d5db',
+                        background: 'var(--surface)',
+                        border: '1px solid var(--border-strong)',
                         borderRadius: '8px',
                         fontSize: '14px',
-                        color: '#111827',
+                        color: 'var(--text)',
                         outline: 'none',
                         resize: 'vertical',
                         fontFamily: 'inherit',
@@ -947,47 +917,53 @@ export function UserProfile() {
 
         if (!isEditMode) {
             return (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {data.skills.map(skill => (
                         <span key={skill} style={{
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                            color: '#ffffff',
-                            padding: '8px 20px',
-                            borderRadius: '25px',
-                            fontSize: '14px',
-                            fontWeight: '500',
-                            boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)',
-                            border: 'none'
+                            background: 'var(--surface-3)',
+                            color: 'var(--text)',
+                            padding: '0 12px',
+                            height: 30,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            borderRadius: 999,
+                            fontSize: 14,
+                            fontWeight: 500,
+                            border: '1px solid var(--border)'
                         }}>
                             {skill}
                         </span>
                     ))}
-                    {data.skills.length === 0 && <p style={{ color: '#6b7280', fontStyle: 'italic', fontSize: '14px' }}>No skills added yet.</p>}
+                    {data.skills.length === 0 && <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '14px 0 0' }}>No skills added yet.</p>}
                 </div>
             );
         }
 
         return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {data.skills.map(skill => (
                         <span key={skill} style={{
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                            color: '#ffffff',
-                            padding: '8px 16px',
-                            borderRadius: '25px',
-                            fontSize: '14px',
-                            fontWeight: '500',
+                            background: 'var(--surface-3)',
+                            color: 'var(--text)',
+                            padding: '0 6px 0 12px',
+                            height: 30,
+                            borderRadius: 999,
+                            fontSize: 14,
+                            fontWeight: 500,
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '8px',
-                            boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)'
+                            gap: 6,
+                            border: '1px solid var(--border)'
                         }}>
                             {skill}
                             <button
                                 onClick={() => handleChange('skills', data.skills.filter(s => s !== skill))}
+                                aria-label={`Remove ${skill}`}
                                 style={{
-                                    background: 'rgba(255,255,255,0.2)',
+                                    background: 'transparent',
+                                    width: 20,
+                                    height: 20,
                                     border: 'none',
                                     borderRadius: '50%',
                                     padding: '2px',
@@ -997,14 +973,14 @@ export function UserProfile() {
                                     justifyContent: 'center'
                                 }}
                             >
-                                <X style={{ width: '14px', height: '14px', color: '#ffffff' }} />
+                                <X style={{ width: 14, height: 14, color: 'var(--text-muted)' }} />
                             </button>
                         </span>
                     ))}
                 </div>
 
                 <div>
-                    <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>Add Skills</label>
+                    <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Add Skills</label>
                     <select
                         value=""
                         onChange={e => {
@@ -1016,11 +992,11 @@ export function UserProfile() {
                         style={{
                             width: '100%',
                             padding: '10px 14px',
-                            background: '#ffffff',
-                            border: '1px solid #d1d5db',
+                            background: 'var(--surface)',
+                            border: '1px solid var(--border-strong)',
                             borderRadius: '8px',
                             fontSize: '14px',
-                            color: '#111827',
+                            color: 'var(--text)',
                             marginBottom: '12px',
                             cursor: 'pointer',
                             outline: 'none'
@@ -1040,11 +1016,11 @@ export function UserProfile() {
                             style={{
                                 flex: 1,
                                 padding: '10px 14px',
-                                background: '#ffffff',
-                                border: '1px solid #d1d5db',
+                                background: 'var(--surface)',
+                                border: '1px solid var(--border-strong)',
                                 borderRadius: '8px',
                                 fontSize: '14px',
-                                color: '#111827',
+                                color: 'var(--text)',
                                 outline: 'none'
                             }}
                             onKeyDown={(e) => {
@@ -1069,15 +1045,15 @@ export function UserProfile() {
                                 }
                             }}
                             style={{
-                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                                color: '#ffffff',
-                                padding: '10px 24px',
-                                borderRadius: '8px',
-                                fontSize: '14px',
-                                fontWeight: '500',
-                                border: 'none',
-                                cursor: 'pointer',
-                                boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)'
+                                background: 'var(--surface)',
+                                color: 'var(--text)',
+                                height: 40,
+                                padding: '0 18px',
+                                borderRadius: 10,
+                                fontSize: 14,
+                                fontWeight: 600,
+                                border: '1px solid var(--border-strong)',
+                                cursor: 'pointer'
                             }}
                         >
                             Add
@@ -1110,39 +1086,35 @@ export function UserProfile() {
 
         if (!isEditMode) {
             return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', marginTop: -6 }}>
                     {data.education.map(edu => (
-                        <div key={edu.id} style={{
+                        <div key={edu.id} className="up-row" style={{
                             display: 'flex',
-                            gap: '16px',
+                            gap: 14,
                             alignItems: 'flex-start',
-                            padding: '20px',
-                            background: 'linear-gradient(135deg, #e0f2fe 0%, #e0e7ff 100%)',
-                            borderRadius: '12px',
-                            border: '1px solid #dbeafe',
-                            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)'
+                            padding: '12px 0'
                         }}>
                             <div style={{
-                                width: '48px',
-                                height: '48px',
-                                background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
-                                borderRadius: '12px',
+                                width: 36,
+                                height: 36,
+                                background: 'var(--surface-3)',
+                                border: '1px solid var(--border)',
+                                borderRadius: 10,
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                flexShrink: 0,
-                                boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
+                                flexShrink: 0
                             }}>
-                                <GraduationCap style={{ width: '24px', height: '24px', color: '#ffffff' }} />
+                                <GraduationCap style={{ width: 18, height: 18, color: 'var(--text-2)' }} />
                             </div>
                             <div style={{ flex: 1 }}>
-                                <h3 style={{ fontWeight: '600', color: '#111827', fontSize: '16px', margin: 0 }}>{edu.degree} {edu.specialization ? `in ${edu.specialization}` : ''}</h3>
-                                <p style={{ color: '#4b5563', fontWeight: '500', marginTop: '4px', fontSize: '14px' }}>{edu.institute}</p>
-                                <p style={{ fontSize: '13px', color: '#6b7280', marginTop: '8px' }}>{edu.startDate} - {edu.endDate} • {edu.gradeType}: {edu.gradeValue}</p>
+                                <h3 style={{ fontWeight: 600, color: 'var(--text)', fontSize: 15, margin: 0 }}>{edu.degree} {edu.specialization ? `in ${edu.specialization}` : ''}</h3>
+                                <p style={{ color: 'var(--text-2)', fontWeight: 500, margin: '2px 0 0', fontSize: 14 }}>{edu.institute}</p>
+                                <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '4px 0 0', display: 'flex', flexWrap: 'wrap', gap: '2px 14px' }}><span>{edu.startDate} - {edu.endDate}</span>{edu.gradeValue && <span>{[edu.gradeType, edu.gradeValue].filter(Boolean).join(': ')}</span>}</p>
                             </div>
                         </div>
                     ))}
-                    {data.education.length === 0 && <p style={{ color: '#6b7280', fontStyle: 'italic', fontSize: '14px' }}>No education details added yet.</p>}
+                    {data.education.length === 0 && <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '14px 0 0' }}>No education details added yet.</p>}
                 </div>
             );
         }
@@ -1151,49 +1123,51 @@ export function UserProfile() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {data.education.map((edu, idx) => (
                     <div key={edu.id} style={{
-                        padding: '24px',
-                        paddingRight: '70px',
-                        background: '#fafafa',
-                        borderRadius: '12px',
+                        padding: '16px',
+                        paddingRight: '60px',
+                        background: 'var(--surface-2)',
+                        borderRadius: 10,
                         position: 'relative',
-                        border: '1px solid #e5e7eb'
+                        border: '1px solid var(--border)'
                     }}>
                         <button
                             onClick={() => removeEdu(idx)}
                             style={{
                                 position: 'absolute',
-                                top: '16px',
-                                right: '16px',
-                                color: '#ef4444',
-                                background: '#fef2f2',
-                                padding: '10px',
-                                borderRadius: '8px',
-                                border: '1px solid #fee2e2',
+                                top: 14,
+                                right: 14,
+                                color: 'var(--danger-text)',
+                                background: 'var(--surface)',
+                                width: 32,
+                                height: 32,
+                                padding: 0,
+                                borderRadius: 8,
+                                border: '1px solid var(--danger-border)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                boxShadow: '0 2px 4px rgba(239, 68, 68, 0.1)',
+                                boxShadow: 'var(--shadow-xs)',
                                 transition: 'all 0.2s'
                             }}
                             onMouseEnter={(e) => {
-                                e.currentTarget.style.background = '#fee2e2';
-                                e.currentTarget.style.transform = 'scale(1.05)';
+                                e.currentTarget.style.background = 'var(--danger-soft)';
+                                e.currentTarget.style.transform = 'none';
                             }}
                             onMouseLeave={(e) => {
-                                e.currentTarget.style.background = '#fef2f2';
-                                e.currentTarget.style.transform = 'scale(1)';
+                                e.currentTarget.style.background = 'var(--surface)';
+                                e.currentTarget.style.transform = 'none';
                             }}
                         >
-                            <Trash2 style={{ width: '18px', height: '18px' }} />
+                            <Trash2 style={{ width: 16, height: 16 }} />
                         </button>
                         <div style={{
                             display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
                             gap: '14px'
                         }}>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>Institute / College</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Institute / College</label>
                                 <input
                                     type="text"
                                     value={edu.institute}
@@ -1201,17 +1175,17 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none'
                                     }}
                                 />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>Degree / Course</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Degree / Course</label>
                                 <input
                                     type="text"
                                     value={edu.degree}
@@ -1219,17 +1193,17 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none'
                                     }}
                                 />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>Specialization / Stream</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Specialization / Stream</label>
                                 <input
                                     type="text"
                                     value={edu.specialization}
@@ -1237,17 +1211,17 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none'
                                     }}
                                 />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>Start Date</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Start Date</label>
                                 <input
                                     type="month"
                                     value={edu.startDate}
@@ -1256,17 +1230,17 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none'
                                     }}
                                 />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>End Date</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>End Date</label>
                                 <input
                                     type="month"
                                     value={edu.endDate}
@@ -1275,18 +1249,18 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none'
                                     }}
                                 />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>
-                                    Grade Value <span style={{ color: '#9ca3af', fontSize: '11px' }}>(Numbers only)</span>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>
+                                    Grade Value <span style={{ color: 'var(--text-subtle)', fontSize: '11px' }}>(Numbers only)</span>
                                 </label>
                                 <input
                                     type="text"
@@ -1318,33 +1292,33 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: errors[`education_${idx}_grade`] ? '2px solid #ef4444' : '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: errors[`education_${idx}_grade`] ? '2px solid #ef4444' : '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none'
                                     }}
                                 />
                                 {errors[`education_${idx}_grade`] && (
-                                    <p style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', fontWeight: '500' }}>
-                                        ⚠️ {errors[`education_${idx}_grade`]}
+                                    <p style={{ color: 'var(--danger-text)', fontSize: '11px', marginTop: '4px', fontWeight: '500' }}>
+                                        {errors[`education_${idx}_grade`]}
                                     </p>
                                 )}
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>Grade Type</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Grade Type</label>
                                 <select
                                     value={edu.gradeType}
                                     onChange={e => updateEdu(idx, 'gradeType', e.target.value)}
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none',
                                         cursor: 'pointer'
                                     }}
@@ -1359,16 +1333,18 @@ export function UserProfile() {
                 <button
                     onClick={addEdu}
                     style={{
-                        color: '#2563eb',
-                        fontWeight: '500',
+                        color: 'var(--text)',
+                        fontWeight: 600,
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '8px',
-                        background: '#eff6ff',
-                        padding: '12px 20px',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        border: '1px solid #bfdbfe',
+                        justifyContent: 'center',
+                        gap: 8,
+                        background: 'var(--surface)',
+                        height: 40,
+                        padding: '0 16px',
+                        borderRadius: 10,
+                        fontSize: 14,
+                        border: '1px dashed var(--border-strong)',
                         cursor: 'pointer'
                     }}
                 >
@@ -1398,39 +1374,36 @@ export function UserProfile() {
 
         if (!isEditMode) {
             return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', marginTop: -6 }}>
                     {data.experience.map(exp => (
-                        <div key={exp.id} style={{
+                        <div key={exp.id} className="up-row" style={{
                             display: 'flex',
-                            gap: '16px',
-                            padding: '20px',
-                            background: 'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)',
-                            borderRadius: '12px',
-                            border: '1px solid #a7f3d0',
-                            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)'
+                            gap: 14,
+                            alignItems: 'flex-start',
+                            padding: '12px 0'
                         }}>
                             <div style={{
-                                width: '48px',
-                                height: '48px',
-                                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                                borderRadius: '12px',
+                                width: 36,
+                                height: 36,
+                                background: 'var(--surface-3)',
+                                border: '1px solid var(--border)',
+                                borderRadius: 10,
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                flexShrink: 0,
-                                boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)'
+                                flexShrink: 0
                             }}>
-                                <Briefcase style={{ width: '24px', height: '24px', color: '#ffffff' }} />
+                                <Briefcase style={{ width: 18, height: 18, color: 'var(--text-2)' }} />
                             </div>
                             <div style={{ flex: 1 }}>
-                                <h3 style={{ fontWeight: '600', color: '#111827', fontSize: '16px', margin: 0 }}>{exp.role}</h3>
-                                <p style={{ fontWeight: '500', color: '#4b5563', marginTop: '4px', fontSize: '14px' }}>{exp.company}</p>
-                                <p style={{ fontSize: '13px', color: '#6b7280', marginTop: '8px' }}>{exp.startDate} - {exp.isCurrent ? 'Present' : exp.endDate} • {exp.location}</p>
-                                <p style={{ fontSize: '14px', color: '#4b5563', marginTop: '12px', lineHeight: '1.6' }}>{exp.description}</p>
+                                <h3 style={{ fontWeight: 600, color: 'var(--text)', fontSize: 15, margin: 0 }}>{exp.role}</h3>
+                                <p style={{ fontWeight: 500, color: 'var(--text-2)', margin: '2px 0 0', fontSize: 14 }}>{exp.company}</p>
+                                <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '4px 0 0', display: 'flex', flexWrap: 'wrap', gap: '2px 14px' }}><span>{exp.startDate} - {exp.isCurrent ? 'Present' : exp.endDate}</span>{exp.location && <span>{exp.location}</span>}</p>
+                                {exp.description && <p style={{ fontSize: 14, color: 'var(--text-2)', margin: '8px 0 0', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{exp.description}</p>}
                             </div>
                         </div>
                     ))}
-                    {data.experience.length === 0 && <p style={{ color: '#6b7280', fontStyle: 'italic', fontSize: '14px' }}>No experience added yet.</p>}
+                    {data.experience.length === 0 && <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '14px 0 0' }}>No experience added yet.</p>}
                 </div>
             );
         }
@@ -1439,49 +1412,51 @@ export function UserProfile() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {data.experience.map((exp, idx) => (
                     <div key={exp.id} style={{
-                        padding: '24px',
-                        paddingRight: '70px',
-                        background: '#fafafa',
-                        borderRadius: '12px',
+                        padding: '16px',
+                        paddingRight: '60px',
+                        background: 'var(--surface-2)',
+                        borderRadius: 10,
                         position: 'relative',
-                        border: '1px solid #e5e7eb'
+                        border: '1px solid var(--border)'
                     }}>
                         <button
                             onClick={() => removeExp(idx)}
                             style={{
                                 position: 'absolute',
-                                top: '16px',
-                                right: '16px',
-                                color: '#ef4444',
-                                background: '#fef2f2',
-                                padding: '10px',
-                                borderRadius: '8px',
-                                border: '1px solid #fee2e2',
+                                top: 14,
+                                right: 14,
+                                color: 'var(--danger-text)',
+                                background: 'var(--surface)',
+                                width: 32,
+                                height: 32,
+                                padding: 0,
+                                borderRadius: 8,
+                                border: '1px solid var(--danger-border)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                boxShadow: '0 2px 4px rgba(239, 68, 68, 0.1)',
+                                boxShadow: 'var(--shadow-xs)',
                                 transition: 'all 0.2s'
                             }}
                             onMouseEnter={(e) => {
-                                e.currentTarget.style.background = '#fee2e2';
-                                e.currentTarget.style.transform = 'scale(1.05)';
+                                e.currentTarget.style.background = 'var(--danger-soft)';
+                                e.currentTarget.style.transform = 'none';
                             }}
                             onMouseLeave={(e) => {
-                                e.currentTarget.style.background = '#fef2f2';
-                                e.currentTarget.style.transform = 'scale(1)';
+                                e.currentTarget.style.background = 'var(--surface)';
+                                e.currentTarget.style.transform = 'none';
                             }}
                         >
-                            <Trash2 style={{ width: '18px', height: '18px' }} />
+                            <Trash2 style={{ width: 16, height: 16 }} />
                         </button>
                         <div style={{
                             display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
                             gap: '14px'
                         }}>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>Company Name</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Company Name</label>
                                 <input
                                     type="text"
                                     value={exp.company}
@@ -1489,17 +1464,17 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none'
                                     }}
                                 />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>Role / Position</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Role / Position</label>
                                 <input
                                     type="text"
                                     value={exp.role}
@@ -1507,17 +1482,17 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none'
                                     }}
                                 />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>Location</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Location</label>
                                 <input
                                     type="text"
                                     value={exp.location}
@@ -1525,17 +1500,17 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none'
                                     }}
                                 />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>Start Date</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Start Date</label>
                                 <input
                                     type="month"
                                     value={exp.startDate}
@@ -1544,17 +1519,17 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none'
                                     }}
                                 />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>End Date</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>End Date</label>
                                 <input
                                     type="month"
                                     value={exp.endDate}
@@ -1564,11 +1539,11 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: exp.isCurrent ? '#f3f4f6' : '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: exp.isCurrent ? 'var(--surface-3)' : 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: exp.isCurrent ? '#9ca3af' : '#111827',
+                                        color: exp.isCurrent ? 'var(--text-subtle)' : 'var(--text)',
                                         outline: 'none',
                                         cursor: exp.isCurrent ? 'not-allowed' : 'auto'
                                     }}
@@ -1584,14 +1559,14 @@ export function UserProfile() {
                                             width: '18px',
                                             height: '18px',
                                             cursor: 'pointer',
-                                            accentColor: '#667eea'
+                                            accentColor: 'var(--primary)'
                                         }}
                                     />
-                                    <span style={{ fontSize: '13px', fontWeight: '500', color: '#374151' }}>Currently Working Here</span>
+                                    <span style={{ fontSize: '13px', fontWeight: '500', color: 'var(--text-2)' }}>Currently Working Here</span>
                                 </label>
                             </div>
                             <div style={{ gridColumn: '1 / -1' }}>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>Description</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Description</label>
                                 <textarea
                                     value={exp.description}
                                     onChange={e => updateExp(idx, 'description', e.target.value)}
@@ -1600,11 +1575,11 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none',
                                         resize: 'vertical',
                                         fontFamily: 'inherit',
@@ -1618,16 +1593,18 @@ export function UserProfile() {
                 <button
                     onClick={addExp}
                     style={{
-                        color: '#2563eb',
-                        fontWeight: '500',
+                        color: 'var(--text)',
+                        fontWeight: 600,
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '8px',
-                        background: '#eff6ff',
-                        padding: '12px 20px',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        border: '1px solid #bfdbfe',
+                        justifyContent: 'center',
+                        gap: 8,
+                        background: 'var(--surface)',
+                        height: 40,
+                        padding: '0 16px',
+                        borderRadius: 10,
+                        fontSize: 14,
+                        border: '1px dashed var(--border-strong)',
                         cursor: 'pointer'
                     }}
                 >
@@ -1656,41 +1633,37 @@ export function UserProfile() {
 
         if (!isEditMode) {
             return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', marginTop: -6 }}>
                     {data.certifications.map(cert => (
-                        <div key={cert.id} style={{
+                        <div key={cert.id} className="up-row" style={{
                             display: 'flex',
-                            gap: '16px',
+                            gap: 14,
                             alignItems: 'flex-start',
-                            padding: '20px',
-                            background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
-                            borderRadius: '12px',
-                            border: '1px solid #fde68a',
-                            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)'
+                            padding: '12px 0'
                         }}>
                             <div style={{
-                                width: '48px',
-                                height: '48px',
-                                background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                                borderRadius: '12px',
+                                width: 36,
+                                height: 36,
+                                background: 'var(--surface-3)',
+                                border: '1px solid var(--border)',
+                                borderRadius: 10,
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                flexShrink: 0,
-                                boxShadow: '0 4px 12px rgba(245, 158, 11, 0.3)'
+                                flexShrink: 0
                             }}>
-                                <Award style={{ width: '24px', height: '24px', color: '#ffffff' }} />
+                                <Award style={{ width: 18, height: 18, color: 'var(--text-2)' }} />
                             </div>
                             <div style={{ flex: 1 }}>
-                                <p style={{ fontWeight: '600', color: '#111827', fontSize: '16px', margin: 0 }}>{cert.name}</p>
-                                <p style={{ fontSize: '14px', color: '#4b5563', marginTop: '4px' }}>{cert.organization}</p>
+                                <p style={{ fontWeight: 600, color: 'var(--text)', fontSize: 15, margin: 0 }}>{cert.name}</p>
+                                <p style={{ fontSize: 14, color: 'var(--text-2)', margin: '2px 0 0' }}>{cert.organization}</p>
                                 {cert.expiryDate && !cert.doesNotExpire && (
-                                    <p style={{ fontSize: '13px', color: '#6b7280', marginTop: '8px' }}>Expires: {cert.expiryDate}</p>
+                                    <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '4px 0 0' }}>Expires: {cert.expiryDate}</p>
                                 )}
                             </div>
                         </div>
                     ))}
-                    {data.certifications.length === 0 && <p style={{ color: '#6b7280', fontStyle: 'italic', fontSize: '14px' }}>No certifications added yet.</p>}
+                    {data.certifications.length === 0 && <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '14px 0 0' }}>No certifications added yet.</p>}
                 </div>
             );
         }
@@ -1699,49 +1672,51 @@ export function UserProfile() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {data.certifications.map((cert, idx) => (
                     <div key={cert.id} style={{
-                        padding: '24px',
-                        paddingRight: '70px',
-                        background: '#fafafa',
-                        borderRadius: '12px',
+                        padding: '16px',
+                        paddingRight: '60px',
+                        background: 'var(--surface-2)',
+                        borderRadius: 10,
                         position: 'relative',
-                        border: '1px solid #e5e7eb'
+                        border: '1px solid var(--border)'
                     }}>
                         <button
                             onClick={() => removeCert(idx)}
                             style={{
                                 position: 'absolute',
-                                top: '16px',
-                                right: '16px',
-                                color: '#ef4444',
-                                background: '#fef2f2',
-                                padding: '10px',
-                                borderRadius: '8px',
-                                border: '1px solid #fee2e2',
+                                top: 14,
+                                right: 14,
+                                color: 'var(--danger-text)',
+                                background: 'var(--surface)',
+                                width: 32,
+                                height: 32,
+                                padding: 0,
+                                borderRadius: 8,
+                                border: '1px solid var(--danger-border)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                boxShadow: '0 2px 4px rgba(239, 68, 68, 0.1)',
+                                boxShadow: 'var(--shadow-xs)',
                                 transition: 'all 0.2s'
                             }}
                             onMouseEnter={(e) => {
-                                e.currentTarget.style.background = '#fee2e2';
-                                e.currentTarget.style.transform = 'scale(1.05)';
+                                e.currentTarget.style.background = 'var(--danger-soft)';
+                                e.currentTarget.style.transform = 'none';
                             }}
                             onMouseLeave={(e) => {
-                                e.currentTarget.style.background = '#fef2f2';
-                                e.currentTarget.style.transform = 'scale(1)';
+                                e.currentTarget.style.background = 'var(--surface)';
+                                e.currentTarget.style.transform = 'none';
                             }}
                         >
-                            <Trash2 style={{ width: '18px', height: '18px' }} />
+                            <Trash2 style={{ width: 16, height: 16 }} />
                         </button>
                         <div style={{
                             display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
                             gap: '14px'
                         }}>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>Certificate Name</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Certificate Name</label>
                                 <input
                                     type="text"
                                     value={cert.name}
@@ -1750,17 +1725,17 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none'
                                     }}
                                 />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#374151', marginBottom: '6px' }}>Organization</label>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '6px' }}>Organization</label>
                                 <input
                                     type="text"
                                     value={cert.organization}
@@ -1769,11 +1744,11 @@ export function UserProfile() {
                                     style={{
                                         width: '100%',
                                         padding: '10px 12px',
-                                        background: '#ffffff',
-                                        border: '1px solid #d1d5db',
+                                        background: 'var(--surface)',
+                                        border: '1px solid var(--border-strong)',
                                         borderRadius: '8px',
                                         fontSize: '14px',
-                                        color: '#111827',
+                                        color: 'var(--text)',
                                         outline: 'none'
                                     }}
                                 />
@@ -1784,16 +1759,18 @@ export function UserProfile() {
                 <button
                     onClick={addCert}
                     style={{
-                        color: '#2563eb',
-                        fontWeight: '500',
+                        color: 'var(--text)',
+                        fontWeight: 600,
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '8px',
-                        background: '#eff6ff',
-                        padding: '12px 20px',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        border: '1px solid #bfdbfe',
+                        justifyContent: 'center',
+                        gap: 8,
+                        background: 'var(--surface)',
+                        height: 40,
+                        padding: '0 16px',
+                        borderRadius: 10,
+                        fontSize: 14,
+                        border: '1px dashed var(--border-strong)',
                         cursor: 'pointer'
                     }}
                 >
@@ -1806,18 +1783,18 @@ export function UserProfile() {
     const renderResume = () => {
         if (!isEditMode) {
             return (
-                <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg">
-                    <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center shrink-0">
-                        <FileText className="w-6 h-6 text-red-600" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface-2)' }}>
+                    <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <FileText style={{ width: 20, height: 20, color: 'var(--text-2)' }} />
                     </div>
-                    <div className="flex-1">
-                        <p className="font-semibold text-gray-900 text-base">{data.resumeName || "No Resume Uploaded"}</p>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ margin: 0, fontWeight: 600, color: 'var(--text)', fontSize: 15, overflowWrap: 'anywhere' }}>{data.resumeName || "No Resume Uploaded"}</p>
                         {data.resumeUrl && (
                             <a
                                 href={getStorageUrl(data.resumeUrl)}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-sm text-blue-600 font-medium hover:underline mt-1 inline-block"
+                                style={{ display: 'inline-block', marginTop: 2, fontSize: 14, fontWeight: 600, color: 'var(--accent-text)', textDecoration: 'none' }}
                             >
                                 Download Resume
                             </a>
@@ -1828,12 +1805,13 @@ export function UserProfile() {
         }
 
         return (
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer">
+            <div style={{ border: '1px dashed var(--border-strong)', borderRadius: 10, padding: 24, textAlign: 'center', background: 'var(--surface-2)', cursor: 'pointer' }}>
                 <input
                     type="file"
                     accept=".pdf"
                     className="hidden"
                     id="resume-upload"
+                    style={{ display: 'none' }}
                     onChange={e => {
                         const file = e.target.files?.[0];
                         if (file) {
@@ -1847,13 +1825,15 @@ export function UserProfile() {
                         }
                     }}
                 />
-                <label htmlFor="resume-upload" className="cursor-pointer block">
-                    <Upload className="w-10 h-10 text-gray-400 mx-auto mb-3" />
-                    <p className="text-gray-700 font-medium mb-1 text-sm">Click to upload resume</p>
-                    <p className="text-xs text-gray-500">PDF only (Max 5MB)</p>
+                <label htmlFor="resume-upload" style={{ cursor: 'pointer', display: 'block' }}>
+                    <span style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>
+                        <Upload style={{ width: 18, height: 18, color: 'var(--text-2)' }} />
+                    </span>
+                    <p style={{ margin: '0 0 2px', color: 'var(--text)', fontWeight: 600, fontSize: 15 }}>Click to upload resume</p>
+                    <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>PDF only (Max 5MB)</p>
                     {data.resumeName && (
-                        <p className="mt-3 text-blue-600 font-medium flex items-center justify-center gap-2 text-sm">
-                            <CheckCircle className="w-4 h-4" /> {data.resumeName}
+                        <p style={{ margin: '12px 0 0', color: 'var(--success-text)', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 14, overflowWrap: 'anywhere' }}>
+                            <CheckCircle style={{ width: 16, height: 16, flexShrink: 0 }} /> {data.resumeName}
                         </p>
                     )}
                 </label>
@@ -1863,17 +1843,18 @@ export function UserProfile() {
 
     const renderLinks = () => {
         if (!isEditMode) {
+            const linkRow: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', border: '1px solid var(--border)', borderRadius: 10, textDecoration: 'none', minWidth: 0 };
             return (
-                <div className="space-y-3">
+                <div style={{ display: 'grid', gap: 10 }}>
                     {data.githubUrl && (
                         <a
                             href={data.githubUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors group"
+                            style={linkRow}
                         >
-                            <Github className="w-5 h-5 text-gray-700" />
-                            <span className="text-blue-600 group-hover:underline font-medium text-sm">{data.githubUrl}</span>
+                            <Github style={{ width: 18, height: 18, color: 'var(--text-2)', flexShrink: 0 }} />
+                            <span style={{ color: 'var(--accent-text)', fontWeight: 500, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{data.githubUrl}</span>
                         </a>
                     )}
                     {data.linkedinUrl && (
@@ -1881,13 +1862,13 @@ export function UserProfile() {
                             href={data.linkedinUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors group"
+                            style={linkRow}
                         >
-                            <Linkedin className="w-5 h-5 text-blue-600" />
-                            <span className="text-blue-600 group-hover:underline font-medium text-sm">{data.linkedinUrl}</span>
+                            <Linkedin style={{ width: 18, height: 18, color: 'var(--text-2)', flexShrink: 0 }} />
+                            <span style={{ color: 'var(--accent-text)', fontWeight: 500, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{data.linkedinUrl}</span>
                         </a>
                     )}
-                    {!data.githubUrl && !data.linkedinUrl && <p className="text-gray-500 italic text-sm">No links added yet.</p>}
+                    {!data.githubUrl && !data.linkedinUrl && <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 14 }}>No links added yet.</p>}
                 </div>
             );
         }
@@ -1895,9 +1876,9 @@ export function UserProfile() {
         return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div>
-                    <label style={{ display: 'flex', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px', alignItems: 'center', gap: '6px' }}>
+                    <label style={{ display: 'flex', fontSize: '14px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '8px', alignItems: 'center', gap: '6px' }}>
                         <Github style={{ width: '16px', height: '16px' }} /> GitHub URL
-                        <span style={{ color: '#9ca3af', fontSize: '12px', fontWeight: 'normal' }}>(Must start with https://)</span>
+                        <span style={{ color: 'var(--text-subtle)', fontSize: '12px', fontWeight: 'normal' }}>(Must start with https://)</span>
                     </label>
                     <input
                         type="url"
@@ -1918,20 +1899,20 @@ export function UserProfile() {
                         style={{
                             width: '100%',
                             padding: '10px 14px',
-                            background: '#ffffff',
-                            border: errors.githubUrl ? '2px solid #ef4444' : '1px solid #d1d5db',
+                            background: 'var(--surface)',
+                            border: errors.githubUrl ? '2px solid #ef4444' : '1px solid var(--border-strong)',
                             borderRadius: '8px',
                             fontSize: '14px',
-                            color: '#111827',
+                            color: 'var(--text)',
                             outline: 'none'
                         }}
                     />
-                    {errors.githubUrl && <p style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>⚠️ {errors.githubUrl}</p>}
+                    {errors.githubUrl && <p style={{ color: 'var(--danger-text)', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>{errors.githubUrl}</p>}
                 </div>
                 <div>
-                    <label style={{ display: 'flex', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px', alignItems: 'center', gap: '6px' }}>
+                    <label style={{ display: 'flex', fontSize: '14px', fontWeight: '500', color: 'var(--text-2)', marginBottom: '8px', alignItems: 'center', gap: '6px' }}>
                         <Linkedin style={{ width: '16px', height: '16px' }} /> LinkedIn URL
-                        <span style={{ color: '#9ca3af', fontSize: '12px', fontWeight: 'normal' }}>(Must start with https://)</span>
+                        <span style={{ color: 'var(--text-subtle)', fontSize: '12px', fontWeight: 'normal' }}>(Must start with https://)</span>
                     </label>
                     <input
                         type="url"
@@ -1952,100 +1933,115 @@ export function UserProfile() {
                         style={{
                             width: '100%',
                             padding: '10px 14px',
-                            background: '#ffffff',
-                            border: errors.linkedinUrl ? '2px solid #ef4444' : '1px solid #d1d5db',
+                            background: 'var(--surface)',
+                            border: errors.linkedinUrl ? '2px solid #ef4444' : '1px solid var(--border-strong)',
                             borderRadius: '8px',
                             fontSize: '14px',
-                            color: '#111827',
+                            color: 'var(--text)',
                             outline: 'none'
                         }}
                     />
-                    {errors.linkedinUrl && <p style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>⚠️ {errors.linkedinUrl}</p>}
+                    {errors.linkedinUrl && <p style={{ color: 'var(--danger-text)', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>{errors.linkedinUrl}</p>}
                 </div>
             </div>
         );
     };
 
     return (
-        <div style={{
+        <div data-app-shell="candidate" className="up-scope" style={{
             minHeight: '100vh',
-            background: 'linear-gradient(to bottom right, #f8fafc, #dbeafe)',
-            color: '#111827'
+            background: 'var(--bg)',
+            color: 'var(--text)'
         }}>
+            <style>{`
+                .up-scope main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+                .up-scope main select {
+                    height: 40px !important;
+                    padding-top: 0 !important;
+                    padding-bottom: 0 !important;
+                    border-radius: 10px !important;
+                    border: 1px solid var(--border-strong) !important;
+                    font-size: 15px !important;
+                    box-sizing: border-box !important;
+                }
+                .up-scope main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not(:disabled),
+                .up-scope main select,
+                .up-scope main textarea { background: var(--surface) !important; color: var(--text) !important; }
+                .up-scope main textarea {
+                    border-radius: 10px !important;
+                    border: 1px solid var(--border-strong) !important;
+                    font-size: 15px !important;
+                    box-sizing: border-box !important;
+                }
+                .up-scope main input[type="file"] {
+                    border-radius: 10px !important;
+                    border: 1px dashed var(--border-strong) !important;
+                    padding: 8px 10px !important;
+                    font-size: 14px !important;
+                }
+                .up-scope .up-row + .up-row { border-top: 1px solid var(--border); }
+                .up-scope main label { font-size: 13px !important; font-weight: 500 !important; color: var(--text-2) !important; }
+                .up-scope main input::placeholder, .up-scope main textarea::placeholder { color: var(--text-subtle); }
+                @media (max-width: 640px) {
+                    .up-scope main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+                    .up-scope main select, .up-scope main textarea { font-size: 16px !important; }
+                    .up-scope .up-edit-label { display: none; }
+                }
+                @media (max-width: 480px) {
+                    .up-scope .up-title { display: none; }
+                }
+            `}</style>
             {/* Header */}
             <div style={{
                 position: 'sticky',
                 top: 0,
                 zIndex: 10,
-                background: 'rgba(245, 247, 250, 0.92)',
+                background: 'var(--surface-glass)',
                 backdropFilter: 'blur(16px)',
-                borderBottom: '1px solid #E5E7EB'
+                borderBottom: '1px solid var(--border)'
             }}>
                 <div style={{
-                    maxWidth: 1360,
+                    maxWidth: 928,
                     margin: '0 auto',
-                    padding: '16px 32px',
+                    height: 64,
+                    padding: '0 clamp(16px, 4vw, 24px)',
+                    boxSizing: 'border-box',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    gap: 24
+                    gap: 12
                 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                        <div style={{ 
-                            width: 40,
-                            height: 40,
-                            background: '#0052FF', 
-                            borderRadius: 12, 
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxShadow: '0 10px 25px rgba(0, 82, 255, 0.45)'
-                        }}>
-                            <User style={{ width: 22, height: 22, color: '#ffffff' }} />
-                        </div>
-                        <div>
-                            <p style={{
-                                fontSize: 12,
-                                letterSpacing: 2,
-                                textTransform: 'uppercase',
-                                fontWeight: 500,
-                                color: '#6B7280',
-                                margin: 0
-                            }}>
-                                Prism · Candidate
-                            </p>
-                            <h1 style={{ fontSize: 22, fontWeight: 700, color: '#111827', margin: '4px 0 0', lineHeight: 1.2 }}>
-                                Candidate Profile
-                            </h1>
-                        </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                        <BrandMark size={32} radius={8} className="page-brand" />
+                        <h1 className="up-title" style={{ fontSize: 17, fontWeight: 650, color: 'var(--text)', margin: 0, lineHeight: 1.2, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            Candidate profile
+                        </h1>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         {!isEditMode ? (
                             <button
                                 onClick={() => setIsEditMode(true)}
+                                aria-label="Edit Profile"
                                 style={{
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 8,
-                                    padding: '9px 18px',
-                                    borderRadius: 999,
+                                    height: 40,
+                                    padding: '0 14px',
+                                    borderRadius: 10,
                                     fontWeight: 600,
-                                    fontSize: 13,
-                                    letterSpacing: 0.3,
-                                    textTransform: 'uppercase',
-                                    color: '#ffffff',
-                                    background: '#0052FF',
-                                    border: 'none',
+                                    fontSize: 14,
+                                    color: 'var(--text)',
+                                    background: editHovered ? 'var(--surface-3)' : 'var(--surface)',
+                                    border: '1px solid var(--border-strong)',
                                     cursor: 'pointer',
-                                    boxShadow: '0 12px 30px rgba(0, 82, 255, 0.35)',
-                                    transition: 'background 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out',
-                                    transform: editHovered ? 'translateY(-1px)' : 'translateY(0)'
+                                    whiteSpace: 'nowrap'
                                 }}
                                 onMouseEnter={() => setEditHovered(true)}
                                 onMouseLeave={() => setEditHovered(false)}
                             >
                                 <Pencil style={{ width: 14, height: 14 }} />
-                                Edit Profile
+                                <span className="up-edit-label">Edit Profile</span>
                             </button>
                         ) : (
                             <button
@@ -2055,31 +2051,20 @@ export function UserProfile() {
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 8,
-                                    padding: '9px 18px',
-                                    borderRadius: 999,
+                                    height: 40,
+                                    padding: '0 14px',
+                                    borderRadius: 10,
                                     fontWeight: 600,
-                                    fontSize: 13,
-                                    letterSpacing: 0.3,
-                                    textTransform: 'uppercase',
+                                    fontSize: 14,
                                     color: '#ffffff',
-                                    background: loading ? '#16A34A' : '#059669',
+                                    background: 'var(--cta)',
                                     border: 'none',
                                     cursor: loading ? 'not-allowed' : 'pointer',
-                                    opacity: loading ? 0.5 : 1,
-                                    boxShadow: '0 10px 25px rgba(5, 150, 105, 0.35)',
-                                    transition: 'background 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out',
-                                    transform: 'translateY(0)'
+                                    opacity: loading ? 0.6 : 1,
+                                    whiteSpace: 'nowrap'
                                 }}
-                                onMouseEnter={(e) => {
-                                    if (!loading) {
-                                        setEditHovered(true);
-                                        e.currentTarget.style.transform = 'translateY(-2px)';
-                                    }
-                                }}
-                                onMouseLeave={(e) => {
-                                    setEditHovered(false);
-                                    e.currentTarget.style.transform = 'translateY(0)';
-                                }}
+                                onMouseEnter={() => { if (!loading) setEditHovered(true); }}
+                                onMouseLeave={() => setEditHovered(false)}
                             >
                                 {loading ? (
                                     <>
@@ -2101,8 +2086,10 @@ export function UserProfile() {
                                 )}
                             </button>
                         )}
+                        <ThemeToggle />
                         <button
                             data-menu-button
+                            aria-label="Open menu"
                             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                             style={{
                                 display: 'flex',
@@ -2110,14 +2097,12 @@ export function UserProfile() {
                                 justifyContent: 'center',
                                 width: 40,
                                 height: 40,
-                                borderRadius: 999,
+                                borderRadius: 10,
                                 fontWeight: 500,
-                                color: '#111827',
-                                background: menuHovered ? '#EEF2FF' : '#FFFFFF',
-                                border: '1px solid #E5E7EB',
+                                color: 'var(--text)',
+                                background: menuHovered ? 'var(--surface-3)' : 'var(--surface)',
+                                border: '1px solid var(--border)',
                                 cursor: 'pointer',
-                                boxShadow: '0 4px 10px rgba(15, 23, 42, 0.08)',
-                                transition: 'background 200ms ease-out, border-color 200ms ease-out'
                             }}
                             onMouseEnter={() => setMenuHovered(true)}
                             onMouseLeave={() => setMenuHovered(false)}
@@ -2154,8 +2139,8 @@ export function UserProfile() {
                     left: 0,
                     height: '100vh',
                     width: 260,
-                    background: '#ffffff',
-                    boxShadow: '16px 0 45px rgba(15, 23, 42, 0.18)',
+                    background: 'var(--surface)',
+                    boxShadow: isSidebarOpen ? 'var(--shadow-lg)' : 'none',
                     zIndex: 40,
                     transform: isSidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
                     transition: 'transform 0.22s ease-out',
@@ -2167,29 +2152,13 @@ export function UserProfile() {
                 {/* Sidebar Header */}
                 <div style={{
                     padding: '20px 20px 16px',
-                    borderBottom: '1px solid #e2e8f0',
+                    borderBottom: '1px solid var(--border)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    background: '#ffffff'
+                    background: 'var(--surface)'
                 }}>
-                    <div>
-                        <h2 style={{
-                            fontSize: 18,
-                            fontWeight: 700,
-                            color: '#0f172a',
-                            margin: 0
-                        }}>
-                            Navigation
-                        </h2>
-                        <p style={{
-                            fontSize: 13,
-                            color: '#4B5563',
-                            margin: '4px 0 0 0'
-                        }}>
-                            Move across Prism
-                        </p>
-                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><BrandMark size={32} radius={8} /><div><p style={{ fontSize: 15, fontWeight: 700, color: 'inherit', margin: 0, lineHeight: 1.2 }}>PRISM</p><p style={{ fontSize: 12, margin: 0, opacity: 0.7 }}>by ApexNeural</p></div></div>
                     <button
                         onClick={() => setIsSidebarOpen(false)}
                         style={{
@@ -2199,15 +2168,15 @@ export function UserProfile() {
                             width: 30,
                             height: 30,
                             borderRadius: 999,
-                            border: '1px solid #E5E7EB',
-                            background: '#F9FAFB',
+                            border: '1px solid var(--border)',
+                            background: 'var(--surface-2)',
                             cursor: 'pointer',
                             transition: 'background 0.15s ease'
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = '#e2e8f0'}
-                        onMouseLeave={(e) => e.currentTarget.style.background = '#f1f5f9'}
+                        onMouseEnter={(e) => e.currentTarget.style.background = 'var(--surface-4)'}
+                        onMouseLeave={(e) => e.currentTarget.style.background = 'var(--surface-3)'}
                     >
-                        <X style={{ width: '18px', height: '18px', color: '#64748b' }} />
+                        <X style={{ width: '18px', height: '18px', color: 'var(--text-muted)' }} />
                     </button>
                 </div>
 
@@ -2217,6 +2186,7 @@ export function UserProfile() {
                     padding: '16px 0'
                 }}>
                     <button
+                        aria-current="page"
                         onClick={() => {
                             navigate('/user-profile');
                             setIsSidebarOpen(false);
@@ -2232,21 +2202,21 @@ export function UserProfile() {
                             cursor: 'pointer',
                             fontSize: '15px',
                             fontWeight: '500',
-                            color: '#1e293b',
+                            color: 'var(--text)',
                             transition: 'all 0.15s ease',
                             textAlign: 'left',
                             borderLeft: '3px solid transparent'
                         }}
                         onMouseEnter={(e) => {
-                            e.currentTarget.style.background = '#f1f5f9';
-                            e.currentTarget.style.borderLeftColor = '#2563eb';
+                            e.currentTarget.style.background = 'var(--surface-3)';
+                            e.currentTarget.style.borderLeftColor = 'var(--accent)';
                         }}
                         onMouseLeave={(e) => {
                             e.currentTarget.style.background = 'transparent';
                             e.currentTarget.style.borderLeftColor = 'transparent';
                         }}
                     >
-                        <UserCircle style={{ width: '20px', height: '20px', color: '#2563eb' }} />
+                        <UserCircle style={{ width: '20px', height: '20px', color: 'var(--accent-text)' }} />
                         Profile
                     </button>
                     <button
@@ -2265,21 +2235,21 @@ export function UserProfile() {
                             cursor: 'pointer',
                             fontSize: '15px',
                             fontWeight: '500',
-                            color: '#1e293b',
+                            color: 'var(--text)',
                             transition: 'all 0.15s ease',
                             textAlign: 'left',
                             borderLeft: '3px solid transparent'
                         }}
                         onMouseEnter={(e) => {
-                            e.currentTarget.style.background = '#f1f5f9';
-                            e.currentTarget.style.borderLeftColor = '#2563eb';
+                            e.currentTarget.style.background = 'var(--surface-3)';
+                            e.currentTarget.style.borderLeftColor = 'var(--accent)';
                         }}
                         onMouseLeave={(e) => {
                             e.currentTarget.style.background = 'transparent';
                             e.currentTarget.style.borderLeftColor = 'transparent';
                         }}
                     >
-                        <Briefcase style={{ width: '20px', height: '20px', color: '#2563eb' }} />
+                        <Briefcase style={{ width: '20px', height: '20px', color: 'var(--accent-text)' }} />
                         Jobs
                     </button>
                 </div>
@@ -2287,7 +2257,7 @@ export function UserProfile() {
                 {/* Sidebar Footer with Logout */}
                 <div style={{
                     padding: '16px 0',
-                    borderTop: '1px solid #e2e8f0',
+                    borderTop: '1px solid var(--border)',
                     marginTop: 'auto'
                 }}>
                     <button
@@ -2306,13 +2276,13 @@ export function UserProfile() {
                             cursor: 'pointer',
                             fontSize: '15px',
                             fontWeight: '500',
-                            color: '#dc2626',
+                            color: 'var(--danger-text)',
                             transition: 'all 0.15s ease',
                             textAlign: 'left',
                             borderLeft: '3px solid transparent'
                         }}
                         onMouseEnter={(e) => {
-                            e.currentTarget.style.background = '#fef2f2';
+                            e.currentTarget.style.background = 'var(--surface-2)';
                             e.currentTarget.style.borderLeftColor = '#dc2626';
                         }}
                         onMouseLeave={(e) => {
@@ -2320,7 +2290,7 @@ export function UserProfile() {
                             e.currentTarget.style.borderLeftColor = 'transparent';
                         }}
                     >
-                        <LogOut style={{ width: 20, height: 20, color: '#dc2626' }} />
+                        <LogOut style={{ width: 20, height: 20, color: 'var(--danger-text)' }} />
                         Logout
                     </button>
                 </div>
@@ -2366,11 +2336,11 @@ export function UserProfile() {
                         display: 'flex',
                         alignItems: 'center',
                         gap: 8,
-                        boxShadow: '0 18px 45px rgba(15, 23, 42, 0.12)',
-                        background: message.type === 'success' ? '#ECFDF3' : '#FEF2F2',
-                        color: message.type === 'success' ? '#166534' : '#B91C1C',
+                        boxShadow: 'var(--shadow-lg)',
+                        background: message.type === 'success' ? 'var(--success-soft)' : 'var(--danger-soft)',
+                        color: message.type === 'success' ? 'var(--success-text)' : 'var(--danger-text)',
                         border: `1px solid ${
-                            message.type === 'success' ? '#BBF7D0' : '#FCA5A5'
+                            message.type === 'success' ? 'var(--success-border)' : 'var(--danger-border)'
                         }`
                     }}>
                         {message.type === 'success' ? (
@@ -2398,23 +2368,30 @@ export function UserProfile() {
 
             {/* Loading State */}
             {isLoading ? (
-                <div style={{ maxWidth: 1360, margin: '0 auto', padding: '64px 32px' }}>
+                <div style={{ maxWidth: 928, margin: '0 auto', padding: '64px 24px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                         <div style={{
-                            width: '60px',
-                            height: '60px',
-                            border: '5px solid #667eea',
-                            borderTop: '5px solid transparent',
+                            width: 32,
+                            height: 32,
+                            border: '3px solid var(--border-strong)',
+                            borderTop: '3px solid var(--accent)',
                             borderRadius: '50%',
                             animation: 'spin 1s linear infinite',
-                            marginBottom: '20px'
+                            marginBottom: 16
                         }}></div>
-                        <p style={{ color: '#6b7280', fontSize: 14, fontWeight: 500 }}>Loading your profile...</p>
+                        <p style={{ color: 'var(--text-muted)', fontSize: 15, fontWeight: 500 }}>Loading your profile...</p>
                     </div>
                 </div>
             ) : (
                 /* Content */
-                <div style={{ maxWidth: 1360, margin: '0 auto', padding: '24px 32px 40px' }}>
+                <main style={{ maxWidth: 928, margin: '0 auto', padding: '28px clamp(16px, 4vw, 24px) 56px', boxSizing: 'border-box' }}>
+                    <div style={{ marginBottom: 20 }}>
+                        <h2 style={{ fontSize: 22, fontWeight: 650, letterSpacing: '-0.015em', margin: 0, color: 'var(--text)' }}>
+                            {isEditMode ? 'Edit your profile' : 'Your profile'}
+                        </h2>
+                        <p style={{ margin: '4px 0 0', fontSize: 15, color: 'var(--text-muted)' }}>The details employers see when you apply</p>
+                    </div>
+
                     <SectionCard title="Basic Information">
                         {renderBasicInfo()}
                     </SectionCard>
@@ -2446,7 +2423,8 @@ export function UserProfile() {
                     <SectionCard title="Social Links" icon={Globe}>
                         {renderLinks()}
                     </SectionCard>
-                </div>
+
+                </main>
             )}
         </div>
     );

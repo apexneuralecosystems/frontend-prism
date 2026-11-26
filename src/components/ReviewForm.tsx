@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { CheckCircle, XCircle, UserCheck, FileText, Mail, User, Calendar } from 'lucide-react';
+import { CheckCircle, XCircle, UserCheck, FileText, Mail, User } from 'lucide-react';
 import { API_BASE_URL, getStorageUrl } from '../config/api';
+import { BrandMark } from './BrandMark';
 
 export function ReviewForm() {
     const [searchParams] = useSearchParams();
@@ -84,127 +85,117 @@ export function ReviewForm() {
         }
     };
 
+    const disabledDecision = !!reviewData?.already_submitted;
+    const decisionOptions = [
+        { value: 'selected', label: 'Selected', hint: 'Candidate is selected for the position', Icon: CheckCircle, color: 'var(--success-text)' },
+        { value: 'selected_for_interview', label: 'Interview', hint: 'Candidate should proceed to interview rounds', Icon: UserCheck, color: 'var(--accent-text)' },
+        { value: 'rejected', label: 'Rejected', hint: 'Candidate is not suitable for this position', Icon: XCircle, color: 'var(--danger-text)' },
+    ];
+    const card: React.CSSProperties = { background: 'var(--surface)', borderRadius: '12px', border: '1px solid var(--border)', boxShadow: 'var(--shadow-xs)' };
+    const sectionTitle: React.CSSProperties = { fontSize: '15px', fontWeight: 600, color: 'var(--text)', margin: 0 };
+    const spinStyle = (
+        <style>{`
+            @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+        `}</style>
+    );
+    const brandBar = (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '28px' }}>
+            <BrandMark size={28} radius={7} />
+            <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text)' }}>PRISM</span>
+        </div>
+    );
+
     if (loading) {
         return (
-            <div style={{ minHeight: '100vh', background: 'linear-gradient(to bottom right, #f8fafc, #e0f2fe)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
                 <div style={{ textAlign: 'center' }}>
-                    <div style={{ 
-                        width: '48px', 
-                        height: '48px', 
-                        border: '4px solid #2563eb', 
-                        borderTop: '4px solid transparent', 
-                        borderRadius: '50%', 
-                        animation: 'spin 1s linear infinite',
-                        margin: '0 auto 16px'
+                    <div style={{
+                        width: '28px',
+                        height: '28px',
+                        border: '2px solid var(--border-strong)',
+                        borderTop: '2px solid var(--accent)',
+                        borderRadius: '50%',
+                        animation: 'spin 0.9s linear infinite',
+                        margin: '0 auto 14px'
                     }}></div>
-                    <p style={{ color: '#475569', fontSize: '16px', fontWeight: '500' }}>Loading review request...</p>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '14px', fontWeight: 500, margin: 0 }}>Loading review request...</p>
                 </div>
+                {spinStyle}
             </div>
         );
     }
 
     if (!reviewData) {
         return (
-            <div style={{ minHeight: '100vh', background: 'linear-gradient(to bottom right, #f8fafc, #e0f2fe)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ 
-                    background: '#ffffff', 
-                    padding: '40px', 
-                    borderRadius: '12px', 
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
-                    textAlign: 'center',
-                    maxWidth: '500px'
-                }}>
-                    <XCircle style={{ width: '64px', height: '64px', color: '#dc2626', margin: '0 auto 16px' }} />
-                    <h2 style={{ color: '#1e293b', margin: '0 0 8px 0' }}>Review Not Found</h2>
-                    <p style={{ color: '#64748b', margin: 0 }}>This review request is invalid or has expired.</p>
+            <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+                <div style={{ ...card, padding: 'clamp(24px, 6vw, 36px)', maxWidth: '440px', width: '100%' }}>
+                    <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'var(--danger-soft)', border: '1px solid var(--danger-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '18px' }}>
+                        <XCircle style={{ width: '22px', height: '22px', color: 'var(--danger-text)' }} />
+                    </div>
+                    <h2 style={{ color: 'var(--text)', margin: '0 0 6px 0', fontSize: '20px', fontWeight: 600 }}>Review Not Found</h2>
+                    <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '15px', lineHeight: 1.55 }}>This review request is invalid or has expired.</p>
                 </div>
             </div>
         );
     }
 
+    const submitDisabled = !selectedDecision || submitting || reviewData?.already_submitted;
+
     return (
-        <div style={{ minHeight: '100vh', background: 'linear-gradient(to bottom right, #f8fafc, #e0f2fe)', padding: '40px 20px' }}>
-            <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+        <div style={{ minHeight: '100vh', background: 'var(--bg)', padding: '32px 16px 56px' }}>
+            <div style={{ maxWidth: '640px', margin: '0 auto' }}>
+                {brandBar}
                 {/* Header */}
-                <div style={{ 
-                    background: 'linear-gradient(to right, #6366f1, #8b5cf6)',
-                    borderRadius: '12px',
-                    padding: '24px',
-                    marginBottom: '24px',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
-                }}>
-                    <h1 style={{ fontSize: '28px', fontWeight: '700', color: '#ffffff', margin: '0 0 8px 0' }}>
+                <div style={{ marginBottom: '24px' }}>
+                    <h1 style={{ fontSize: '26px', fontWeight: 600, letterSpacing: '-0.015em', color: 'var(--text)', margin: '0 0 6px 0' }}>
                         Candidate Review Request
                     </h1>
-                    <p style={{ fontSize: '14px', color: 'rgba(255, 255, 255, 0.9)', margin: 0 }}>
+                    <p style={{ fontSize: '15px', color: 'var(--text-muted)', margin: 0, lineHeight: 1.55 }}>
                         Please review the candidate profile and provide your decision
                     </p>
                 </div>
 
                 {/* Candidate Info Card */}
-                <div style={{ 
-                    background: '#ffffff', 
-                    borderRadius: '12px', 
-                    padding: '24px', 
-                    marginBottom: '24px',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
-                    border: '1px solid #e2e8f0'
-                }}>
-                    <h2 style={{ fontSize: '20px', fontWeight: '600', color: '#1e293b', margin: '0 0 20px 0' }}>
-                        Candidate Information
-                    </h2>
-                    
-                    <div style={{ display: 'grid', gap: '16px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                            <User style={{ width: '20px', height: '20px', color: '#64748b' }} />
-                            <div>
-                                <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8', fontWeight: '500' }}>Name</p>
-                                <p style={{ margin: 0, fontSize: '16px', color: '#1e293b', fontWeight: '600' }}>{reviewData.applicant_name}</p>
+                <div style={{ ...card, marginBottom: '16px', overflow: 'hidden' }}>
+                    <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
+                        <h2 style={sectionTitle}>Candidate Information</h2>
+                    </div>
+                    <div style={{ padding: '4px 20px' }}>
+                        {[
+                            { Icon: User, label: 'Name', value: reviewData.applicant_name },
+                            { Icon: Mail, label: 'Email', value: reviewData.applicant_email },
+                        ].map(({ Icon, label, value }, idx, arr) => (
+                            <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 0', borderBottom: idx < arr.length - 1 || reviewData.resume_url || reviewData.additional_details ? '1px solid var(--border)' : 'none' }}>
+                                <Icon style={{ width: '16px', height: '16px', color: 'var(--text-subtle)', flexShrink: 0 }} />
+                                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)', width: '64px', flexShrink: 0 }}>{label}</p>
+                                <p style={{ margin: 0, fontSize: '15px', color: 'var(--text)', fontWeight: 500, minWidth: 0, overflowWrap: 'anywhere' }}>{value}</p>
                             </div>
-                        </div>
-                        
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                            <Mail style={{ width: '20px', height: '20px', color: '#64748b' }} />
-                            <div>
-                                <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8', fontWeight: '500' }}>Email</p>
-                                <p style={{ margin: 0, fontSize: '16px', color: '#1e293b', fontWeight: '600' }}>{reviewData.applicant_email}</p>
-                            </div>
-                        </div>
+                        ))}
 
                         {reviewData.resume_url && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                <FileText style={{ width: '20px', height: '20px', color: '#64748b' }} />
-                                <div style={{ flex: 1 }}>
-                                    <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8', fontWeight: '500' }}>Resume</p>
-                                    <a 
-                                        href={getStorageUrl(reviewData.resume_url)} 
-                                        target="_blank" 
-                                        rel="noopener noreferrer"
-                                        style={{ 
-                                            color: '#2563eb',
-                                            textDecoration: 'none',
-                                            fontWeight: '500',
-                                            fontSize: '14px'
-                                        }}
-                                        onMouseEnter={(e) => e.currentTarget.style.textDecoration = 'underline'}
-                                        onMouseLeave={(e) => e.currentTarget.style.textDecoration = 'none'}
-                                    >
-                                        View Resume →
-                                    </a>
-                                </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 0', borderBottom: reviewData.additional_details ? '1px solid var(--border)' : 'none' }}>
+                                <FileText style={{ width: '16px', height: '16px', color: 'var(--text-subtle)', flexShrink: 0 }} />
+                                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)', width: '64px', flexShrink: 0 }}>Resume</p>
+                                <a
+                                    href={getStorageUrl(reviewData.resume_url)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{ color: 'var(--accent-text)', textDecoration: 'none', fontWeight: 500, fontSize: '15px' }}
+                                    onMouseEnter={(e) => e.currentTarget.style.textDecoration = 'underline'}
+                                    onMouseLeave={(e) => e.currentTarget.style.textDecoration = 'none'}
+                                >
+                                    View Resume
+                                </a>
                             </div>
                         )}
 
                         {reviewData.additional_details && (
-                            <div style={{ 
-                                marginTop: '8px',
-                                padding: '16px',
-                                background: 'linear-gradient(to bottom right, #f0f9ff, #e0f2fe)',
-                                borderRadius: '8px',
-                                border: '1px solid #bae6fd'
-                            }}>
-                                <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: '#0c4a6e', fontWeight: '600' }}>Additional Details</p>
-                                <div style={{ fontSize: '13px', lineHeight: '1.6', color: '#475569', whiteSpace: 'pre-wrap' }}>
+                            <div style={{ padding: '14px 0 16px' }}>
+                                <p style={{ margin: '0 0 6px 0', fontSize: '13px', color: 'var(--text-muted)', fontWeight: 500 }}>Additional Details</p>
+                                <div style={{ fontSize: '14px', lineHeight: 1.6, color: 'var(--text-2)', whiteSpace: 'pre-wrap', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '10px', padding: '12px 14px' }}>
                                     {reviewData.additional_details}
                                 </div>
                             </div>
@@ -213,117 +204,60 @@ export function ReviewForm() {
                 </div>
 
                 {/* Decision Form */}
-                <div style={{ 
-                    background: '#ffffff', 
-                    borderRadius: '12px', 
-                    padding: '24px',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
-                    border: '1px solid #e2e8f0'
-                }}>
-                    <h2 style={{ fontSize: '20px', fontWeight: '600', color: '#1e293b', margin: '0 0 20px 0' }}>
+                <div style={{ ...card, padding: '20px' }}>
+                    <h2 style={{ ...sectionTitle, marginBottom: '14px' }}>
                         Your Decision
                     </h2>
 
-                    <div style={{ display: 'grid', gap: '12px', marginBottom: '24px' }}>
-                        <label style={{ 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            gap: '12px',
-                            padding: '16px',
-                            border: selectedDecision === 'selected' ? '2px solid #22c55e' : '2px solid #e2e8f0',
-                            borderRadius: '8px',
-                            cursor: reviewData?.already_submitted ? 'not-allowed' : 'pointer',
-                            background: selectedDecision === 'selected' ? '#f0fdf4' : '#ffffff',
-                            opacity: reviewData?.already_submitted ? 0.6 : 1,
-                            transition: 'all 0.15s ease'
-                        }}
-                        onClick={() => !reviewData?.already_submitted && setSelectedDecision('selected')}
-                        >
-                            <input 
-                                type="radio" 
-                                name="decision" 
-                                value="selected"
-                                checked={selectedDecision === 'selected'}
-                                onChange={() => !reviewData?.already_submitted && setSelectedDecision('selected')}
-                                disabled={reviewData?.already_submitted}
-                                style={{ width: '20px', height: '20px', cursor: reviewData?.already_submitted ? 'not-allowed' : 'pointer' }}
-                            />
-                            <CheckCircle style={{ width: '24px', height: '24px', color: '#22c55e' }} />
-                            <div>
-                                <p style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#1e293b' }}>Selected</p>
-                                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#64748b' }}>Candidate is selected for the position</p>
-                            </div>
-                        </label>
-
-                        <label style={{ 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            gap: '12px',
-                            padding: '16px',
-                            border: selectedDecision === 'selected_for_interview' ? '2px solid #3b82f6' : '2px solid #e2e8f0',
-                            borderRadius: '8px',
-                            cursor: reviewData?.already_submitted ? 'not-allowed' : 'pointer',
-                            background: selectedDecision === 'selected_for_interview' ? '#eff6ff' : '#ffffff',
-                            opacity: reviewData?.already_submitted ? 0.6 : 1,
-                            transition: 'all 0.15s ease'
-                        }}
-                        onClick={() => !reviewData?.already_submitted && setSelectedDecision('selected_for_interview')}
-                        >
-                            <input 
-                                type="radio" 
-                                name="decision" 
-                                value="selected_for_interview"
-                                checked={selectedDecision === 'selected_for_interview'}
-                                onChange={() => !reviewData?.already_submitted && setSelectedDecision('selected_for_interview')}
-                                disabled={reviewData?.already_submitted}
-                                style={{ width: '20px', height: '20px', cursor: reviewData?.already_submitted ? 'not-allowed' : 'pointer' }}
-                            />
-                            <UserCheck style={{ width: '24px', height: '24px', color: '#3b82f6' }} />
-                            <div>
-                                <p style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#1e293b' }}>Interview</p>
-                                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#64748b' }}>Candidate should proceed to interview rounds</p>
-                            </div>
-                        </label>
-
-                        <label style={{ 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            gap: '12px',
-                            padding: '16px',
-                            border: selectedDecision === 'rejected' ? '2px solid #dc2626' : '2px solid #e2e8f0',
-                            borderRadius: '8px',
-                            cursor: reviewData?.already_submitted ? 'not-allowed' : 'pointer',
-                            background: selectedDecision === 'rejected' ? '#fef2f2' : '#ffffff',
-                            opacity: reviewData?.already_submitted ? 0.6 : 1,
-                            transition: 'all 0.15s ease'
-                        }}
-                        onClick={() => !reviewData?.already_submitted && setSelectedDecision('rejected')}
-                        >
-                            <input 
-                                type="radio" 
-                                name="decision" 
-                                value="rejected"
-                                checked={selectedDecision === 'rejected'}
-                                onChange={() => !reviewData?.already_submitted && setSelectedDecision('rejected')}
-                                disabled={reviewData?.already_submitted}
-                                style={{ width: '20px', height: '20px', cursor: reviewData?.already_submitted ? 'not-allowed' : 'pointer' }}
-                            />
-                            <XCircle style={{ width: '24px', height: '24px', color: '#dc2626' }} />
-                            <div>
-                                <p style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#1e293b' }}>Rejected</p>
-                                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#64748b' }}>Candidate is not suitable for this position</p>
-                            </div>
-                        </label>
+                    <div role="radiogroup" style={{ display: 'grid', gap: '8px', marginBottom: '20px' }}>
+                        {decisionOptions.map(({ value, label, hint, Icon, color }) => {
+                            const active = selectedDecision === value;
+                            return (
+                                <label
+                                    key={value}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '12px',
+                                        padding: '14px 16px',
+                                        border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+                                        boxShadow: active ? 'inset 0 0 0 1px var(--accent)' : 'none',
+                                        borderRadius: '10px',
+                                        cursor: disabledDecision ? 'not-allowed' : 'pointer',
+                                        background: active ? 'var(--accent-soft)' : 'var(--surface)',
+                                        opacity: disabledDecision ? 0.6 : 1,
+                                        transition: 'background-color 150ms ease, border-color 150ms ease'
+                                    }}
+                                    onClick={() => !reviewData?.already_submitted && setSelectedDecision(value)}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="decision"
+                                        value={value}
+                                        checked={selectedDecision === value}
+                                        onChange={() => !reviewData?.already_submitted && setSelectedDecision(value)}
+                                        disabled={reviewData?.already_submitted}
+                                        style={{ width: '16px', height: '16px', margin: 0, flexShrink: 0, cursor: disabledDecision ? 'not-allowed' : 'pointer' }}
+                                    />
+                                    <Icon style={{ width: '18px', height: '18px', color, flexShrink: 0 }} />
+                                    <div style={{ minWidth: 0 }}>
+                                        <p style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: 'var(--text)' }}>{label}</p>
+                                        <p style={{ margin: '2px 0 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>{hint}</p>
+                                    </div>
+                                </label>
+                            );
+                        })}
                     </div>
 
                     {message && (
-                        <div style={{ 
-                            padding: '12px 16px',
-                            borderRadius: '8px',
+                        <div role={message.type === 'error' ? 'alert' : 'status'} style={{
+                            padding: '12px 14px',
+                            borderRadius: '10px',
                             marginBottom: '16px',
-                            background: message.type === 'success' ? '#f0fdf4' : '#fef2f2',
-                            border: `1px solid ${message.type === 'success' ? '#86efac' : '#fca5a5'}`,
-                            color: message.type === 'success' ? '#15803d' : '#dc2626'
+                            fontSize: '14px',
+                            background: message.type === 'success' ? 'var(--success-soft)' : 'var(--danger-soft)',
+                            border: `1px solid ${message.type === 'success' ? 'var(--success-border)' : 'var(--danger-border)'}`,
+                            color: message.type === 'success' ? 'var(--success-text)' : 'var(--danger-text)'
                         }}>
                             {message.text}
                         </div>
@@ -331,14 +265,17 @@ export function ReviewForm() {
 
                     {reviewData?.already_submitted ? (
                         <div style={{
-                            padding: '16px',
-                            background: '#f0fdf4',
-                            border: '2px solid #22c55e',
-                            borderRadius: '8px',
-                            textAlign: 'center'
+                            padding: '12px 14px',
+                            background: 'var(--success-soft)',
+                            border: '1px solid var(--success-border)',
+                            borderRadius: '10px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px'
                         }}>
-                            <p style={{ margin: 0, color: '#15803d', fontWeight: '600' }}>
-                                ✓ Review already submitted: {reviewData.status === 'selected' ? 'Selected' : reviewData.status === 'rejected' ? 'Rejected' : 'Interview'}
+                            <CheckCircle style={{ width: 16, height: 16, color: 'var(--success-text)', flexShrink: 0 }} />
+                            <p style={{ margin: 0, color: 'var(--success-text)', fontWeight: 600, fontSize: '14px' }}>
+                                Review already submitted: {reviewData.status === 'selected' ? 'Selected' : reviewData.status === 'rejected' ? 'Rejected' : 'Interview'}
                             </p>
                         </div>
                     ) : (
@@ -347,46 +284,32 @@ export function ReviewForm() {
                             disabled={!selectedDecision || submitting || reviewData?.already_submitted}
                             style={{
                                 width: '100%',
-                                padding: '14px 24px',
-                                fontSize: '16px',
-                                fontWeight: '600',
-                                color: '#ffffff',
-                                background: (!selectedDecision || submitting || reviewData?.already_submitted) 
-                                    ? '#cbd5e1' 
-                                    : 'linear-gradient(to right, #2563eb, #1d4ed8)',
+                                height: '40px',
+                                padding: '0 16px',
+                                fontSize: '14px',
+                                fontWeight: 600,
+                                color: submitDisabled ? 'var(--text-muted)' : 'var(--primary-contrast)',
+                                background: submitDisabled ? 'var(--surface-4)' : 'var(--primary)',
                                 border: 'none',
-                                borderRadius: '8px',
-                                cursor: (!selectedDecision || submitting || reviewData?.already_submitted) ? 'not-allowed' : 'pointer',
-                                transition: 'all 0.15s ease',
-                                boxShadow: (!selectedDecision || submitting || reviewData?.already_submitted) 
-                                    ? 'none' 
-                                    : '0 4px 12px rgba(37, 99, 235, 0.3)'
+                                borderRadius: '10px',
+                                cursor: submitDisabled ? 'not-allowed' : 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '8px'
                             }}
-                            onMouseEnter={(e) => {
-                                if (selectedDecision && !submitting && !reviewData?.already_submitted) {
-                                    e.currentTarget.style.transform = 'translateY(-2px)';
-                                    e.currentTarget.style.boxShadow = '0 6px 16px rgba(37, 99, 235, 0.4)';
-                                }
-                            }}
-                            onMouseLeave={(e) => {
-                                if (selectedDecision && !submitting && !reviewData?.already_submitted) {
-                                    e.currentTarget.style.transform = 'translateY(0)';
-                                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(37, 99, 235, 0.3)';
-                                }
-                            }}
+                            onMouseEnter={(e) => { if (!submitDisabled) e.currentTarget.style.background = 'var(--primary-hover)'; }}
+                            onMouseLeave={(e) => { if (!submitDisabled) e.currentTarget.style.background = 'var(--primary)'; }}
                         >
                             {submitting ? (
                                 <>
-                                    <div style={{ 
-                                        display: 'inline-block',
-                                        width: '16px', 
-                                        height: '16px', 
-                                        border: '2px solid #ffffff', 
-                                        borderTop: '2px solid transparent', 
-                                        borderRadius: '50%', 
-                                        animation: 'spin 1s linear infinite',
-                                        marginRight: '8px',
-                                        verticalAlign: 'middle'
+                                    <div style={{
+                                        width: '14px',
+                                        height: '14px',
+                                        border: '2px solid var(--border-strong)',
+                                        borderTop: '2px solid var(--text-muted)',
+                                        borderRadius: '50%',
+                                        animation: 'spin 1s linear infinite'
                                     }}></div>
                                     Submitting...
                                 </>
@@ -398,14 +321,7 @@ export function ReviewForm() {
                 </div>
             </div>
 
-            {/* Add keyframe animations */}
-            <style>{`
-                @keyframes spin {
-                    from { transform: rotate(0deg); }
-                    to { transform: rotate(360deg); }
-                }
-            `}</style>
+            {spinStyle}
         </div>
     );
 }
-

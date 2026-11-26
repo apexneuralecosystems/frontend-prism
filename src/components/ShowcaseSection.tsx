@@ -1,4 +1,4 @@
-import { CheckCircle2 } from "lucide-react";
+import { Check, CheckCircle2 } from "lucide-react";
 
 const highlights = [
   "Analyze 100+ resumes in minutes",
@@ -7,74 +7,88 @@ const highlights = [
   "Real-time collaboration tools"
 ];
 
+const stages: [string, number][] = [['Screening', 24], ['Interviews', 9], ['HR decision', 3], ['Offer', 1]];
+const rows: [string, string, string][] = [['Ananya Rao', 'AI score 92', 'Strong match'], ['Rahul Mehta', 'AI score 87', 'Interview'], ['Sneha Iyer', 'AI score 81', 'Review']];
+
+const showcaseCss = `
+[data-landing] .lp-pipe-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+[data-landing] .lp-pipe-stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 18px 20px 6px; }
+[data-landing] .lp-pipe-stage { border-top: 2px solid var(--border); padding-top: 10px; min-width: 0; }
+[data-landing] .lp-pipe-stage.on { border-top-color: var(--accent); }
+[data-landing] .lp-pipe-stage span { display: block; font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-landing] .lp-pipe-stage b { font-size: 20px; font-weight: 600; color: var(--text); }
+[data-landing] .lp-pipe-rows { padding: 8px 20px 4px; }
+[data-landing] .lp-pipe-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+[data-landing] .lp-pipe-row:first-child { border-top: none; }
+[data-landing] .lp-pipe-foot { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface-2); }
+[data-landing] .lp-pipe-foot svg { width: 18px; height: 18px; color: var(--accent-text); }
+[data-landing] .lp-checks { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 14px; }
+[data-landing] .lp-checks li { display: flex; align-items: center; gap: 12px; font-size: 16px; color: var(--text); }
+[data-landing] .lp-check { width: 22px; height: 22px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-text); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+[data-landing] .lp-check svg { width: 13px; height: 13px; }
+@media (max-width: 640px) {
+  [data-landing] .lp-pipe-head, [data-landing] .lp-pipe-stages, [data-landing] .lp-pipe-rows, [data-landing] .lp-pipe-foot { padding-left: 16px; padding-right: 16px; }
+  [data-landing] .lp-pipe-score { display: none; }
+}
+`;
+
 export function ShowcaseSection() {
   return (
-    <section className="py-20 bg-gradient-to-br from-[#F8FAFC] to-white">
-      <div className="max-w-[1440px] mx-auto px-20">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          {/* Left - Image */}
-          <div className="relative">
-            <div className="rounded-2xl overflow-hidden shadow-2xl">
-              <img 
-                src="https://images.unsplash.com/photo-1630283017802-785b7aff9aac?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBvZmZpY2UlMjB3b3Jrc3BhY2V8ZW58MXx8fHwxNzYwMDc2ODkzfDA&ixlib=rb-4.1.0&q=80&w=1080"
-                alt="Modern Workspace with PRISM"
-                className="w-full h-auto object-cover"
-              />
+    <section className="lp-section">
+      <style>{showcaseCss}</style>
+      <div className="lp-wrap lp-grid-2">
+        {/* Left: pipeline preview */}
+        <div className="lp-mock" aria-label="PRISM hiring pipeline preview">
+          <div className="lp-pipe-head">
+            <div style={{ minWidth: 0 }}>
+              <p className="lp-mock-title">Senior React Developer</p>
+              <p className="lp-mock-sub">Hiring pipeline</p>
             </div>
-            
-            {/* Floating Stats Card */}
-            <div className="absolute -bottom-6 -right-6 bg-white rounded-xl shadow-2xl p-6 border border-gray-100">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-gradient-to-br from-[#0052FF] to-[#00A3FF] rounded-full flex items-center justify-center">
-                  <CheckCircle2 className="w-8 h-8 text-white" />
-                </div>
-                <div>
-                  <p className="text-[1.75rem] text-[#0052FF]" style={{ fontWeight: 700 }}>99.2%</p>
-                  <p className="text-sm text-[#4A5568]">Accuracy Rate</p>
-                </div>
-              </div>
-            </div>
+            <span className="lp-pill lp-pill-accent">Live</span>
           </div>
-          
-          {/* Right - Content */}
-          <div className="space-y-6">
-            <div className="inline-block bg-[#E6ECFF] text-[#0052FF] px-4 py-2 rounded-full text-sm" style={{ fontWeight: 600 }}>
-              Trusted by Leading Companies
-            </div>
-            
-            <h2 className="text-[2.5rem] text-[#1E1E1E]" style={{ fontWeight: 700 }}>
-              Transform Your Recruitment Process with PRISM
-            </h2>
-            
-            <p className="text-[1.125rem] text-[#4A5568] leading-relaxed">
-              Join hundreds of companies using ApexNeural's PRISM platform — Precision Recruitment Intelligence & Selection Mechanism — to make data-driven hiring decisions faster and more accurately.
+          <div className="lp-pipe-stages lp-tnum">
+            {stages.map(([n, c], idx) => (
+              <div key={n} className={`lp-pipe-stage${idx < 2 ? ' on' : ''}`}>
+                <span>{n}</span>
+                <b>{c}</b>
+              </div>
+            ))}
+          </div>
+          <div className="lp-pipe-rows">
+            {rows.map(([n, sc, st]) => (
+              <div key={n} className="lp-pipe-row">
+                <div className="lp-avatar" style={{ width: 32, height: 32, fontSize: 12 }}>{n.split(' ').map((p) => p[0]).join('')}</div>
+                <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{n}</div>
+                <div className="lp-pipe-score lp-tnum" style={{ fontSize: 13, color: 'var(--text-muted)' }}>{sc}</div>
+                <span className="lp-pill lp-pill-neutral">{st}</span>
+              </div>
+            ))}
+          </div>
+          <div className="lp-pipe-foot">
+            <CheckCircle2 />
+            <p style={{ margin: 0, fontSize: 14, color: 'var(--text-muted)' }}>
+              <b className="lp-tnum" style={{ color: 'var(--text)', fontWeight: 600 }}>99.2%</b> Accuracy Rate
             </p>
-            
-            <div className="space-y-4 pt-4">
-              {highlights.map((highlight, index) => (
-                <div key={index} className="flex items-center gap-3">
-                  <div className="flex-shrink-0 w-6 h-6 bg-[#0052FF] rounded-full flex items-center justify-center">
-                    <CheckCircle2 className="w-4 h-4 text-white" />
-                  </div>
-                  <p className="text-[1rem] text-[#1E1E1E]" style={{ fontWeight: 500 }}>
-                    {highlight}
-                  </p>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
+
+        {/* Right: message */}
+        <div>
+          <div className="lp-label">Trusted by leading companies</div>
+          <h2 className="lp-h2">Transform your recruitment process with PRISM</h2>
+          <p className="lp-lead">
+            Join hundreds of companies using ApexNeural's PRISM platform, Precision Recruitment Intelligence & Selection Mechanism, to make data-driven hiring decisions faster and more accurately.
+          </p>
+          <ul className="lp-checks">
+            {highlights.map((highlight, index) => (
+              <li key={index}>
+                <span className="lp-check"><Check /></span>
+                {highlight}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
-      
-      {/* Mobile Responsive Adjustments */}
-      <style>{`
-        @media (max-width: 1024px) {
-          .max-w-\\[1440px\\] {
-            padding-left: 2rem;
-            padding-right: 2rem;
-          }
-        }
-      `}</style>
     </section>
   );
 }

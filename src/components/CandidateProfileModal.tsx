@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL, fetchPresignedStorageUrl } from '../config/api';
 import { authenticatedFetch } from '../utils/auth';
+import { X as IcX } from 'lucide-react';
 
 /**
  * Clickable candidate name. Opens the candidate's full profile (what they filled in on PRISM)
@@ -24,7 +25,7 @@ export function SourceBadge({ source }: { source?: string }) {
     return (
         <span
             title="Where this candidate came from"
-            style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, color: '#3730a3', background: '#e0e7ff', borderRadius: 999, padding: '2px 8px', verticalAlign: 'middle', whiteSpace: 'nowrap' }}
+            style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, lineHeight: '18px', color: 'var(--accent-text)', background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: 999, padding: '0 8px', verticalAlign: 'middle', whiteSpace: 'nowrap', display: 'inline-block' }}
         >
             {SOURCE_LABELS[source]}
         </span>
@@ -87,20 +88,41 @@ type AnyRec = Record<string, any>;
 
 const sectionTitle: React.CSSProperties = {
     fontSize: 13,
-    fontWeight: 700,
-    color: '#475569',
-    textTransform: 'uppercase',
-    letterSpacing: '0.04em',
-    margin: '20px 0 8px',
+    fontWeight: 600,
+    color: 'var(--text)',
+    textTransform: 'none',
+    letterSpacing: 0,
+    margin: '22px 0 8px',
+};
+
+const listBox: React.CSSProperties = {
+    border: '1px solid var(--border)',
+    borderRadius: 10,
+    overflow: 'hidden',
 };
 
 const card: React.CSSProperties = {
-    border: '1px solid #e2e8f0',
-    borderRadius: 10,
-    padding: '10px 12px',
-    marginBottom: 8,
-    background: '#f8fafc',
+    padding: '12px 14px',
+    background: 'var(--surface)',
 };
+
+const metaRow: React.CSSProperties = {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '2px 14px',
+    fontSize: 13,
+    color: 'var(--text-muted)',
+    marginTop: 2,
+};
+
+const PROFILE_CSS = `
+.cp-dialog .cp-icon:hover { background: var(--surface-3) !important; color: var(--text) !important; }
+.cp-dialog .cp-btn { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.cp-dialog .cp-btn:hover { background: var(--surface-3); }
+.cp-dialog .cp-btn--primary { background: var(--primary); border-color: var(--primary); color: var(--primary-contrast); }
+.cp-dialog .cp-btn--primary:hover { background: var(--primary-hover); }
+.cp-dialog button:focus-visible, .cp-dialog a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+`;
 
 function fmtDate(v?: string) {
     if (!v) return '';
@@ -168,6 +190,9 @@ export function CandidateProfileModal({ jobId, email, onClose }: { jobId: string
     const certifications: AnyRec[] = Array.isArray(p.certifications) ? p.certifications : [];
     const hasResume = !!(application?.resume_url || p.resumeUrl || p.resume_url);
 
+    const initials = String(name).trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || '?';
+    const meta = [p.user_email || email, p.phone, p.location].filter(Boolean) as string[];
+
     return createPortal(
         <div
             role="dialog"
@@ -177,7 +202,8 @@ export function CandidateProfileModal({ jobId, email, onClose }: { jobId: string
             style={{
                 position: 'fixed',
                 inset: 0,
-                background: 'rgba(15, 23, 42, 0.55)',
+                background: 'rgba(10, 12, 15, 0.55)',
+                backdropFilter: 'blur(2px)',
                 zIndex: 10000,
                 display: 'flex',
                 alignItems: 'center',
@@ -185,44 +211,47 @@ export function CandidateProfileModal({ jobId, email, onClose }: { jobId: string
                 padding: 16,
             }}
         >
+            <style>{PROFILE_CSS}</style>
             <div
+                className="cp-dialog"
                 onClick={(e) => e.stopPropagation()}
                 style={{
-                    background: '#fff',
-                    borderRadius: 16,
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 12,
                     width: '100%',
-                    maxWidth: 720,
-                    maxHeight: '90vh',
+                    maxWidth: 680,
+                    maxHeight: 'calc(100vh - 32px)',
                     overflowY: 'auto',
-                    boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
-                    padding: '20px 20px 24px',
-                    color: '#1e293b',
+                    boxShadow: '0 24px 64px rgba(0, 0, 0, 0.28)',
+                    color: 'var(--text)',
                 }}
             >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-                    <div style={{ display: 'flex', gap: 14, alignItems: 'center', minWidth: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, padding: '20px 20px 16px', borderBottom: '1px solid var(--border)' }}>
+                    <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', minWidth: 0 }}>
                         <div
                             style={{
-                                width: 56,
-                                height: 56,
+                                width: 48,
+                                height: 48,
                                 borderRadius: '50%',
-                                background: '#e0e7ff',
-                                color: '#3730a3',
+                                background: 'var(--surface-3)',
+                                border: '1px solid var(--border)',
+                                color: 'var(--text-2)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                fontWeight: 700,
-                                fontSize: 22,
+                                fontWeight: 600,
+                                fontSize: 16,
                                 flexShrink: 0,
                                 overflow: 'hidden',
                             }}
                         >
-                            {photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : String(name).charAt(0).toUpperCase()}
+                            {photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initials}
                         </div>
                         <div style={{ minWidth: 0 }}>
-                            <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, overflowWrap: 'anywhere' }}>{name}</h2>
-                            <div style={{ fontSize: 13, color: '#64748b', overflowWrap: 'anywhere' }}>
-                                {[p.user_email || email, p.phone, p.location].filter(Boolean).join(' · ')}
+                            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{name}</h2>
+                            <div style={{ fontSize: 13, color: 'var(--text-muted)', overflowWrap: 'anywhere', display: 'flex', flexWrap: 'wrap', gap: '2px 14px', marginTop: 2 }}>
+                                {meta.map((m, i) => <span key={i}>{m}</span>)}
                             </div>
                         </div>
                     </div>
@@ -230,39 +259,43 @@ export function CandidateProfileModal({ jobId, email, onClose }: { jobId: string
                         type="button"
                         onClick={onClose}
                         aria-label="Close"
-                        style={{ background: '#f1f5f9', border: 'none', borderRadius: 8, width: 34, height: 34, cursor: 'pointer', fontSize: 18, flexShrink: 0 }}
+                        className="cp-icon"
+                        style={{ background: 'transparent', border: '1px solid transparent', borderRadius: 8, width: 32, height: 32, cursor: 'pointer', flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}
                     >
-                        ×
+                        <IcX style={{ width: 18, height: 18 }} />
                     </button>
                 </div>
 
-                {loading && <p style={{ color: '#64748b', marginTop: 20 }}>Loading profile…</p>}
-                {error && <p style={{ color: '#dc2626', marginTop: 20 }}>{error}</p>}
+                <div style={{ padding: '16px 20px 24px' }}>
+                {loading && <p style={{ color: 'var(--text-muted)', margin: '4px 0', fontSize: 14 }}>Loading profile…</p>}
+                {error && <p style={{ color: 'var(--danger-text)', margin: '4px 0', fontSize: 14 }}>{error}</p>}
 
                 {!loading && !error && (
                     <>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
-                            {hasResume && (
-                                <button type="button" onClick={openResume} style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}>
-                                    View resume
-                                </button>
-                            )}
-                            {p.linkedinUrl && (
-                                <a href={p.linkedinUrl} target="_blank" rel="noopener noreferrer" style={{ background: '#eff6ff', color: '#1d4ed8', borderRadius: 8, padding: '8px 14px', fontWeight: 600, fontSize: 13, textDecoration: 'none' }}>
-                                    LinkedIn
-                                </a>
-                            )}
-                            {p.githubUrl && (
-                                <a href={p.githubUrl} target="_blank" rel="noopener noreferrer" style={{ background: '#f1f5f9', color: '#0f172a', borderRadius: 8, padding: '8px 14px', fontWeight: 600, fontSize: 13, textDecoration: 'none' }}>
-                                    GitHub
-                                </a>
-                            )}
-                        </div>
+                        {(hasResume || p.linkedinUrl || p.githubUrl) && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                                {hasResume && (
+                                    <button type="button" onClick={openResume} className="cp-btn cp-btn--primary">
+                                        View resume
+                                    </button>
+                                )}
+                                {p.linkedinUrl && (
+                                    <a href={p.linkedinUrl} target="_blank" rel="noopener noreferrer" className="cp-btn">
+                                        LinkedIn
+                                    </a>
+                                )}
+                                {p.githubUrl && (
+                                    <a href={p.githubUrl} target="_blank" rel="noopener noreferrer" className="cp-btn">
+                                        GitHub
+                                    </a>
+                                )}
+                            </div>
+                        )}
 
                         {p.summary && (
                             <>
                                 <div style={sectionTitle}>About</div>
-                                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{p.summary}</p>
+                                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: 'var(--text-2)', whiteSpace: 'pre-wrap' }}>{p.summary}</p>
                             </>
                         )}
 
@@ -271,7 +304,7 @@ export function CandidateProfileModal({ jobId, email, onClose }: { jobId: string
                                 <div style={sectionTitle}>Skills</div>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                                     {skills.map((s, i) => (
-                                        <span key={i} style={{ background: '#eef2ff', color: '#3730a3', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 600 }}>{s}</span>
+                                        <span key={i} style={{ background: 'var(--surface-3)', color: 'var(--text-2)', border: '1px solid var(--border)', borderRadius: 999, padding: '3px 10px', fontSize: 13, fontWeight: 500 }}>{s}</span>
                                     ))}
                                 </div>
                             </>
@@ -280,65 +313,75 @@ export function CandidateProfileModal({ jobId, email, onClose }: { jobId: string
                         {experience.length > 0 && (
                             <>
                                 <div style={sectionTitle}>Experience</div>
-                                {experience.map((x, i) => (
-                                    <div key={x.id || i} style={card}>
-                                        <div style={{ fontWeight: 700, fontSize: 14 }}>{x.role}{x.company ? ` · ${x.company}` : ''}</div>
-                                        <div style={{ fontSize: 12, color: '#64748b' }}>
-                                            {[fmtDate(x.startDate), x.isCurrent ? 'Present' : fmtDate(x.endDate)].filter(Boolean).join(' – ')}
-                                            {x.location ? ` · ${x.location}` : ''}
+                                <div style={listBox}>
+                                    {experience.map((x, i) => (
+                                        <div key={x.id || i} style={{ ...card, borderTop: i ? '1px solid var(--border)' : 'none' }}>
+                                            <div style={{ fontWeight: 600, fontSize: 14 }}>{x.role}</div>
+                                            <div style={metaRow}>
+                                                {x.company && <span style={{ color: 'var(--text-2)' }}>{x.company}</span>}
+                                                {(x.startDate || x.endDate || x.isCurrent) && <span>{[fmtDate(x.startDate), x.isCurrent ? 'Present' : fmtDate(x.endDate)].filter(Boolean).join(' – ')}</span>}
+                                                {x.location && <span>{x.location}</span>}
+                                            </div>
+                                            {x.description && <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.55, color: 'var(--text-2)', whiteSpace: 'pre-wrap' }}>{x.description}</p>}
                                         </div>
-                                        {x.description && <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{x.description}</p>}
-                                    </div>
-                                ))}
+                                    ))}
+                                </div>
                             </>
                         )}
 
                         {education.length > 0 && (
                             <>
                                 <div style={sectionTitle}>Education</div>
-                                {education.map((x, i) => (
-                                    <div key={x.id || i} style={card}>
-                                        <div style={{ fontWeight: 700, fontSize: 14 }}>{[x.degree, x.specialization].filter(Boolean).join(', ')}</div>
-                                        <div style={{ fontSize: 13 }}>{x.institute}</div>
-                                        <div style={{ fontSize: 12, color: '#64748b' }}>
-                                            {[fmtDate(x.startDate), fmtDate(x.endDate)].filter(Boolean).join(' – ')}
-                                            {x.gradeValue ? ` · ${x.gradeType ? x.gradeType + ': ' : ''}${x.gradeValue}` : ''}
+                                <div style={listBox}>
+                                    {education.map((x, i) => (
+                                        <div key={x.id || i} style={{ ...card, borderTop: i ? '1px solid var(--border)' : 'none' }}>
+                                            <div style={{ fontWeight: 600, fontSize: 14 }}>{[x.degree, x.specialization].filter(Boolean).join(', ')}</div>
+                                            <div style={metaRow}>
+                                                {x.institute && <span style={{ color: 'var(--text-2)' }}>{x.institute}</span>}
+                                                {(x.startDate || x.endDate) && <span>{[fmtDate(x.startDate), fmtDate(x.endDate)].filter(Boolean).join(' – ')}</span>}
+                                                {x.gradeValue && <span>{x.gradeType ? x.gradeType + ': ' : ''}{x.gradeValue}</span>}
+                                            </div>
                                         </div>
-                                    </div>
-                                ))}
+                                    ))}
+                                </div>
                             </>
                         )}
 
                         {certifications.length > 0 && (
                             <>
                                 <div style={sectionTitle}>Certifications</div>
-                                {certifications.map((x, i) => (
-                                    <div key={x.id || i} style={card}>
-                                        <div style={{ fontWeight: 700, fontSize: 14 }}>{x.name}</div>
-                                        <div style={{ fontSize: 12, color: '#64748b' }}>
-                                            {x.organization}
-                                            {x.doesNotExpire ? ' · No expiry' : x.expiryDate ? ` · Expires ${fmtDate(x.expiryDate)}` : ''}
+                                <div style={listBox}>
+                                    {certifications.map((x, i) => (
+                                        <div key={x.id || i} style={{ ...card, borderTop: i ? '1px solid var(--border)' : 'none' }}>
+                                            <div style={{ fontWeight: 600, fontSize: 14 }}>{x.name}</div>
+                                            {(x.organization || x.doesNotExpire || x.expiryDate) && (
+                                                <div style={metaRow}>
+                                                    {x.organization && <span style={{ color: 'var(--text-2)' }}>{x.organization}</span>}
+                                                    {x.doesNotExpire ? <span>No expiry</span> : x.expiryDate ? <span>Expires {fmtDate(x.expiryDate)}</span> : null}
+                                                </div>
+                                            )}
+                                            {x.url && (
+                                                <a href={x.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: 'var(--accent-text)', display: 'inline-block', marginTop: 4 }}>View credential</a>
+                                            )}
                                         </div>
-                                        {x.url && (
-                                            <a href={x.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12 }}>View credential</a>
-                                        )}
-                                    </div>
-                                ))}
+                                    ))}
+                                </div>
                             </>
                         )}
 
                         {p.from_resume && (
-                            <p style={{ color: '#64748b', fontSize: 12, marginTop: 16 }}>
+                            <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: '20px 0 0', paddingTop: 14, borderTop: '1px solid var(--border)' }}>
                                 This candidate applied without a PRISM account. Details above are read from their resume.
                             </p>
                         )}
                         {!p.summary && skills.length === 0 && experience.length === 0 && education.length === 0 && (
-                            <p style={{ color: '#64748b', fontSize: 14, marginTop: 20 }}>
+                            <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '20px 0 0', padding: '24px 16px', textAlign: 'center', border: '1px dashed var(--border-strong)', borderRadius: 10 }}>
                                 This candidate has not filled in their PRISM profile yet. Use the resume instead.
                             </p>
                         )}
                     </>
                 )}
+                </div>
             </div>
         </div>,
         document.body

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { CompanyName } from './CompanyProfileModal';
 import {
     Briefcase, MapPin, Users, Calendar, IndianRupee, FileText,
@@ -6,7 +6,9 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch, clearAuthAndRedirect } from '../utils/auth';
-import { API_ENDPOINTS, getStorageUrl } from '../config/api';
+import { API_ENDPOINTS, getStorageUrl, parseServerDate } from '../config/api';
+import { BrandMark } from './BrandMark';
+import { ThemeToggle } from './ThemeToggle';
 
 // --- Types ---
 
@@ -29,6 +31,8 @@ interface JobPost {
     applied_candidates: any[];
     created_at: string;
     rounds?: CandidateRound[];
+    work_mode?: 'onsite' | 'remote' | 'hybrid';
+    office_days?: number;
 }
 
 interface CandidateRound {
@@ -44,57 +48,90 @@ interface CandidateRound {
 }
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-    applied: { label: 'Applied', color: '#2563eb' },
-    processing: { label: 'Under review', color: '#2563eb' },
-    decision_pending: { label: 'Under review', color: '#2563eb' },
-    decision_pending_review: { label: 'Under review', color: '#2563eb' },
-    selected_for_interview: { label: 'In interview process', color: '#7c3aed' },
-    invitation_sent: { label: 'Interview invitation sent', color: '#7c3aed' },
-    selected: { label: 'Selected', color: '#059669' },
-    offer_sent: { label: 'Offer sent', color: '#059669' },
-    offer_accepted: { label: 'Offer accepted', color: '#059669' },
-    rejected: { label: 'Not selected', color: '#64748b' },
+    applied: { label: 'Applied', color: 'var(--accent-text)' },
+    processing: { label: 'Under review', color: 'var(--accent-text)' },
+    decision_pending: { label: 'Under review', color: 'var(--accent-text)' },
+    decision_pending_review: { label: 'Under review', color: 'var(--accent-text)' },
+    selected_for_interview: { label: 'In interview process', color: 'var(--accent-text)' },
+    invitation_sent: { label: 'Interview invitation sent', color: 'var(--accent-text)' },
+    selected: { label: 'Selected', color: 'var(--success-text)' },
+    offer_sent: { label: 'Offer sent', color: 'var(--success-text)' },
+    offer_accepted: { label: 'Offer accepted', color: 'var(--success-text)' },
+    rejected: { label: 'Not selected', color: 'var(--text-muted)' },
+    hr_decision_pending: { label: 'Under review (final decision)', color: 'var(--accent-text)' },
+    on_hold: { label: 'Under review (final decision)', color: 'var(--accent-text)' },
 };
 
 function statusLabel(status?: string) {
-    if (!status) return { label: '', color: '#2563eb' };
-    return STATUS_LABELS[status] || { label: status.replace(/_/g, ' '), color: '#2563eb' };
+    if (!status) return { label: '', color: 'var(--accent-text)' };
+    return STATUS_LABELS[status] || { label: status.replace(/_/g, ' '), color: 'var(--accent-text)' };
 }
+
+function workModeLabel(job: any): string | null {
+    const mode = job?.work_mode ?? job?.job?.work_mode;
+    if (!mode) return null;
+    if (mode === 'onsite') return 'On-site';
+    if (mode === 'remote') return 'Remote';
+    if (mode === 'hybrid') {
+        const days = job?.office_days ?? job?.job?.office_days;
+        return days ? `Hybrid - ${days} ${Number(days) === 1 ? 'day' : 'days'} in office` : 'Hybrid';
+    }
+    return null;
+}
+
+const workModePill: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    height: 24,
+    padding: '0 10px',
+    borderRadius: 999,
+    border: '1px solid var(--accent-border)',
+    background: 'var(--accent-soft)',
+    color: 'var(--accent-text)',
+    fontSize: 13,
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
+};
 
 function RoundTimeline({ rounds }: { rounds: CandidateRound[] }) {
     if (!rounds || rounds.length === 0) return null;
     const dot = (r: CandidateRound) =>
         r.status === 'completed'
-            ? (/not selected|did not attend/i.test(r.result) ? '#94a3b8' : '#10b981')
-            : r.status === 'scheduled' ? '#2563eb' : '#f59e0b';
+            ? (/not selected|did not attend/i.test(r.result) ? 'var(--text-subtle)' : 'var(--success-text)')
+            : r.status === 'scheduled' ? 'var(--accent)' : 'var(--warning-text)';
+    const linkBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', height: 32, padding: '0 12px', marginTop: 8, borderRadius: 8, fontSize: 13, fontWeight: 600, textDecoration: 'none' };
     return (
-        <div style={{ margin: '4px 0 12px', padding: 12, background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 10 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 8 }}>
+        <div style={{ padding: '14px 16px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 10 }}>
+            <div style={{ fontSize: 14, fontWeight: 650, color: 'var(--text)', marginBottom: 12 }}>
                 Interview rounds
             </div>
-            {rounds.map((r, i) => (
-                <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '6px 0', borderTop: i ? '1px dashed #E2E8F0' : 'none' }}>
-                    <span style={{ width: 10, height: 10, borderRadius: '50%', background: dot(r), marginTop: 5, flexShrink: 0 }} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 14, fontWeight: 600, color: '#1e293b' }}>
-                            {r.round} <span style={{ fontWeight: 400, color: '#64748b', fontSize: 12 }}>· {r.mode}</span>
+            <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                {rounds.map((r, i) => (
+                    <li key={i} style={{ display: 'flex', gap: 12 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 12, flexShrink: 0 }}>
+                            <span style={{ width: 12, height: 12, borderRadius: 999, marginTop: 4, boxSizing: 'border-box', border: `2px solid ${dot(r)}`, background: r.status === 'completed' ? dot(r) : 'var(--surface)' }} />
+                            {i < rounds.length - 1 && <span style={{ flex: 1, width: 2, background: 'var(--border)', margin: '3px 0' }} />}
                         </div>
-                        <div style={{ fontSize: 13, color: '#475569' }}>
-                            {r.result}
-                            {(r.date || r.time) && <span style={{ color: '#94a3b8' }}> · {[r.date, r.time].filter(Boolean).join(' ')}</span>}
+                        <div style={{ flex: 1, minWidth: 0, paddingBottom: i < rounds.length - 1 ? 14 : 0 }}>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{r.round}</span>
+                                {r.mode && <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', border: '1px solid var(--border)', background: 'var(--surface)', borderRadius: 999, padding: '0 8px', lineHeight: '20px' }}>{r.mode}</span>}
+                            </div>
+                            <div style={{ fontSize: 14, color: 'var(--text-2)', marginTop: 2 }}>{r.result}</div>
+                            {(r.date || r.time) && <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 1 }}>{[r.date, r.time].filter(Boolean).join(' ')}</div>}
+                            {r.status === 'scheduled' && r.meeting_link && (
+                                <a href={r.meeting_link} target="_blank" rel="noopener noreferrer" style={{ ...linkBtn, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text)' }}>Join meeting</a>
+                            )}
+                            {r.status === 'scheduled' && !r.meeting_link && r.location && (
+                                <div style={{ fontSize: 14, color: 'var(--text-2)', marginTop: 2 }}>Location: {r.location}</div>
+                            )}
+                            {r.status === 'invited' && r.interview_link && (
+                                <a href={r.interview_link} style={{ ...linkBtn, background: 'var(--cta)', color: '#fff' }}>Start AI interview</a>
+                            )}
                         </div>
-                        {r.status === 'scheduled' && r.meeting_link && (
-                            <a href={r.meeting_link} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: '#2563eb' }}>Join meeting</a>
-                        )}
-                        {r.status === 'scheduled' && !r.meeting_link && r.location && (
-                            <div style={{ fontSize: 13, color: '#475569' }}>Location: {r.location}</div>
-                        )}
-                        {r.status === 'invited' && r.interview_link && (
-                            <a href={r.interview_link} style={{ fontSize: 13, color: '#7c3aed', fontWeight: 600 }}>Start AI interview</a>
-                        )}
-                    </div>
-                </div>
-            ))}
+                    </li>
+                ))}
+            </ol>
         </div>
     );
 }
@@ -129,7 +166,7 @@ const JobCard = ({
     isProcessing?: boolean;
 }) => {
     const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleDateString('en-IN', {
+        return parseServerDate(dateString).toLocaleDateString('en-IN', {
             year: 'numeric',
             month: 'short',
             day: 'numeric'
@@ -148,127 +185,87 @@ const JobCard = ({
     const getJobTypeColor = (type: string) => {
         switch (type) {
             case 'full_time':
-                return { bg: '#EEF2FF', color: '#1D4ED8', border: '#C7D2FE' };
+                return { bg: 'var(--accent-soft)', color: 'var(--accent-text)', border: 'var(--accent-border)' };
             case 'internship':
-                return { bg: '#ECFDF3', color: '#15803D', border: '#BBF7D0' };
+                return { bg: 'var(--success-soft)', color: 'var(--success-text)', border: 'var(--success-border)' };
             case 'unpaid':
-                return { bg: '#F3E8FF', color: '#6B21A8', border: '#E9D5FF' };
+                return { bg: 'var(--accent-soft)', color: 'var(--accent-text)', border: 'var(--accent-border)' };
             default:
-                return { bg: '#F1F5F9', color: '#475569', border: '#CBD5E1' };
+                return { bg: 'var(--surface-3)', color: 'var(--text-2)', border: 'var(--border-strong)' };
         }
     };
 
     const typeColors = getJobTypeColor(job.job_type);
+    void typeColors;
+    const st = applicationStatus ? statusLabel(applicationStatus) : null;
+    const wm = workModeLabel(job);
+    const meta: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--text-2)', minWidth: 0 };
+    const metaIcon: React.CSSProperties = { width: 15, height: 15, color: 'var(--text-muted)', flexShrink: 0 };
 
     return (
-        <div
+        <article
             style={{
-                background: '#FFFFFF',
+                background: 'var(--surface)',
                 borderRadius: 12,
-                boxShadow: '0 14px 40px rgba(15, 23, 42, 0.08)',
-                border: '1px solid #E2E8F0',
-                padding: 20,
-                transition: 'transform 0.2s ease-out, box-shadow 0.2s ease-out',
-                transform: 'translateY(0)'
-            }}
-            onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-3px)';
-                e.currentTarget.style.boxShadow = '0 18px 45px rgba(15, 23, 42, 0.12)';
-            }}
-            onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 14px 40px rgba(15, 23, 42, 0.08)';
+                border: '1px solid var(--border)',
+                boxShadow: 'var(--shadow-xs)',
+                overflow: 'hidden',
             }}
         >
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12, gap: 16 }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                    <h3 style={{ fontSize: 18, fontWeight: 600, color: '#111827', margin: '0 0 4px 0' }}>{job.role}</h3>
-                    <p style={{ color: '#4B5563', margin: '0 0 2px 0', fontSize: 14, fontWeight: 500 }}>
-                        <CompanyName jobId={job.job_id} name={job.company.name} />
-                    </p>
-                    <p style={{ fontSize: 12, color: '#9CA3AF', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {job.company.email}
-                    </p>
+            <div style={{ padding: '18px 20px 16px' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                    <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+                        <h3 style={{ fontSize: 17, fontWeight: 650, letterSpacing: '-0.01em', color: 'var(--text)', margin: 0, overflowWrap: 'anywhere' }}>{job.role}</h3>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, color: 'var(--text-2)', fontSize: 14, fontWeight: 500, minWidth: 0 }}>
+                            <Building2 style={metaIcon} />
+                            <CompanyName jobId={job.job_id} name={job.company.name} />
+                        </div>
+                    </div>
+                    {st && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, height: 28, padding: '0 11px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--surface-2)', fontSize: 13, fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap' }}>
+                            <span aria-hidden style={{ width: 7, height: 7, borderRadius: 999, background: st.color }} />
+                            Status: {st.label}
+                        </span>
+                    )}
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                    <span
-                        style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            padding: '4px 10px',
-                            borderRadius: 999,
-                            fontSize: 11,
-                            fontWeight: 600,
-                            background: typeColors.bg,
-                            color: typeColors.color,
-                            border: `1px solid ${typeColors.border}`,
-                            textTransform: 'uppercase',
-                            letterSpacing: 0.5
-                        }}
-                    >
-                        {getJobTypeLabel(job.job_type)}
-                    </span>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 18px', marginTop: 14 }}>
+                    <span style={meta}><MapPin style={metaIcon} />{job.location}</span>
+                    <span style={meta}><Briefcase style={metaIcon} />{getJobTypeLabel(job.job_type)}</span>
+                    <span style={meta}><IndianRupee style={metaIcon} /><span style={{ fontWeight: 600 }}>{formatPackageLpa(job)}</span></span>
+                    <span style={meta}><Users style={metaIcon} />{job.number_of_openings} openings</span>
+                    <span style={meta}><Calendar style={metaIcon} />Apply by: {formatDate(job.application_close_date)}</span>
+                    {wm && <span style={workModePill}>{wm}</span>}
                 </div>
+
+                {job.notes && (
+                    <p style={{ fontSize: 14, color: 'var(--text-2)', margin: '14px 0 0', lineHeight: 1.6, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{job.notes}</p>
+                )}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 12 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <MapPin style={{ width: '16px', height: '16px', color: '#64748b' }} />
-                    <span style={{ fontSize: '14px', color: '#475569' }}>{job.location}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Users style={{ width: '16px', height: '16px', color: '#64748b' }} />
-                    <span style={{ fontSize: '14px', color: '#475569' }}>{job.number_of_openings} openings</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Calendar style={{ width: '16px', height: '16px', color: '#64748b' }} />
-                    <span style={{ fontSize: '14px', color: '#475569' }}>Apply by: {formatDate(job.application_close_date)}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <IndianRupee style={{ width: 16, height: 16, color: '#64748b' }} />
-                    <span style={{ fontSize: 14, color: '#475569', fontWeight: 600 }}>{formatPackageLpa(job)}</span>
-                </div>
-            </div>
-
-            {job.notes && (
-                <div style={{ marginBottom: 12, padding: 12, background: '#F9FAFB', borderRadius: 8, border: '1px solid #E5E7EB' }}>
-                    <p style={{ fontSize: 13, color: '#475569', margin: 0, lineHeight: 1.6 }}>{job.notes}</p>
+            {job.rounds && job.rounds.length > 0 && (
+                <div style={{ padding: '0 20px 16px' }}>
+                    <RoundTimeline rounds={job.rounds} />
                 </div>
             )}
 
-            {job.rounds && job.rounds.length > 0 && <RoundTimeline rounds={job.rounds} />}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px', borderTop: '1px solid var(--border)', background: 'var(--surface-2)', flexWrap: 'wrap', gap: 12 }}>
+                <a
+                    href={getStorageUrl(job.file_path)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--accent-text)', textDecoration: 'none', fontWeight: 600 }}
+                    onMouseEnter={(e) => e.currentTarget.style.textDecoration = 'underline'}
+                    onMouseLeave={(e) => e.currentTarget.style.textDecoration = 'none'}
+                >
+                    <FileText style={{ width: 15, height: 15 }} />
+                    View Job Description
+                </a>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, borderTop: '1px solid #E5E7EB', flexWrap: 'wrap', gap: 12 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <FileText style={{ width: '16px', height: '16px', color: '#64748b' }} />
-                    <a
-                        href={getStorageUrl(job.file_path)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                            fontSize: 14,
-                            color: '#2563eb',
-                            textDecoration: 'none',
-                            fontWeight: '500',
-                            transition: 'all 0.15s ease'
-                        }}
-                        onMouseEnter={(e) => e.currentTarget.style.textDecoration = 'underline'}
-                        onMouseLeave={(e) => e.currentTarget.style.textDecoration = 'none'}
-                    >
-                        View Job Description
-                    </a>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <div style={{ fontSize: 12, color: '#94a3b8' }}>
-                        {applicationStatus ? (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                Status: <span style={{ fontWeight: '600', color: statusLabel(applicationStatus).color }}>{statusLabel(applicationStatus).label}</span>
-                            </span>
-                        ) : (
-                            `Posted ${formatDate(job.created_at)}`
-                        )}
-                    </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginLeft: 'auto' }}>
+                    {!applicationStatus && (
+                        <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{`Posted ${formatDate(job.created_at)}`}</span>
+                    )}
 
                     {(showMoreOnly && onShowMore) ? (
                         <button
@@ -276,26 +273,15 @@ const JobCard = ({
                             style={{
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: 8,
-                                padding: '9px 18px',
-                                borderRadius: 999,
+                                height: 36,
+                                padding: '0 14px',
+                                borderRadius: 10,
                                 fontWeight: 600,
-                                fontSize: 13,
-                                border: 'none',
+                                fontSize: 14,
+                                border: '1px solid var(--border-strong)',
                                 cursor: 'pointer',
-                                background: '#0052FF',
-                                color: '#ffffff',
-                                boxShadow: '0 12px 30px rgba(0, 82, 255, 0.35)',
-                                transition: 'background 0.2s ease-out, box-shadow 0.2s ease-out, transform 0.2s ease-out',
-                                transform: 'translateY(0)'
-                            }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.transform = 'translateY(-1px)';
-                                e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 82, 255, 0.40)';
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.transform = 'translateY(0)';
-                                e.currentTarget.style.boxShadow = '0 12px 30px rgba(0, 82, 255, 0.35)';
+                                background: 'var(--surface)',
+                                color: 'var(--text)',
                             }}
                         >
                             Show More
@@ -308,42 +294,26 @@ const JobCard = ({
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 8,
-                                padding: '9px 18px',
-                                borderRadius: 999,
+                                height: 36,
+                                padding: '0 14px',
+                                borderRadius: 10,
                                 fontWeight: 600,
-                                fontSize: 13,
-                                border: 'none',
+                                fontSize: 14,
+                                border: (isApplied || isProcessing) ? '1px solid var(--success-border)' : 'none',
                                 cursor: (isApplied || isProcessing) ? 'not-allowed' : 'pointer',
-                                background: (isApplied || isProcessing) ? '#ECFDF3' : '#0052FF',
-                                color: (isApplied || isProcessing) ? '#15803D' : '#ffffff',
-                                boxShadow: (isApplied || isProcessing)
-                                    ? '0 4px 12px rgba(22, 163, 74, 0.25)'
-                                    : '0 12px 30px rgba(0, 82, 255, 0.35)',
-                                transition: 'background 0.2s ease-out, box-shadow 0.2s ease-out, transform 0.2s ease-out',
-                                transform: 'translateY(0)'
-                            }}
-                            onMouseEnter={(e) => {
-                                if (!isApplied && !isProcessing) {
-                                    e.currentTarget.style.transform = 'translateY(-1px)';
-                                    e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 82, 255, 0.40)';
-                                }
-                            }}
-                            onMouseLeave={(e) => {
-                                if (!isApplied && !isProcessing) {
-                                    e.currentTarget.style.transform = 'translateY(0)';
-                                    e.currentTarget.style.boxShadow = '0 12px 30px rgba(0, 82, 255, 0.35)';
-                                }
+                                background: (isApplied || isProcessing) ? 'var(--success-soft)' : 'var(--cta)',
+                                color: (isApplied || isProcessing) ? 'var(--success-text)' : '#ffffff',
                             }}
                         >
                             {isProcessing ? (
                                 <>
-                                    <div style={{ 
-                                        width: '16px', 
-                                        height: '16px', 
-                                        border: '2px solid #15803d', 
-                                        borderTop: '2px solid transparent', 
-                                        borderRadius: '50%', 
-                                        animation: 'spin 1s linear infinite' 
+                                    <div style={{
+                                        width: '16px',
+                                        height: '16px',
+                                        border: '2px solid currentColor',
+                                        borderTop: '2px solid transparent',
+                                        borderRadius: '50%',
+                                        animation: 'spin 1s linear infinite'
                                     }}></div>
                                     Processing...
                                 </>
@@ -362,7 +332,7 @@ const JobCard = ({
                     )}
                 </div>
             </div>
-        </div>
+        </article>
     );
 };
 
@@ -401,7 +371,7 @@ export function Jobs() {
         fetchAllJobs();
     }, [navigate]);
 
-    const fetchAllJobs = async () => {
+    const fetchAllJobs = async (opts: { silent?: boolean } = {}) => {
         try {
             const appliedJobsRes = await authenticatedFetch(API_ENDPOINTS.JOBS_APPLIED, { method: 'GET' }, navigate);
 
@@ -413,14 +383,31 @@ export function Jobs() {
                 return;
             }
 
-            setMessage(null);
+            if (!opts.silent) setMessage(null);
         } catch (err) {
             console.error('Failed to fetch jobs:', err);
-            setMessage({ type: 'error', text: 'Error loading applications' });
+            if (!opts.silent) setMessage({ type: 'error', text: 'Error loading applications' });
         } finally {
             setLoading(false);
         }
     };
+
+    // Keep this page current without a manual refresh (every 20s while visible, and on return to the tab)
+    const silentReloadRef = useRef<() => void>(() => {});
+    silentReloadRef.current = () => { if (localStorage.getItem('access_token')) fetchAllJobs({ silent: true }); };
+    useEffect(() => {
+        const reloadIfVisible = () => {
+            if (document.visibilityState === 'visible') silentReloadRef.current();
+        };
+        const timer = window.setInterval(reloadIfVisible, 20000);
+        window.addEventListener('focus', reloadIfVisible);
+        document.addEventListener('visibilitychange', reloadIfVisible);
+        return () => {
+            window.clearInterval(timer);
+            window.removeEventListener('focus', reloadIfVisible);
+            document.removeEventListener('visibilitychange', reloadIfVisible);
+        };
+    }, []);
 
     const handleLogout = async () => {
         const refreshToken = localStorage.getItem("refresh_token");
@@ -466,7 +453,7 @@ export function Jobs() {
             <div
                 style={{
                     minHeight: '100vh',
-                    background: 'linear-gradient(to bottom right, #f8fafc, #dbeafe)',
+                    background: 'var(--bg)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center'
@@ -477,7 +464,7 @@ export function Jobs() {
                         style={{
                             width: 56,
                             height: 56,
-                            border: '5px solid #0052FF',
+                            border: '5px solid var(--accent)',
                             borderTop: '5px solid transparent',
                             borderRadius: '50%',
                             animation: 'spin 1s linear infinite',
@@ -486,7 +473,7 @@ export function Jobs() {
                     />
                     <p
                         style={{
-                            color: '#6B7280',
+                            color: 'var(--text-muted)',
                             fontSize: 14,
                             fontWeight: 500
                         }}
@@ -522,73 +509,42 @@ export function Jobs() {
                     }
                 }
             `}</style>
-            <div style={{ minHeight: '100vh', background: 'linear-gradient(to bottom right, #f8fafc, #dbeafe)', paddingBottom: '80px' }}>
+            <div data-app-shell="candidate" style={{ minHeight: '100vh', background: 'var(--bg)', paddingBottom: '80px' }}>
                 {/* Header */}
                 <div
                     style={{
                         position: 'sticky',
                         top: 0,
                         zIndex: 10,
-                        background: 'rgba(245, 247, 250, 0.92)',
+                        background: 'var(--surface-glass)',
                         backdropFilter: 'blur(16px)',
-                        borderBottom: '1px solid #E5E7EB'
+                        borderBottom: '1px solid var(--border)'
                     }}
                 >
                     <div
                         style={{
-                            maxWidth: 1360,
+                            maxWidth: 808,
                             margin: '0 auto',
-                            padding: '16px 32px',
+                            height: 64,
+                            padding: '0 clamp(16px, 4vw, 24px)',
+                            boxSizing: 'border-box',
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
-                            gap: 24
+                            gap: 16
                         }}
                     >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                            <div
-                                style={{
-                                    width: 40,
-                                    height: 40,
-                                    borderRadius: 12,
-                                    background: '#0052FF',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    boxShadow: '0 10px 25px rgba(0, 82, 255, 0.45)'
-                                }}
-                            >
-                                <Briefcase style={{ width: 22, height: 22, color: '#ffffff' }} />
-                            </div>
-                            <div>
-                                <p
-                                    style={{
-                                        fontSize: 12,
-                                        letterSpacing: 2,
-                                        textTransform: 'uppercase',
-                                        fontWeight: 500,
-                                        color: '#6B7280',
-                                        margin: 0
-                                    }}
-                                >
-                                    Prism · Candidate
-                                </p>
-                                <h1
-                                    style={{
-                                        fontSize: 22,
-                                        fontWeight: 700,
-                                        color: '#111827',
-                                        margin: '4px 0 0',
-                                        lineHeight: 1.2
-                                    }}
-                                >
-                                    My Applications
-                                </h1>
-                            </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                            <BrandMark size={32} radius={8} className="page-brand" />
+                            <h1 style={{ fontSize: 17, fontWeight: 650, color: 'var(--text)', margin: 0, lineHeight: 1.2, letterSpacing: '-0.01em' }}>
+                                My applications
+                            </h1>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <ThemeToggle />
                             <button
                                 data-menu-button
+                                aria-label="Open menu"
                                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                                 style={{
                                     display: 'flex',
@@ -596,14 +552,12 @@ export function Jobs() {
                                     justifyContent: 'center',
                                     width: 40,
                                     height: 40,
-                                    borderRadius: 999,
+                                    borderRadius: 10,
                                     fontWeight: 500,
-                                    color: '#111827',
-                                    background: menuHovered ? '#EEF2FF' : '#FFFFFF',
-                                    border: '1px solid #E5E7EB',
+                                    color: 'var(--text)',
+                                    background: menuHovered ? 'var(--surface-3)' : 'var(--surface)',
+                                    border: '1px solid var(--border)',
                                     cursor: 'pointer',
-                                    boxShadow: '0 4px 10px rgba(15, 23, 42, 0.08)',
-                                    transition: 'background 200ms ease-out, border-color 200ms ease-out'
                                 }}
                                 onMouseEnter={() => setMenuHovered(true)}
                                 onMouseLeave={() => setMenuHovered(false)}
@@ -613,7 +567,6 @@ export function Jobs() {
                         </div>
                     </div>
                 </div>
-
                 {/* Sidebar Overlay */}
                 {isSidebarOpen && (
                     <div
@@ -640,8 +593,8 @@ export function Jobs() {
                         left: 0,
                         height: '100vh',
                         width: 260,
-                        background: '#ffffff',
-                        boxShadow: '16px 0 45px rgba(15, 23, 42, 0.18)',
+                        background: 'var(--surface)',
+                        boxShadow: isSidebarOpen ? 'var(--shadow-lg)' : 'none',
                         zIndex: 40,
                         transform: isSidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
                         transition: 'transform 0.22s ease-out',
@@ -653,31 +606,13 @@ export function Jobs() {
                     {/* Sidebar Header */}
                     <div style={{
                         padding: '20px 20px 16px',
-                        borderBottom: '1px solid #e2e8f0',
+                        borderBottom: '1px solid var(--border)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        background: '#ffffff'
+                        background: 'var(--surface)'
                     }}>
-                        <div>
-                            <p style={{
-                                fontSize: 11,
-                                letterSpacing: 1.8,
-                                textTransform: 'uppercase',
-                                color: '#9CA3AF',
-                                fontWeight: 500,
-                                margin: 0
-                            }}>
-                                Navigation
-                            </p>
-                            <p style={{
-                                fontSize: 13,
-                                color: '#4B5563',
-                                margin: '4px 0 0 0'
-                            }}>
-                                Move across Prism
-                            </p>
-                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><BrandMark size={32} radius={8} /><div><p style={{ fontSize: 15, fontWeight: 700, color: 'inherit', margin: 0, lineHeight: 1.2 }}>PRISM</p><p style={{ fontSize: 12, margin: 0, opacity: 0.7 }}>by ApexNeural</p></div></div>
                         <button
                             onClick={() => setIsSidebarOpen(false)}
                             style={{
@@ -687,13 +622,13 @@ export function Jobs() {
                                 width: 30,
                                 height: 30,
                                 borderRadius: 999,
-                                border: '1px solid #E5E7EB',
-                                background: '#F9FAFB',
+                                border: '1px solid var(--border)',
+                                background: 'var(--surface-2)',
                                 cursor: 'pointer',
                                 transition: 'background 0.15s ease'
                             }}
                         >
-                            <X style={{ width: 16, height: 16, color: '#64748b' }} />
+                            <X style={{ width: 16, height: 16, color: 'var(--text-muted)' }} />
                         </button>
                     </div>
 
@@ -718,6 +653,7 @@ export function Jobs() {
                             return (
                                 <button
                                     key={item.href}
+                                    aria-current={isActive ? 'page' : undefined}
                                     onClick={() => {
                                         navigate(item.href);
                                         setIsSidebarOpen(false);
@@ -732,13 +668,13 @@ export function Jobs() {
                                         margin: '2px 4px',
                                         borderRadius: 10,
                                         border: 'none',
-                                        background: isActive ? '#EEF2FF' : 'transparent',
+                                        background: isActive ? 'var(--accent-soft)' : 'transparent',
                                         cursor: 'pointer',
                                         fontSize: 13,
                                         fontWeight: 500,
-                                        letterSpacing: 0.4,
-                                        textTransform: 'uppercase',
-                                        color: isActive ? '#111827' : '#4B5563',
+                                        letterSpacing: 0,
+                                        textTransform: 'none',
+                                        color: isActive ? 'var(--text)' : 'var(--text-2)',
                                         transition: 'background 200ms ease-out, color 200ms ease-out'
                                     }}
                                 >
@@ -746,7 +682,7 @@ export function Jobs() {
                                         style={{
                                             width: 18,
                                             height: 18,
-                                            color: isActive ? '#0052FF' : '#6B7280'
+                                            color: isActive ? 'var(--accent-text)' : 'var(--text-muted)'
                                         }}
                                     />
                                     {item.label}
@@ -758,7 +694,7 @@ export function Jobs() {
                     {/* Sidebar Footer with Logout */}
                     <div style={{
                         padding: '12px 12px 18px',
-                        borderTop: '1px solid #e2e8f0',
+                        borderTop: '1px solid var(--border)',
                         marginTop: 'auto'
                     }}>
                         <button
@@ -779,13 +715,13 @@ export function Jobs() {
                                 cursor: 'pointer',
                                 fontSize: 13,
                                 fontWeight: 500,
-                                letterSpacing: 0.4,
-                                textTransform: 'uppercase',
-                                color: '#dc2626',
+                                letterSpacing: 0,
+                                textTransform: 'none',
+                                color: 'var(--danger-text)',
                                 transition: 'background 0.15s ease'
                             }}
                         >
-                            <LogOut style={{ width: 18, height: 18, color: '#dc2626' }} />
+                            <LogOut style={{ width: 18, height: 18, color: 'var(--danger-text)' }} />
                             Logout
                         </button>
                     </div>
@@ -809,10 +745,10 @@ export function Jobs() {
                         display: 'flex',
                         alignItems: 'center',
                         gap: 8,
-                        background: message.type === 'success' ? '#ECFDF3' : '#FEF2F2',
-                        border: `1px solid ${message.type === 'success' ? '#BBF7D0' : '#FCA5A5'}`,
-                        color: message.type === 'success' ? '#166534' : '#B91C1C',
-                        boxShadow: '0 18px 45px rgba(15, 23, 42, 0.12)',
+                        background: message.type === 'success' ? 'var(--success-soft)' : 'var(--surface-2)',
+                        border: `1px solid ${message.type === 'success' ? 'var(--success-border)' : 'var(--danger-border)'}`,
+                        color: message.type === 'success' ? 'var(--success-text)' : 'var(--danger-text)',
+                        boxShadow: 'var(--shadow-lg)',
                         fontWeight: 500
                     }}>
                         {message.type === 'success' ? 
@@ -840,40 +776,41 @@ export function Jobs() {
             )}
 
             {/* Content */}
-            <div style={{ maxWidth: 1360, margin: '0 auto', padding: '24px 32px 40px' }}>
+            <div style={{ maxWidth: 808, margin: '0 auto', padding: '28px clamp(16px, 4vw, 24px) 40px', boxSizing: 'border-box' }}>
                 {appliedJobs.length === 0 ? (
-                    <div style={{ 
-                        textAlign: 'center', 
-                        padding: '80px 20px',
-                        background: '#ffffff',
-                        borderRadius: '16px',
-                        boxShadow: '0 4px 20px rgba(0, 0, 0, 0.06)'
+                    <div style={{
+                        textAlign: 'center',
+                        padding: '56px 24px',
+                        background: 'var(--surface)',
+                        border: '1px solid var(--border)',
+                        borderRadius: 12,
                     }}>
-                        <div style={{ 
-                            background: 'linear-gradient(to bottom right, #dcfce7, #bbf7d0)',
-                            borderRadius: '20px',
-                            width: '120px',
-                            height: '120px',
+                        <div style={{
+                            background: 'var(--surface-3)',
+                            border: '1px solid var(--border)',
+                            borderRadius: 12,
+                            width: 48,
+                            height: 48,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            margin: '0 auto 24px'
+                            margin: '0 auto 16px'
                         }}>
-                            <UserCheck style={{ width: '64px', height: '64px', color: '#16a34a' }} />
+                            <UserCheck style={{ width: 22, height: 22, color: 'var(--text-2)' }} />
                         </div>
-                        <h3 style={{ fontSize: '24px', fontWeight: '600', color: '#1e293b', margin: '0 0 8px 0' }}>No applications yet</h3>
-                        <p style={{ color: '#64748b', margin: 0, fontSize: '15px' }}>You haven't applied to any jobs yet. To apply, use the job link shared with you (e.g. /jobs/job-id).</p>
+                        <h3 style={{ fontSize: 18, fontWeight: 650, color: 'var(--text)', margin: '0 0 6px 0' }}>No applications yet</h3>
+                        <p style={{ color: 'var(--text-muted)', margin: '0 auto', fontSize: 15, lineHeight: 1.55, maxWidth: 420 }}>You haven't applied to any jobs yet. To apply, use the job link shared with you (e.g. /jobs/job-id).</p>
                     </div>
                 ) : (
                     <>
-                        <div style={{ marginBottom: '24px', padding: '20px', background: '#ffffff', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)' }}>
-                            <h2 style={{ fontSize: '18px', fontWeight: '600', color: '#1e293b', margin: '0 0 4px 0' }}>
-                                Your Applications ({appliedJobs.length})
+                        <div style={{ marginBottom: 20 }}>
+                            <h2 style={{ fontSize: 22, fontWeight: 650, letterSpacing: '-0.015em', color: 'var(--text)', margin: 0 }}>
+                                Your applications <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>({appliedJobs.length})</span>
                             </h2>
-                            <p style={{ color: '#64748b', margin: 0, fontSize: '14px' }}>Track the status of jobs you've applied to</p>
+                            <p style={{ color: 'var(--text-muted)', margin: '4px 0 0', fontSize: 15 }}>Track the status of jobs you've applied to</p>
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '24px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
                             {appliedJobs.map((job: any) => (
                                 <JobCard
                                     key={job.job_id}
