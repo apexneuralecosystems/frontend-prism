@@ -92,7 +92,11 @@ export function ScheduleInterview() {
             const data = await res.json();
             if (data.success) {
                 if (data.no_slots_available || Object.keys(data.free_slots || {}).length === 0) {
-                    setError('No interview slots are available for the next 5 working days. All team members are busy. Please try again later or contact the organization for alternative arrangements.');
+                    if (data.no_slots_reason === 'calendar_unreadable') {
+                        setError('Interview times can\'t be shown right now because the interviewers\' calendars could not be checked. The company has been informed. Please try this link again later.');
+                    } else {
+                        setError(`No interview slots are available in the next ${data.days_checked || 30} days. All interviewers are busy. Please try again later or contact the organization for alternative arrangements.`);
+                    }
                 } else if (data.free_slots) {
                     setFreeSlots(data.free_slots);
                 } else {

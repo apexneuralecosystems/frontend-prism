@@ -417,6 +417,7 @@ export function ManageJobs() {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [menuHovered, setMenuHovered] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
+    const [sendingInvite, setSendingInvite] = useState(false);
     const [showBulkAdd, setShowBulkAdd] = useState(false);
     const [sfPushing, setSfPushing] = useState(false);
     const [sfPushResult, setSfPushResult] = useState<{ jobId: string; alreadyPushed: boolean; message: string } | null>(null);
@@ -915,7 +916,9 @@ export function ManageJobs() {
         };
         
         console.log('Schedule Interview Details:', scheduleData);
-        
+
+        if (sendingInvite) return; // already sending - ignore double clicks
+        setSendingInvite(true);
         try {
             // Call backend to send interview form email
             const res = await authenticatedFetch(
@@ -960,6 +963,8 @@ export function ManageJobs() {
             const errorText = 'Error sending interview form. Please try again.';
             setScheduleFormError(errorText);
             setMessage({ type: 'error', text: errorText });
+        } finally {
+            setSendingInvite(false);
         }
     };
 
@@ -1904,7 +1909,22 @@ export function ManageJobs() {
                                                         <div className="mj-cand-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '12px' , flexWrap: 'wrap' }}>
                                                             <div className="cand-id" style={{ flex: 1, minWidth: '160px' , display: 'flex', alignItems: 'center', gap: 12 }}><span className="cand-avatar" aria-hidden="true">{initialsOf(applicant.name)}</span><div style={{ minWidth: 0, flex: 1 }}>
                                                                 <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
-                                                                <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p></div>
+                                                                <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
+                                                                {(applicant as any).review_request?.reviewer_email && (() => {
+                                                                    const rv = (applicant as any).review_request;
+                                                                    const answered = rv.status && rv.status !== 'pending';
+                                                                    const label: Record<string, string> = { selected: 'Selected', rejected: 'Rejected', selected_for_interview: 'Move to interview' };
+                                                                    return (
+                                                                        <p data-testid="review-sent-to" style={{ fontSize: '13px', color: 'var(--text-2)', margin: '6px 0 0', lineHeight: 1.5 }}>
+                                                                            Review sent to <strong style={{ fontWeight: 600 }}>{rv.reviewer_email}</strong>
+                                                                            {rv.requested_at ? ` on ${formatDate(rv.requested_at)}` : ''}
+                                                                            {' - '}
+                                                                            <span style={{ color: answered ? 'var(--success-text)' : 'var(--warning-text)', fontWeight: 600 }}>
+                                                                                {answered ? `Reviewer answered: ${label[rv.status] || rv.status}` : 'Waiting for reviewer'}
+                                                                            </span>
+                                                                        </p>
+                                                                    );
+                                                                })()}</div>
                                                             </div>
                                                             <div className="mj-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                                                                 <button className="mj-btn mj-btn--secondary"
@@ -2308,7 +2328,21 @@ export function ManageJobs() {
                                                                                 <p style={{ fontWeight: '600', color: round.status === 'scheduled' ? 'var(--accent-text)' : 'var(--warning-text)', margin: '0 0 12px 0', fontSize: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                                                     {round.status === 'scheduled' ? '' : ''} <span style={{ color: round.status === 'scheduled' ? 'var(--accent-text)' : 'var(--warning-text)' }}>Interview Round:</span> {round.round}
                                                                                 </p>
-                                                                                
+                                                                                {(() => {
+                                                                                    const isAi = round.is_ai_interview === true || round.location_type === 'ai_online';
+                                                                                    const kind = isAi
+                                                                                        ? 'AI interview - the candidate takes it online with the AI interviewer'
+                                                                                        : `Interview with your team (${round.location_type === 'offline' ? 'in person' : 'online'}) - the candidate picks a time slot`;
+                                                                                    return (
+                                                                                        <p data-testid="round-kind" style={{ margin: '-4px 0 10px 0', fontSize: '13px', color: 'var(--text-2)' }}>
+                                                                                            <span style={{ display: 'inline-block', fontSize: '12px', fontWeight: 600, borderRadius: 999, padding: '2px 10px', marginRight: 8, background: isAi ? 'var(--accent-soft)' : 'var(--surface-3)', color: isAi ? 'var(--accent-text)' : 'var(--text-2)', border: '1px solid var(--border)' }}>
+                                                                                                {isAi ? 'AI interview' : 'Human interview'}
+                                                                                            </span>
+                                                                                            {kind}
+                                                                                        </p>
+                                                                                    );
+                                                                                })()}
+
                                                                                 {round.team && (
                                                                                     <div style={{
                                                                                         background: 'var(--surface-glass)',
@@ -2397,7 +2431,9 @@ export function ManageJobs() {
                                                                                             Awaiting Candidate Response
                                                                                         </p>
                                                                                         <p style={{ fontSize: '13px', color: 'var(--warning-text)', margin: 0, fontWeight: '500' }}>
-                                                                                            Invitation email has been sent. Waiting for the candidate to select their preferred interview slot.
+                                                                                            {(round.is_ai_interview === true || round.location_type === 'ai_online')
+                                                                                                ? 'AI interview link has been emailed. Waiting for the candidate to take the AI interview.'
+                                                                                                : 'Invitation email has been sent. Waiting for the candidate to select their preferred interview slot.'}
                                                                                         </p>
                                                                                     </div>
                                                                                 )}
@@ -4893,8 +4929,14 @@ export function ManageJobs() {
                                     </button>
                                     <button className="mj-btn mj-btn--accent mj-btn--lg"
                                         onClick={() => handleScheduleSubmit(showScheduleForm)}
-                                        disabled={!selectedRound || (!isAIInterview && (!selectedTeam || !selectedLocationType))}
+                                        disabled={sendingInvite || !selectedRound || (!isAIInterview && (!selectedTeam || !selectedLocationType))}
+                                        aria-busy={sendingInvite}
                                         style={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: '8px',
+                                            opacity: sendingInvite ? 0.85 : 1,
                                             flex: '1',
                                             padding: '14px 18px',
                                             fontSize: '14px',
@@ -4927,7 +4969,12 @@ export function ManageJobs() {
                                             }
                                         }}
                                     >
-                                        Send Invitation
+                                        {sendingInvite ? (
+                                            <>
+                                                <span aria-hidden="true" style={{ width: 16, height: 16, border: '2px solid rgba(255,255,255,0.45)', borderTopColor: '#ffffff', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />
+                                                Sending invitation...
+                                            </>
+                                        ) : 'Send Invitation'}
                                     </button>
                                 </div>
                             </div>
