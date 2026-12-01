@@ -1282,11 +1282,16 @@ export function OrganizationJobPost() {
 
     const handleSubmitModifyLimit = async () => {
         if (!modifyJob || !newApplicantLimit || newApplicantLimit <= 0) return;
+        const currentLimit = modifyJob.applicant_limit || 50;
+        if (newApplicantLimit === currentLimit) { setModifyError('This is already the current limit.'); return; }
+        const lowering = newApplicantLimit < currentLimit;
         setModifyLoading(true);
         setModifyError(null);
         try {
             const res = await authenticatedFetch(
-                API_ENDPOINTS.ORGANIZATION_JOBPOST_INCREASE_LIMIT(modifyJob.job_id),
+                lowering
+                    ? `${API_BASE_URL}/api/organization-jobpost/${encodeURIComponent(modifyJob.job_id)}/decrease-limit`
+                    : API_ENDPOINTS.ORGANIZATION_JOBPOST_INCREASE_LIMIT(modifyJob.job_id),
                 {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1297,15 +1302,16 @@ export function OrganizationJobPost() {
             if (!res) return;
             const data = await res.json();
             if (!res.ok) {
-                setModifyError(data?.detail || 'Failed to increase intake limit');
+                setModifyError(data?.detail || 'Could not change the intake limit');
                 return;
             }
+            setMessage({ type: 'success', text: data?.message || 'Intake limit updated' });
             await fetchAllJobs();
             setShowModifyModal(false);
         } catch (err) {
             // eslint-disable-next-line no-console
             console.error('Modify limit error:', err);
-            setModifyError('Error increasing limit. Please try again.');
+            setModifyError('Error changing the limit. Please try again.');
         } finally {
             setModifyLoading(false);
         }
@@ -2812,7 +2818,7 @@ export function OrganizationJobPost() {
                                 className="jp-segment"
                                 style={{ flex: 1, justifyContent: 'center' }}
                             >
-                                Increase intake limit
+                                Change intake limit
                             </button>
                         </div>
 
@@ -2852,10 +2858,11 @@ export function OrganizationJobPost() {
                                 </label>
                                 <input
                                     type="number"
-                                    min={50}
-                                    step={50}
+                                    data-testid="limit-input"
+                                    min={Math.max(1, (modifyJob.applied_candidates || []).length)}
+                                    step={1}
                                     value={newApplicantLimit}
-                                    onChange={(e) => setNewApplicantLimit(parseInt(e.target.value, 10) || 50)}
+                                    onChange={(e) => setNewApplicantLimit(parseInt(e.target.value, 10) || 0)}
                                     style={{
                                         padding: '0 12px',
                                         borderRadius: 10,
@@ -2863,9 +2870,27 @@ export function OrganizationJobPost() {
                                         fontSize: 14,
                                     }}
                                 />
-                                <small className="jp-help" style={{ marginTop: 0 }}>
-                                    50 applicants use 1 job credit. You will only be charged for the additional capacity.
-                                </small>
+                                {(() => {
+                                    const applied = (modifyJob.applied_candidates || []).length;
+                                    const cur = modifyJob.applicant_limit || 50;
+                                    const tier = (n: number) => Math.ceil(Math.max(n, 1) / 50);
+                                    const diff = tier(newApplicantLimit || 0) - tier(cur);
+                                    const tooLow = (newApplicantLimit || 0) < Math.max(1, applied);
+                                    return (
+                                        <small data-testid="limit-help" className="jp-help" style={{ marginTop: 0, lineHeight: 1.5 }}>
+                                            Current limit {cur}, {applied} applied. 50 applicants use 1 job credit.{' '}
+                                            {tooLow ? (
+                                                <strong style={{ color: 'var(--danger-text)' }}>The limit cannot be lower than {Math.max(1, applied)} (people who already applied).</strong>
+                                            ) : newApplicantLimit === cur ? 'No change.' : diff > 0 ? (
+                                                <strong>Raising it uses {diff} more credit{diff !== 1 ? 's' : ''}.</strong>
+                                            ) : diff < 0 ? (
+                                                <strong style={{ color: 'var(--success-text)' }}>Lowering it returns {-diff} credit{-diff !== 1 ? 's' : ''} to you.</strong>
+                                            ) : (
+                                                <strong>No credit change (same 50-applicant step).</strong>
+                                            )}
+                                        </small>
+                                    );
+                                })()}
                                 <button
                                     type="button"
                                     disabled={modifyLoading}

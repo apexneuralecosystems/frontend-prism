@@ -178,6 +178,10 @@ export function OrganizationProfile() {
         num_credits: number;
         description: string;
         created_at: string;
+        status?: string;
+        type?: 'purchase' | 'usage' | 'refund' | string;
+        credit_type?: string;
+        job_id?: string | null;
     }>>([]);
     const [linkedInConnected, setLinkedInConnected] = useState<boolean | null>(null);
     const [linkedInConnecting, setLinkedInConnecting] = useState(false);
@@ -3215,6 +3219,11 @@ export function OrganizationProfile() {
                                                             }}>
                                                                 {transaction.description || `Purchase ${transaction.num_credits} credit(s)`}
                                                             </p>
+                                                            {(transaction.type === 'usage' || transaction.type === 'refund') && (
+                                                                <span data-testid="tx-kind" className="org-pill" style={{ height: 22, background: transaction.type === 'refund' ? 'var(--success-soft)' : 'var(--surface-3)', color: transaction.type === 'refund' ? 'var(--success-text)' : 'var(--text-2)' }}>
+                                                                    {transaction.type === 'refund' ? 'Credits returned' : 'Credits used'}
+                                                                </span>
+                                                            )}
                                                             <span className="org-pill" style={{
                                                                 height: 22,
                                                                 textTransform: 'capitalize',
@@ -3247,15 +3256,17 @@ export function OrganizationProfile() {
                                                     fontVariantNumeric: 'tabular-nums',
                                                     margin: '0 0 2px 0'
                                                 }}>
-                                                    {(transaction.currency === 'INR' ? '₹' : '$')}{transaction.amount.toFixed(2)} {transaction.currency}
+                                                    {(transaction.type === 'usage' || transaction.type === 'refund')
+                                                        ? (transaction.credit_type === 'ai_interview' ? 'AI interview credit' : 'Job credit')
+                                                        : `${transaction.currency === 'INR' ? '₹' : '$'}${Number(transaction.amount || 0).toFixed(2)} ${transaction.currency}`}
                                                 </p>
                                                 <p style={{
                                                     fontSize: 13,
-                                                    color: 'var(--accent-text)',
-                                                    fontWeight: 500,
+                                                    color: transaction.num_credits < 0 ? 'var(--danger-text)' : 'var(--accent-text)',
+                                                    fontWeight: 600,
                                                     margin: 0
                                                 }}>
-                                                    +{transaction.num_credits} credit{transaction.num_credits !== 1 ? 's' : ''}
+                                                    {transaction.num_credits < 0 ? '−' : '+'}{Math.abs(transaction.num_credits)} credit{Math.abs(transaction.num_credits) !== 1 ? 's' : ''}
                                                 </p>
                                             </div>
                                         </div>
