@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { EvaluationText } from './AiEvaluation';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CheckCircle, XCircle, UserCheck, FileText, Mail, User } from 'lucide-react';
 import { API_BASE_URL, getStorageUrl } from '../config/api';
@@ -195,8 +196,8 @@ export function ReviewForm() {
                         {reviewData.additional_details && (
                             <div style={{ padding: '14px 0 16px' }}>
                                 <p style={{ margin: '0 0 6px 0', fontSize: '13px', color: 'var(--text-muted)', fontWeight: 500 }}>Additional Details</p>
-                                <div style={{ fontSize: '14px', lineHeight: 1.6, color: 'var(--text-2)', whiteSpace: 'pre-wrap', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '10px', padding: '12px 14px' }}>
-                                    {reviewData.additional_details}
+                                <div style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '10px', padding: '12px 14px' }}>
+                                    <EvaluationText text={reviewData.additional_details} />
                                 </div>
                             </div>
                         )}

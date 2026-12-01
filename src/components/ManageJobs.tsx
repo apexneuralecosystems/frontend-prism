@@ -6,6 +6,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch, clearAuthAndRedirect, refreshAccessToken } from '../utils/auth';
 import { API_ENDPOINTS, API_BASE_URL, getStorageUrl, fetchPresignedStorageUrl, parseServerDate } from '../config/api';
+import { JdScoreBadge, getJdScore } from './AiEvaluation';
 import { CandidateName } from './CandidateProfileModal';
 import { BulkAddCandidatesModal } from './BulkAddCandidatesModal';
 import { Bot as IcBot, User as IcUser, Mail as IcMail, Info as IcInfo } from 'lucide-react';
@@ -418,6 +419,8 @@ export function ManageJobs() {
     const [menuHovered, setMenuHovered] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [sendingInvite, setSendingInvite] = useState(false);
+    // HR can list the best AI job-match first (remembered on this browser)
+    const [sortByScore, setSortByScore] = useState<boolean>(() => { try { return localStorage.getItem('mj_sort_score') === '1'; } catch { return false; } });
     const [showBulkAdd, setShowBulkAdd] = useState(false);
     const [sfPushing, setSfPushing] = useState(false);
     const [sfPushResult, setSfPushResult] = useState<{ jobId: string; alreadyPushed: boolean; message: string } | null>(null);
@@ -969,26 +972,29 @@ export function ManageJobs() {
     };
 
     // Categorize applicants into panels
-    const decisionPending = applicants.filter(app => 
+    const orderedApplicants = sortByScore
+        ? [...applicants].sort((a, b) => (getJdScore(b).score ?? -1) - (getJdScore(a).score ?? -1))
+        : applicants;
+    const decisionPending = orderedApplicants.filter(app => 
         app.status === 'applied' || app.status === 'decision_pending' || !app.status
     );
-    const decisionReview = applicants.filter(app =>
+    const decisionReview = orderedApplicants.filter(app =>
         app.status === 'decision_pending_review'
     );
-    const invitationSent = applicants.filter(app => 
+    const invitationSent = orderedApplicants.filter(app => 
         app.status === 'invitation_sent'
     );
-    const ongoingRounds = applicants.filter(app => 
+    const ongoingRounds = orderedApplicants.filter(app => 
         app.status === 'processing'
     );
-    const conductRounds = applicants.filter(app => 
+    const conductRounds = orderedApplicants.filter(app => 
         app.status === 'selected_for_interview'
     );
-    const selected = applicants.filter(app => app.status === 'selected');
-    const hrDecision = applicants.filter(app => app.status === 'hr_decision_pending' || app.status === 'on_hold');
-    const rejectedList = applicants.filter(app => app.status === 'rejected');
-    const offerSent = applicants.filter(app => app.status === 'offer_sent');
-    const offerAccepted = applicants.filter(app => app.status === 'offer_accepted');
+    const selected = orderedApplicants.filter(app => app.status === 'selected');
+    const hrDecision = orderedApplicants.filter(app => app.status === 'hr_decision_pending' || app.status === 'on_hold');
+    const rejectedList = orderedApplicants.filter(app => app.status === 'rejected');
+    const offerSent = orderedApplicants.filter(app => app.status === 'offer_sent');
+    const offerAccepted = orderedApplicants.filter(app => app.status === 'offer_accepted');
 
     const formatDate = (dateString: string) => {
         return parseServerDate(dateString).toLocaleDateString('en-IN', {
@@ -1553,6 +1559,23 @@ export function ManageJobs() {
                         overflow: 'hidden'
                     }}>
                             <div style={{ padding: '24px' }}>
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, margin: '-8px 0 12px', flexWrap: 'wrap' }}>
+                                    <label htmlFor="mj-order" style={{ fontSize: 13, color: 'var(--text-muted)' }}>Order</label>
+                                    <select
+                                        id="mj-order"
+                                        data-testid="mj-order"
+                                        value={sortByScore ? 'score' : 'newest'}
+                                        onChange={(e) => {
+                                            const on = e.target.value === 'score';
+                                            setSortByScore(on);
+                                            try { localStorage.setItem('mj_sort_score', on ? '1' : '0'); } catch { /* ignore */ }
+                                        }}
+                                        style={{ width: 'auto', minWidth: 0, height: 32, padding: '0 10px', fontSize: 13, borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text)' }}
+                                    >
+                                        <option value="newest">As received</option>
+                                        <option value="score">Highest AI job-match score first</option>
+                                    </select>
+                                </div>
                                 {activeTab === 'pending' && (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '600px', overflowY: 'auto' }}>
                                         {decisionPending.length === 0 ? (
@@ -1591,7 +1614,7 @@ export function ManageJobs() {
                                                         {/* Name/Email on Left, Buttons on Right - SAME LINE */}
                                                         <div className="mj-cand-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '12px' , flexWrap: 'wrap' }}>
                                                             <div className="cand-id" style={{ flex: 1, minWidth: '160px' , display: 'flex', alignItems: 'center', gap: 12 }}><span className="cand-avatar" aria-hidden="true">{initialsOf(applicant.name)}</span><div style={{ minWidth: 0, flex: 1 }}>
-                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
+                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /><span style={{ marginLeft: 8 }}><JdScoreBadge applicant={applicant} /></span></h3>
                                                                 <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p></div>
                                                             </div>
                                                             
@@ -1908,7 +1931,7 @@ export function ManageJobs() {
                                                     }}>
                                                         <div className="mj-cand-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', marginBottom: '12px' , flexWrap: 'wrap' }}>
                                                             <div className="cand-id" style={{ flex: 1, minWidth: '160px' , display: 'flex', alignItems: 'center', gap: 12 }}><span className="cand-avatar" aria-hidden="true">{initialsOf(applicant.name)}</span><div style={{ minWidth: 0, flex: 1 }}>
-                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
+                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 4px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /><span style={{ marginLeft: 8 }}><JdScoreBadge applicant={applicant} /></span></h3>
                                                                 <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p>
                                                                 {(applicant as any).review_request?.reviewer_email && (() => {
                                                                     const rv = (applicant as any).review_request;
@@ -2108,7 +2131,7 @@ export function ManageJobs() {
                                                     }}>
                                                         <div className="mj-cand-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                                                             <div className="cand-id" style={{ flex: 1, minWidth: '160px' , display: 'flex', alignItems: 'center', gap: 12 }}><span className="cand-avatar" aria-hidden="true">{initialsOf(applicant.name)}</span><div style={{ minWidth: 0, flex: 1 }}>
-                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
+                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /><span style={{ marginLeft: 8 }}><JdScoreBadge applicant={applicant} /></span></h3>
                                                                 <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p></div>
                                                             </div>
                                                             <div className="mj-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -2576,7 +2599,7 @@ export function ManageJobs() {
                                                     }}>
                                                         <div className="mj-cand-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                                                             <div className="cand-id" style={{ flex: 1, minWidth: '160px' , display: 'flex', alignItems: 'center', gap: 12 }}><span className="cand-avatar" aria-hidden="true">{initialsOf(applicant.name)}</span><div style={{ minWidth: 0, flex: 1 }}>
-                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
+                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /><span style={{ marginLeft: 8 }}><JdScoreBadge applicant={applicant} /></span></h3>
                                                                 <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p></div>
                                                             </div>
                                                             <div className="mj-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -3095,7 +3118,7 @@ export function ManageJobs() {
                                                     }}>
                                                         <div className="mj-cand-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                                                             <div className="cand-id" style={{ flex: 1, minWidth: '160px' , display: 'flex', alignItems: 'center', gap: 12 }}><span className="cand-avatar" aria-hidden="true">{initialsOf(applicant.name)}</span><div style={{ minWidth: 0, flex: 1 }}>
-                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
+                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /><span style={{ marginLeft: 8 }}><JdScoreBadge applicant={applicant} /></span></h3>
                                                                 <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p></div>
                                                             </div>
                                                             <div className="mj-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -3804,7 +3827,7 @@ export function ManageJobs() {
                                                     }}>
                                                         <div className="mj-cand-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                                                             <div className="cand-id" style={{ flex: 1, minWidth: '160px' , display: 'flex', alignItems: 'center', gap: 12 }}><span className="cand-avatar" aria-hidden="true">{initialsOf(applicant.name)}</span><div style={{ minWidth: 0, flex: 1 }}>
-                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
+                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /><span style={{ marginLeft: 8 }}><JdScoreBadge applicant={applicant} /></span></h3>
                                                                 <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p></div>
                                                             </div>
                                                             <div className="mj-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -4116,7 +4139,7 @@ export function ManageJobs() {
                                                     }}>
                                                         <div className="mj-cand-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                                                             <div className="cand-id" style={{ flex: 1, minWidth: '160px' , display: 'flex', alignItems: 'center', gap: 12 }}><span className="cand-avatar" aria-hidden="true">{initialsOf(applicant.name)}</span><div style={{ minWidth: 0, flex: 1 }}>
-                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /></h3>
+                                                                <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><CandidateName jobId={applicant.job_id || selectedJobId} email={applicant.email} name={applicant.name} source={(applicant as any).source} /><span style={{ marginLeft: 8 }}><JdScoreBadge applicant={applicant} /></span></h3>
                                                                 <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{applicant.email}</p></div>
                                                             </div>
                                                             <div className="mj-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px', flexShrink: 0 }}>
@@ -5406,7 +5429,7 @@ const ApplicantCard = ({
                         <span className="cand-avatar" aria-hidden="true">{initialsOf(applicant.name)}</span>
                         <div style={{ minWidth: 0, flex: 1 }}>
                             <h3 style={{ fontWeight: '600', color: 'var(--text)', fontSize: '15px', margin: '0 0 2px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                <CandidateName jobId={applicant.job_id} email={applicant.email} name={applicant.name} />
+                                <CandidateName jobId={applicant.job_id} email={applicant.email} name={applicant.name} /><span style={{ marginLeft: 8 }}><JdScoreBadge applicant={applicant} /></span>
                             </h3>
                             <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {applicant.email}
@@ -6022,7 +6045,7 @@ const ApplicantCard = ({
                 <div className="cand-id" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12 }}>
                     <span className="cand-avatar" aria-hidden="true">{initialsOf(applicant.name)}</span>
                     <div style={{ minWidth: 0, flex: 1 }}>
-                        <h3 className="mj-cand-name"><CandidateName jobId={applicant.job_id} email={applicant.email} name={applicant.name} /></h3>
+                        <h3 className="mj-cand-name"><CandidateName jobId={applicant.job_id} email={applicant.email} name={applicant.name} /><span style={{ marginLeft: 8 }}><JdScoreBadge applicant={applicant} /></span></h3>
                         <p className="mj-cand-sub">
                             <span className="mj-cand-email">{applicant.email}</span>
                             <span className="mj-cand-applied">Applied: {formatDate(applicant.applied_at)}</span>

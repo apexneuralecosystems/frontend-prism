@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { JdScoreBadge, EvaluationText } from './AiEvaluation';
 import {
     Briefcase, Plus, X, FileText, MapPin, Users, Calendar,
     IndianRupee, CheckCircle, AlertCircle, Upload, LogOut, Building2,
@@ -716,8 +717,11 @@ const ApplicantsModal = ({
                                 )}
                                 {(selectedApplicantForDetails.additional_details || selectedApplicantForDetails.profile?.additional_details) && (
                                     <div style={{ padding: '16px', background: 'var(--surface)', borderRadius: '12px', border: '1px solid var(--border)' }}>
-                                        <p style={{ margin: '0 0 8px 0', fontSize: '13px', fontWeight: '600', color: 'var(--text-2)' }}>Collected details</p>
-                                        <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-2)', whiteSpace: 'pre-wrap' }}>{selectedApplicantForDetails.additional_details || selectedApplicantForDetails.profile?.additional_details}</p>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, margin: '0 0 8px 0', flexWrap: 'wrap' }}>
+                                            <p style={{ margin: 0, fontSize: '13px', fontWeight: '600', color: 'var(--text-2)' }}>Collected details and AI evaluation</p>
+                                            <JdScoreBadge applicant={selectedApplicantForDetails} />
+                                        </div>
+                                        <EvaluationText text={selectedApplicantForDetails.additional_details || selectedApplicantForDetails.profile?.additional_details || ''} />
                                     </div>
                                 )}
                                 {((selectedApplicantForDetails.previous_rounds?.length) || (selectedApplicantForDetails.ongoing_rounds?.length)) > 0 && (
@@ -855,7 +859,7 @@ const ApplicantsModal = ({
                                         {String(candidate.name || candidate.profile?.name || candidate.email || '?').trim().split(/[\s@._-]+/).filter(Boolean).map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()}
                                     </span>
                                     <div style={{ minWidth: 0, flex: 1 }}>
-                                        <h4 style={{ fontWeight: 600, color: 'var(--text)', margin: 0, fontSize: '14px' }}><CandidateName jobId={job.job_id} email={candidate.email} name={candidate.name || candidate.profile?.name} /></h4>
+                                        <h4 style={{ fontWeight: 600, color: 'var(--text)', margin: 0, fontSize: '14px' }}><CandidateName jobId={job.job_id} email={candidate.email} name={candidate.name || candidate.profile?.name} /><span style={{ marginLeft: 8 }}><JdScoreBadge applicant={candidate} /></span></h4>
                                         <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{candidate.email}</p>
                                         {candidate.applied_at && (
                                             <p style={{ fontSize: '13px', color: 'var(--text-subtle)', margin: '2px 0 0' }}>
