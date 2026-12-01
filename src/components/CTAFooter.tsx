@@ -4,33 +4,33 @@ import { DemoRequestForm } from "./DemoRequestForm";
 import { BrandMark } from "./BrandMark";
 
 const ctaCss = `
-[data-landing] .lp-cta-wrap { padding: 0 0 96px; }
-[data-landing] > div[id] + div[id] > footer .lp-cta-wrap { padding-top: 96px; border-top: 1px solid var(--border); }
-[data-landing] .lp-cta { position: relative; overflow: hidden; border-radius: 16px; background: #1c1f24; color: #ffffff; padding: 72px 48px; text-align: center; border: 1px solid #2a2f37;
+[data-landing] .lp-cta-wrap { padding: 0 0 77px; }
+[data-landing] > div[id] + div[id] > footer .lp-cta-wrap { padding-top: 77px; border-top: 1px solid var(--border); }
+[data-landing] .lp-cta { position: relative; overflow: hidden; border-radius: 16px; background: #1c1f24; color: #ffffff; padding: 58px 38px; text-align: center; border: 1px solid #2a2f37;
   background-image: radial-gradient(ellipse 60% 75% at 50% 50%, rgba(18,20,24,.88), rgba(18,20,24,.6)), url("/landing/team.png");
   background-size: cover; background-position: center; }
 [data-landing] .lp-cta::before { content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
   background-size: 40px 40px; -webkit-mask-image: radial-gradient(ellipse 60% 80% at 50% 0%, #000, transparent 75%); mask-image: radial-gradient(ellipse 60% 80% at 50% 0%, #000, transparent 75%); }
 [data-landing] .lp-cta > * { position: relative; }
-[data-landing] .lp-cta h2 { color: #ffffff; font-size: 40px; line-height: 1.12; font-weight: 600; margin: 0 0 16px; }
-[data-landing] .lp-cta p { color: #c9ccd1; font-size: 17px; line-height: 1.6; max-width: 620px; margin: 0 auto; }
-[data-landing] .lp-cta .lp-cta-sub { color: #9aa1ab; font-size: 14px; margin-top: 12px; }
-[data-landing] .lp-cta-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 36px; }
+[data-landing] .lp-cta h2 { color: #ffffff; font-size: 32px; line-height: 1.12; font-weight: 600; margin: 0 0 13px; }
+[data-landing] .lp-cta p { color: #c9ccd1; font-size: 15px; line-height: 1.6; max-width: 620px; margin: 0 auto; }
+[data-landing] .lp-cta .lp-cta-sub { color: #9aa1ab; font-size: 14px; margin-top: 10px; }
+[data-landing] .lp-cta-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 29px; }
 [data-landing] .lp-btn-teal { background: #0e8c7f; color: #ffffff; }
 [data-landing] .lp-btn-teal:hover { background: #0b7469; }
 [data-landing] .lp-btn-onDark { background: transparent; color: #ffffff; border-color: rgba(255,255,255,.24); }
 [data-landing] .lp-btn-onDark:hover { background: rgba(255,255,255,.08); }
-[data-landing] .lp-foot { border-top: 1px solid var(--border); padding: 28px 0; }
-[data-landing] .lp-foot-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-[data-landing] .lp-foot-links { display: flex; gap: 20px; font-size: 14px; }
+[data-landing] .lp-foot { border-top: 1px solid var(--border); padding: 22px 0; }
+[data-landing] .lp-foot-row { display: flex; align-items: center; justify-content: space-between; gap: 13px; flex-wrap: wrap; }
+[data-landing] .lp-foot-links { display: flex; gap: 16px; font-size: 14px; }
 [data-landing] .lp-foot-links a { color: var(--text-muted); text-decoration: none; }
 [data-landing] .lp-foot-links a:hover { color: var(--text); }
 @media (max-width: 640px) {
-  [data-landing] .lp-cta-wrap { padding-bottom: 64px; }
-  [data-landing] > div[id] + div[id] > footer .lp-cta-wrap { padding-top: 64px; }
-  [data-landing] .lp-cta { padding: 48px 20px; border-radius: 12px; }
-  [data-landing] .lp-cta h2 { font-size: 28px; }
+  [data-landing] .lp-cta-wrap { padding-bottom: 51px; }
+  [data-landing] > div[id] + div[id] > footer .lp-cta-wrap { padding-top: 51px; }
+  [data-landing] .lp-cta { padding: 38px 16px; border-radius: 12px; }
+  [data-landing] .lp-cta h2 { font-size: 24px; }
   [data-landing] .lp-cta p { font-size: 16px; }
   [data-landing] .lp-cta-btns .lp-btn { flex: 1 1 100%; }
   [data-landing] .lp-foot-row { flex-direction: column; align-items: flex-start; }

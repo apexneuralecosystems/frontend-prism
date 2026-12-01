@@ -42,14 +42,14 @@ const features = [
 
 const featuresCss = `
 [data-landing] .lp-features { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--border); gap: 1px; }
-[data-landing] .lp-feature { background: var(--surface); padding: 32px 28px; }
-[data-landing] .lp-feature h3 { font-size: 16px; font-weight: 600; margin: 20px 0 6px; letter-spacing: -0.01em; }
+[data-landing] .lp-feature { background: var(--surface); padding: 26px 22px; }
+[data-landing] .lp-feature h3 { font-size: 14px; font-weight: 600; margin: 16px 0 5px; letter-spacing: -0.01em; }
 [data-landing] .lp-feature p { font-size: 15px; line-height: 1.6; color: var(--text-muted); margin: 0; }
 @media (max-width: 1024px) { [data-landing] .lp-features { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px) {
   [data-landing] .lp-features { grid-template-columns: 1fr; }
-  [data-landing] .lp-feature { padding: 24px 20px; display: grid; grid-template-columns: 36px 1fr; column-gap: 16px; }
-  [data-landing] .lp-feature h3 { margin: 6px 0 4px; }
+  [data-landing] .lp-feature { padding: 19px 16px; display: grid; grid-template-columns: 36px 1fr; column-gap: 13px; }
+  [data-landing] .lp-feature h3 { margin: 5px 0 4px; }
   [data-landing] .lp-feature p { grid-column: 2; }
   [data-landing] .lp-feature .lp-icon { grid-row: span 2; }
 }
