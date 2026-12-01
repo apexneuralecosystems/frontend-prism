@@ -59,7 +59,7 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
     offer_accepted: { label: 'Offer accepted', color: 'var(--success-text)' },
     rejected: { label: 'Not selected', color: 'var(--text-muted)' },
     hr_decision_pending: { label: 'Under review (final decision)', color: 'var(--accent-text)' },
-    on_hold: { label: 'Under review (final decision)', color: 'var(--accent-text)' },
+    on_hold: { label: 'On hold', color: 'var(--warning-text)' },
 };
 
 function statusLabel(status?: string) {

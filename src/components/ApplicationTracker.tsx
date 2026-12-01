@@ -29,7 +29,7 @@ const STATUS: Record<string, { label: string; color: string; note: string }> = {
     offer_accepted: { label: 'Offer accepted', color: 'var(--success-text)', note: 'Welcome aboard!' },
     rejected: { label: 'Not selected', color: 'var(--text-muted)', note: 'Thank you for your time. We encourage you to apply for future openings.' },
     hr_decision_pending: { label: 'Under review', color: 'var(--accent-text)', note: 'Your final round is complete. The hiring team is making the final decision.' },
-    on_hold: { label: 'Under review', color: 'var(--accent-text)', note: 'Your final round is complete. The hiring team is making the final decision.' },
+    on_hold: { label: 'On hold', color: 'var(--warning-text)', note: 'The hiring team has put your application on hold. They will contact you with an update.' },
 };
 
 export function ApplicationTracker() {
