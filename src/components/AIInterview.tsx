@@ -945,12 +945,21 @@ export function AIInterview() {
                         When you tap Start, we'll check your microphone for 3 seconds, then take 4 calibration photos for face and eye tracking.
                     </p>
 
-                    <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--border)' }}>
+                    <div data-testid="noise-notice" role="note" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 20, padding: '12px 14px', borderRadius: 10, background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', fontSize: 14, lineHeight: 1.55, color: 'var(--text-2)' }}>
+                        <IcVolumeX style={{ width: 18, height: 18, color: 'var(--warning-text)', flexShrink: 0, marginTop: 2 }} />
+                        <span>
+                            <strong style={{ color: 'var(--warning-text)', fontWeight: 700 }}>Please switch off fans, AC and anything noisy before you start.</strong>{' '}
+                            The microphone is very sensitive: background sounds can be heard as you talking and interrupt the interviewer.
+                            A quiet room gives you a clear, smooth interview.
+                        </span>
+                    </div>
+
+                    <div style={{ marginTop: 20, paddingTop: 20, borderTop: '1px solid var(--border)' }}>
                         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 12 }}>For the best interview:</div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                             {[
                                 { Icon: IcHeadphones, text: 'Use earphones or a headset (stops echo)' },
-                                { Icon: IcVolumeX, text: 'Sit in a quiet room - no TV, music or people talking' },
+                                { Icon: IcVolumeX, text: 'Sit in a quiet room - switch off fans and AC, no TV, music or people talking' },
                                 { Icon: IcClock, text: 'Take your time - the interviewer waits until you finish' },
                             ].map(({ Icon, text }) => (
                                 <div key={text} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', fontSize: 14, color: 'var(--text-2)', lineHeight: 1.5 }}>
@@ -973,7 +982,7 @@ export function AIInterview() {
                                 <IcAlert style={{ width: 18, height: 18, color: 'var(--warning-text)', flexShrink: 0, marginTop: 1 }} />
                                 <div>
                                     <strong style={{ color: 'var(--warning-text)', fontWeight: 600 }}>It's quite noisy around you</strong>{noiseDb !== null ? ` (${noiseDb} dB)` : ''}. Background sound can confuse the AI interviewer.
-                                    Please move to a quieter place or use earphones, then check again.
+                                    Please switch off fans or AC, move to a quieter place or use earphones, then check again.
                                 </div>
                             </div>
                             <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap', paddingLeft: 28 }}>
@@ -1616,7 +1625,7 @@ export function AIInterview() {
                                 flexDirection: 'column',
                                 gap: 8
                             }}>
-                                {['Speak clearly and at a normal pace', 'Wait for the AI to finish before responding', 'Be concise but thorough in your answers', 'Stay in a quiet environment', 'Answer honestly based on your experience'].map((tip) => (
+                                {['Speak clearly and at a normal pace', 'Wait for the AI to finish before responding', 'Be concise but thorough in your answers', 'Keep fans and AC off - stay in a quiet room', 'Answer honestly based on your experience'].map((tip) => (
                                     <li key={tip} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                                         <span aria-hidden="true" style={{ width: 4, height: 4, borderRadius: 999, background: S.subtle, marginTop: 8, flexShrink: 0 }} />
                                         <span>{tip}</span>
