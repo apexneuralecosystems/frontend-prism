@@ -28,6 +28,7 @@ interface JobPost {
     applicant_limit?: number;
     applicant_count?: number;
     intake_limit_reached?: boolean;
+    applications_paused?: boolean;
     job_status?: 'open' | 'ongoing' | 'closed';
     work_mode?: 'onsite' | 'remote' | 'hybrid';
     office_days?: number;
@@ -720,6 +721,11 @@ export function JobDetail() {
                                     <div style={{ ...notice, background: 'var(--success-soft)', borderColor: 'var(--success-border)', color: 'var(--success-text)' }}>
                                         <CheckCircle style={{ width: 18, height: 18, flexShrink: 0 }} />
                                         Job applied.
+                                    </div>
+                                ) : job?.applications_paused === true ? (
+                                    <div data-testid="paused-notice" style={{ ...notice, background: 'var(--warning-soft)', borderColor: 'var(--warning-border)', color: 'var(--warning-text)' }}>
+                                        <AlertCircle style={{ width: 18, height: 18, flexShrink: 0 }} />
+                                        Applications for this role are paused at the moment. The hiring team is reviewing the candidates who have already applied. Please check back later.
                                     </div>
                                 ) : job?.intake_limit_reached === true ? (
                                     <div style={{ ...notice, background: 'var(--warning-soft)', borderColor: 'var(--warning-border)', color: 'var(--warning-text)' }}>

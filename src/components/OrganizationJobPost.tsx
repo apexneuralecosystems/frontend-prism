@@ -32,6 +32,7 @@ interface JobPost {
     job_package_lpa_max?: number;
     job_type: string;
     notes: string;
+    applications_paused?: boolean;
     applied_candidates: any[];
     offer_accepted_count?: number;
     created_at: string;
@@ -173,6 +174,11 @@ const JobCard = ({
                     {formatWorkMode(job) && (
                         <span className="jp-pill" style={{ marginTop: 8, background: 'var(--surface-3)', color: 'var(--text-2)', borderColor: 'var(--border)' }}>
                             {formatWorkMode(job)}
+                        </span>
+                    )}
+                    {status === 'open' && job.applications_paused && (
+                        <span data-testid="paused-tag" className="jp-pill" style={{ marginTop: 8, marginLeft: formatWorkMode(job) ? 6 : 0, background: 'var(--warning-soft)', color: 'var(--warning-text)', borderColor: 'var(--warning-border)' }}>
+                            Applications paused
                         </span>
                     )}
                     {job.job_id && (
@@ -1240,6 +1246,35 @@ export function OrganizationJobPost() {
             // eslint-disable-next-line no-console
             console.error('Modify date error:', err);
             setModifyError('Error updating date. Please try again.');
+        } finally {
+            setModifyLoading(false);
+        }
+    };
+
+    const handleTogglePause = async () => {
+        if (!modifyJob) return;
+        const pause = !modifyJob.applications_paused;
+        setModifyLoading(true);
+        setModifyError(null);
+        try {
+            const res = await authenticatedFetch(
+                `${API_BASE_URL}/api/organization-jobpost/${encodeURIComponent(modifyJob.job_id)}/pause`,
+                { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paused: pause }) },
+                navigate
+            );
+            if (!res) return;
+            const data = await res.json();
+            if (!res.ok) {
+                setModifyError(data?.detail || 'Could not update applications. Please try again.');
+                return;
+            }
+            setModifyJob({ ...modifyJob, applications_paused: pause });
+            setMessage({ type: 'success', text: pause ? 'Applications paused. Candidates can no longer apply to this job.' : 'Applications resumed. Candidates can apply again.' });
+            await fetchAllJobs();
+        } catch (err) {
+            // eslint-disable-next-line no-console
+            console.error('Pause applications error:', err);
+            setModifyError('Could not update applications. Please try again.');
         } finally {
             setModifyLoading(false);
         }
@@ -2734,6 +2769,29 @@ export function OrganizationJobPost() {
                         <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 16px 0' }}>
                             Choose what you’d like to change for this job.
                         </p>
+
+                        <div data-testid="pause-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '12px 14px', marginBottom: 16, border: '1px solid var(--border)', borderRadius: 10, background: modifyJob.applications_paused ? 'var(--warning-soft)' : 'var(--surface-2)' }}>
+                            <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>
+                                    Applications: {modifyJob.applications_paused ? 'Paused' : 'Open'}
+                                </div>
+                                <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 2, lineHeight: 1.45 }}>
+                                    {modifyJob.applications_paused
+                                        ? 'Candidates cannot apply right now. Date and limit are unchanged.'
+                                        : 'Pause to stop new applications without changing the date or limit.'}
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                data-testid="pause-toggle"
+                                onClick={handleTogglePause}
+                                disabled={modifyLoading}
+                                className={`jp-btn ${modifyJob.applications_paused ? 'jp-btn-primary' : 'jp-btn-secondary'}`}
+                                style={{ height: 36, flexShrink: 0, cursor: modifyLoading ? 'not-allowed' : 'pointer' }}
+                            >
+                                {modifyLoading ? 'Saving…' : modifyJob.applications_paused ? 'Resume applications' : 'Pause applications'}
+                            </button>
+                        </div>
 
                         <div className="jp-segmented" role="tablist" style={{ display: 'flex', marginBottom: 20 }}>
                             <button
