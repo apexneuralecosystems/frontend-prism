@@ -6,7 +6,9 @@ import { BrandMark } from "./BrandMark";
 const ctaCss = `
 [data-landing] .lp-cta-wrap { padding: 0 0 96px; }
 [data-landing] > div[id] + div[id] > footer .lp-cta-wrap { padding-top: 96px; border-top: 1px solid var(--border); }
-[data-landing] .lp-cta { position: relative; overflow: hidden; border-radius: 16px; background: #1c1f24; color: #ffffff; padding: 72px 48px; text-align: center; border: 1px solid #2a2f37; }
+[data-landing] .lp-cta { position: relative; overflow: hidden; border-radius: 16px; background: #1c1f24; color: #ffffff; padding: 72px 48px; text-align: center; border: 1px solid #2a2f37;
+  background-image: radial-gradient(ellipse 60% 75% at 50% 50%, rgba(18,20,24,.88), rgba(18,20,24,.6)), url("/landing/team.png");
+  background-size: cover; background-position: center; }
 [data-landing] .lp-cta::before { content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
   background-size: 40px 40px; -webkit-mask-image: radial-gradient(ellipse 60% 80% at 50% 0%, #000, transparent 75%); mask-image: radial-gradient(ellipse 60% 80% at 50% 0%, #000, transparent 75%); }

@@ -44,8 +44,16 @@ const heroCss = `
 [data-landing] .lp-stats span { font-size: 13px; color: var(--text-muted); }
 [data-landing] .lp-meter { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
 [data-landing] .lp-meter i { display: block; height: 100%; width: 94%; background: var(--accent); border-radius: 999px; }
+[data-landing] .lp-hero-visual { position: relative; padding: 0 0 56px 0; }
+[data-landing] .lp-hero-photo { display: block; width: 86%; margin-left: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 18px; box-shadow: 0 24px 60px -28px rgba(16,18,22,.35); background: var(--surface-3); }
+[data-landing] .lp-hero-visual .lp-mock { position: absolute; left: 0; bottom: 0; width: 66%; }
 @media (max-width: 1024px) {
   [data-landing] .lp-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 56px; }
+}
+@media (max-width: 640px) {
+  [data-landing] .lp-hero-visual { padding: 0; }
+  [data-landing] .lp-hero-photo { width: 100%; border-radius: 14px; }
+  [data-landing] .lp-hero-visual .lp-mock { position: relative; width: auto; margin: -48px 12px 0; }
 }
 @media (max-width: 640px) {
   [data-landing] .lp-hero { padding: 48px 0 64px; }
@@ -106,7 +114,10 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* Right column: product preview */}
+        {/* Right column: photo + product preview floating over it */}
+        <div className="lp-hero-visual">
+        <img className="lp-hero-photo" src="/landing/hero.png" width={1448} height={1086}
+             alt="HR manager reviewing AI candidate summaries on a laptop" fetchPriority="high" />
         <div className="lp-mock" aria-label="AI analysis summary preview">
           <div className="lp-mock-bar">
             <div className="lp-mock-person">
@@ -150,6 +161,7 @@ export function HeroSection() {
               <div><b>A+</b><span>Culture Fit</span></div>
             </div>
           </div>
+        </div>
         </div>
       </div>
 
