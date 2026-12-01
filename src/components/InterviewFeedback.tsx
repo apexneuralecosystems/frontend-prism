@@ -83,7 +83,7 @@ export function InterviewFeedback() {
                 'technical_configuration', 'technical_customization',
                 'communication_skills', 'leadership_abilities',
                 'enthusiasm', 'teamwork', 'attitude',
-                ...(isFinalRound ? [] : ['interview_outcome'])
+                'interview_outcome'
             ];
             
             for (const field of requiredFields) {
@@ -112,7 +112,7 @@ export function InterviewFeedback() {
                     teamwork: parseInt(formData.teamwork) || 0,
                     attitude: parseInt(formData.attitude) || 0,
                     comments: formData.comments || '',
-                    interview_outcome: isFinalRound ? 'final_review' : formData.interview_outcome
+                    interview_outcome: formData.interview_outcome
                 })
             });
             
@@ -346,31 +346,27 @@ export function InterviewFeedback() {
                             <div style={section}>
                                 {sectionHead(<IcTarget style={{ width: 16, height: 16 }} />, 'Final Decision')}
 
-                                {isFinalRound ? (
-                                    <div data-testid="final-round-note" style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: '10px', padding: '12px 14px', fontSize: '14px', color: 'var(--text-2)', lineHeight: 1.55, display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+                                {isFinalRound && (
+                                    <div data-testid="final-round-note" style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: '10px', padding: '12px 14px', marginBottom: '14px', fontSize: '14px', color: 'var(--text-2)', lineHeight: 1.55, display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
                                         <IcInfo style={{ width: 16, height: 16, color: 'var(--accent-text)', flexShrink: 0, marginTop: '2px' }} />
-                                        <span><strong style={{ color: 'var(--accent-text)', fontWeight: 600 }}>This is the final round.</strong> Just submit your review - HR will make the final decision (Selected / On hold / Rejected).</span>
+                                        <span><strong style={{ color: 'var(--accent-text)', fontWeight: 600 }}>This is the final round.</strong> If it went well, choose Proceed - HR will make the final decision (Selected / On hold / Rejected). If not, choose Rejected.</span>
                                     </div>
-                                ) : (
-                                    <>
-                                        <label htmlFor="fb-outcome" style={labelStyle}>
-                                            Interview Outcome {req}
-                                        </label>
-                                        <select
-                                            id="fb-outcome"
-                                            name="interview_outcome"
-                                            value={formData.interview_outcome}
-                                            onChange={handleChange}
-                                            required
-                                            style={selectStyle}
-                                        >
-                                            <option value="">Select final decision...</option>
-                                            <option value="selected">Selected - Hire the candidate</option>
-                                            <option value="proceed">Proceed - Next round of interview</option>
-                                            <option value="rejected">Rejected - Not suitable</option>
-                                        </select>
-                                    </>
                                 )}
+                                <label htmlFor="fb-outcome" style={labelStyle}>
+                                    Interview Outcome {req}
+                                </label>
+                                <select
+                                    id="fb-outcome"
+                                    name="interview_outcome"
+                                    value={formData.interview_outcome}
+                                    onChange={handleChange}
+                                    required
+                                    style={selectStyle}
+                                >
+                                    <option value="">Select your decision...</option>
+                                    <option value="proceed">{isFinalRound ? 'Proceed - Went well, send to HR for the final decision' : 'Proceed - Next round of interview'}</option>
+                                    <option value="rejected">Rejected - Not suitable</option>
+                                </select>
                             </div>
                         </>
                     )}
