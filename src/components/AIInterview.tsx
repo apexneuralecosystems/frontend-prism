@@ -1,13 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL } from '../config/api';
-import { Mic as IcMic, Lock as IcLock, CircleX as IcCircleX, CircleCheck as IcCircleCheck, Bot as IcBot, User as IcUser, Headphones as IcHeadphones, VolumeX as IcVolumeX, Clock as IcClock, TriangleAlert as IcAlert, Camera as IcCamera, Check as IcCheck, PhoneOff as IcPhoneOff, MessageSquare as IcMessage } from 'lucide-react';
+import { Mic as IcMic, Lock as IcLock, CircleX as IcCircleX, CircleCheck as IcCircleCheck, Bot as IcBot, User as IcUser, Volume2 as IcSpeaker, VolumeX as IcVolumeX, Clock as IcClock, TriangleAlert as IcAlert, Camera as IcCamera, Check as IcCheck, PhoneOff as IcPhoneOff, MessageSquare as IcMessage } from 'lucide-react';
 
 interface TranscriptMessage {
     timestamp: string;
     role: 'user' | 'assistant';
     text: string;
 }
+
+// Mic stays muted for the first 5 s of the AI's greeting while echo cancellation learns the speaker sound
+const ECHO_GUARD_MS = 5000;
 
 export function AIInterview() {
     const navigate = useNavigate();
@@ -86,6 +89,7 @@ export function AIInterview() {
     // Backup copy of the transcript as this browser saw it (server keeps its own copy too)
     const transcriptRef = useRef<TranscriptMessage[]>([]);
     const bargeInTimerRef = useRef<number | null>(null);
+    const echoGuardDoneRef = useRef(false);
 
     useEffect(() => {
         if (!token && (!jobId || !email)) {
@@ -171,7 +175,7 @@ export function AIInterview() {
         let ctx: AudioContext | null = null;
         try {
             stream = await navigator.mediaDevices.getUserMedia({
-                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
             });
             ctx = new AudioContext();
             await ctx.resume();
@@ -378,7 +382,7 @@ export function AIInterview() {
 
             // --- Microphone (required on both desktop and mobile) ---
             micStream = await navigator.mediaDevices.getUserMedia({
-                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
             });
             micStreamRef.current = micStream;
             console.log('✅ Microphone access granted');
@@ -677,6 +681,15 @@ export function AIInterview() {
             case 'output_audio_buffer.started':
                 aiSpeakingRef.current = true;
                 setAiSpeaking(true);
+                // Echo guard: at the start of a call the browser's echo cancellation is still learning the
+                // speaker sound, so the AI's own voice can leak into the mic and look like the candidate
+                // talking. Keep the mic muted for the first seconds of the AI's greeting.
+                if (!echoGuardDoneRef.current) {
+                    echoGuardDoneRef.current = true;
+                    const tracks = micStreamRef.current?.getAudioTracks() || [];
+                    tracks.forEach((t) => { t.enabled = false; });
+                    window.setTimeout(() => { tracks.forEach((t) => { t.enabled = true; }); }, ECHO_GUARD_MS);
+                }
                 break;
             case 'conversation.item.input_audio_transcription.delta': {
                 // candidate's words appear live while they speak
@@ -958,7 +971,7 @@ export function AIInterview() {
                         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 12 }}>For the best interview:</div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                             {[
-                                { Icon: IcHeadphones, text: 'Use earphones or a headset (stops echo)' },
+                                { Icon: IcSpeaker, text: 'Use your laptop or phone speaker - no headphones or earphones needed' },
                                 { Icon: IcVolumeX, text: 'Sit in a quiet room - switch off fans and AC, no TV, music or people talking' },
                                 { Icon: IcClock, text: 'Take your time - the interviewer waits until you finish' },
                             ].map(({ Icon, text }) => (
@@ -982,7 +995,7 @@ export function AIInterview() {
                                 <IcAlert style={{ width: 18, height: 18, color: 'var(--warning-text)', flexShrink: 0, marginTop: 1 }} />
                                 <div>
                                     <strong style={{ color: 'var(--warning-text)', fontWeight: 600 }}>It's quite noisy around you</strong>{noiseDb !== null ? ` (${noiseDb} dB)` : ''}. Background sound can confuse the AI interviewer.
-                                    Please switch off fans or AC, move to a quieter place or use earphones, then check again.
+                                    Please switch off fans or AC or move to a quieter place, then check again.
                                 </div>
                             </div>
                             <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap', paddingLeft: 28 }}>
