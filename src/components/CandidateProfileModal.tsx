@@ -374,6 +374,12 @@ export function CandidateProfileModal({ jobId, email, onClose }: { jobId: string
                                 This candidate applied without a PRISM account. Details above are read from their resume.
                             </p>
                         )}
+                        {!p.from_resume && Array.isArray(p.filled_from_resume) && p.filled_from_resume.length > 0 && (
+                            <p data-testid="filled-from-resume" style={{ color: 'var(--text-muted)', fontSize: 13, margin: '20px 0 0', paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+                                The candidate has not filled in every part of their PRISM profile, so these parts are read from their resume:{' '}
+                                {p.filled_from_resume.map((k: string) => k.charAt(0).toUpperCase() + k.slice(1)).join(', ')}.
+                            </p>
+                        )}
                         {!p.summary && skills.length === 0 && experience.length === 0 && education.length === 0 && (
                             <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '20px 0 0', padding: '24px 16px', textAlign: 'center', border: '1px dashed var(--border-strong)', borderRadius: 10 }}>
                                 This candidate has not filled in their PRISM profile yet. Use the resume instead.
