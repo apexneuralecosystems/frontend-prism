@@ -33,8 +33,11 @@ const timelineCss = `
 [data-landing] .lp-step-card { padding: 24px; }
 [data-landing] .lp-step h3 { font-size: 16px; font-weight: 600; margin: 18px 0 6px; letter-spacing: -0.01em; }
 [data-landing] .lp-step p { font-size: 15px; line-height: 1.6; color: var(--text-muted); margin: 0; }
-[data-landing] .lp-flow-photo { display: block; width: 100%; height: auto; aspect-ratio: 1942 / 809; object-fit: cover; object-position: 70% 40%; border-radius: 16px; margin: 0 0 40px; box-shadow: 0 20px 50px -30px rgba(16,18,22,.35); background: var(--surface-3); }
-@media (max-width: 640px) { [data-landing] .lp-flow-photo { aspect-ratio: 4 / 3; border-radius: 12px; margin-bottom: 28px; } }
+[data-landing] .lp-flow-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 56px; align-items: center; margin-bottom: 56px; }
+[data-landing] .lp-flow-intro .lp-head { margin-bottom: 0; }
+[data-landing] .lp-flow-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: 68% 45%; border-radius: 16px; box-shadow: 0 20px 50px -30px rgba(16,18,22,.35); background: var(--surface-3); }
+@media (max-width: 900px) { [data-landing] .lp-flow-intro { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-bottom: 40px; } }
+@media (max-width: 640px) { [data-landing] .lp-flow-photo { aspect-ratio: 4 / 3; border-radius: 12px; } }
 @media (max-width: 1024px) { [data-landing] .lp-steps { grid-template-columns: repeat(2, 1fr); } [data-landing] .lp-step-line { background: transparent; } }
 @media (max-width: 640px) {
   [data-landing] .lp-steps { grid-template-columns: 1fr; gap: 0; }
@@ -51,6 +54,7 @@ export function WorkflowTimeline() {
     <section className="lp-section lp-alt">
       <style>{timelineCss}</style>
       <div className="lp-wrap">
+        <div className="lp-flow-intro">
         <div className="lp-head">
           <div className="lp-label">Workflow</div>
           <h2 className="lp-h2">How PRISM works</h2>
@@ -61,6 +65,7 @@ export function WorkflowTimeline() {
 
         <img className="lp-flow-photo" src="/landing/ai-interview.png" width={1942} height={809} loading="lazy"
              alt="Candidate taking a PRISM AI interview from home on a laptop" />
+        </div>
 
         <ol className="lp-steps">
           {steps.map((step, index) => {
