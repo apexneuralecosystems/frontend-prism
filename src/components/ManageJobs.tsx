@@ -105,14 +105,16 @@ const MJ_CSS = `
 .mj-round + .mj-round { margin-top: 8px !important; }
 .mj-round p { font-size: 13px !important; line-height: 1.5 !important; color: var(--text-2) !important; }
 .mj-round p > span[style]:first-child { color: var(--text-muted) !important; font-weight: 500 !important; }
-.mj-round > p:first-of-type, .mj-round > div:first-child p, .mj-round-title { font-size: 14px !important; font-weight: 600 !important; color: var(--text) !important; }
+.mj-round > p:first-child, .mj-round > div:first-child p, .mj-round-title { font-size: 14px !important; font-weight: 600 !important; color: var(--text) !important; }
 .mj-round-title { margin: 0 0 4px !important; }
 .mj-round-title span { color: var(--text-muted); font-weight: 500; }
 .mj-round [style*="surface-glass"] { background: transparent !important; padding: 0 !important; margin: 4px 0 0 !important; }
 .mj-round [style*="soft"] { border-radius: 8px !important; }
 .mj-round > div:first-child > span, .mj-round > div[style*="position: absolute"] { font-size: 12px !important; font-weight: 500 !important; border-radius: 999px !important; padding: 2px 8px !important; }
-.mj-round .mj-btn { align-self: flex-start; }
-.mj-round > div[style*="flex-direction: column"] { flex-direction: row !important; flex-wrap: wrap; }
+.mj-round .mj-btn { align-self: center !important; margin: 0 !important; }
+.mj-round > div[style*="flex-direction: column"] { flex-direction: row !important; flex-wrap: wrap; align-items: center !important; gap: 8px !important; margin: 10px 0 6px !important; }
+.mj-round > div:first-child > span { white-space: nowrap !important; flex-shrink: 0; }
+.mj-root #mj-order { width: auto !important; min-width: 0 !important; flex: 0 0 auto !important; }
 .mj-round [style*="border-top"] { border-top-color: var(--border) !important; }
 .mj-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 20px; margin: 8px 0 0; }
 .mj-dl > div { min-width: 0; }
@@ -172,7 +174,7 @@ const MJ_CSS = `
 }
 .mj-modal select { padding-right: 36px !important; appearance: none; }
 .mj-offer select { padding-right: 8px !important; }
-.mj-round [style*="warning-soft"], .mj-round [style*="success-soft"] { text-align: left !important; padding: 10px 12px !important; margin-top: 10px !important; }
+.mj-round [style*="warning-soft"]:not(.mj-btn), .mj-round [style*="success-soft"]:not(.mj-btn) { text-align: left !important; padding: 10px 12px !important; margin-top: 10px !important; }
 .mj-modal textarea, .mj-offer textarea { height: auto !important; min-height: 88px; padding: 10px 12px !important; line-height: 1.5 !important; resize: vertical; }
 .mj-modal select:focus, .mj-modal input:focus, .mj-modal textarea:focus, .mj-offer select:focus, .mj-offer input:focus, .mj-offer textarea:focus { border-color: var(--accent) !important; box-shadow: var(--focus-ring) !important; }
 .mj-ai-panel { background: var(--surface-2) !important; border: 1px solid var(--border) !important; border-radius: 10px !important; padding: 14px !important; margin-top: 0 !important; }
@@ -5176,6 +5178,55 @@ export function ManageJobs() {
                             flexDirection: 'column',
                             gap: 20
                         }}>
+                            {selectedTranscript.face_eye_metrics && !selectedTranscript.face_eye_metrics.error && (() => {
+                                const fm = selectedTranscript.face_eye_metrics;
+                                const pct = (v: any) => (typeof v === 'number' ? `${Math.round(v)}%` : '-');
+                                const sc = typeof fm.score === 'number' ? Math.round(fm.score) : null;
+                                const good = sc !== null && sc >= 70, mid = sc !== null && sc >= 50 && sc < 70;
+                                const multi = typeof fm.multiple_faces_pct === 'number' && fm.multiple_faces_pct > 2;
+                                const away = typeof fm.no_face_pct === 'number' && fm.no_face_pct > 10;
+                                const rows: [string, string, boolean][] = [
+                                    ['Only one person on camera', pct(fm.single_face_pct), false],
+                                    ['Another person / face seen', pct(fm.multiple_faces_pct), multi],
+                                    ['No face on camera', pct(fm.no_face_pct), away],
+                                    ['Eyes open', pct(fm.eye_open_pct), false],
+                                    ['Facing the screen (head centered)', pct(fm.head_center_pct), false],
+                                ];
+                                return (
+                                    <div data-testid="face-check-summary" style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 16, background: 'var(--surface)' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
+                                            <div>
+                                                <h4 className="mj-section-title" style={{ margin: 0 }}>Face &amp; attention check</h4>
+                                                <p style={{ margin: '2px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
+                                                    Camera analysis of the whole interview{fm.duration_sec ? ` (${Math.round(fm.duration_sec)} s of video)` : ''}{fm.calibrated ? ', calibrated' : ''}.
+                                                </p>
+                                            </div>
+                                            {sc !== null && (
+                                                <span style={{ fontSize: 14, fontWeight: 700, padding: '4px 12px', borderRadius: 999, whiteSpace: 'nowrap',
+                                                    background: good ? 'var(--success-soft)' : mid ? 'var(--warning-soft)' : 'var(--danger-soft)',
+                                                    color: good ? 'var(--success-text)' : mid ? 'var(--warning-text)' : 'var(--danger-text)' }}>
+                                                    {sc}/100
+                                                </span>
+                                            )}
+                                        </div>
+                                        {(multi || away) && (
+                                            <p style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 600, color: 'var(--danger-text)' }}>
+                                                {multi ? 'Another face was seen on camera during the interview. ' : ''}{away ? 'The candidate was off camera for part of the interview.' : ''}
+                                            </p>
+                                        )}
+                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '6px 20px' }}>
+                                            {rows.map(([label, value, warn]) => (
+                                                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
+                                                    <span style={{ color: 'var(--text-2)' }}>{label}</span>
+                                                    <strong style={{ color: warn ? 'var(--danger-text)' : 'var(--text)', fontWeight: 700 }}>{value}</strong>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        {fm.suggestion && <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--text-2)' }}><strong style={{ fontWeight: 700 }}>Note:</strong> {fm.suggestion}</p>}
+                                        <p style={{ margin: '8px 0 0', fontSize: 12.5, color: 'var(--text-muted)' }}>The annotated video and the frame-by-frame log are further down.</p>
+                                    </div>
+                                );
+                            })()}
                             {selectedTranscript.transcript && selectedTranscript.transcript.length > 0 ? (
                                 <div className="mj-chat">
                                     <h4 className="mj-section-title">Transcript</h4>
