@@ -73,7 +73,7 @@ export function ApplicationTracker() {
 
     const dotColor = (r: Round) =>
         r.status === 'completed'
-            ? /not selected|did not attend/i.test(r.result)
+            ? /not selected|did not attend|declined/i.test(r.result)
                 ? 'var(--text-subtle)'
                 : 'var(--success-text)'
             : r.status === 'scheduled'

@@ -97,7 +97,7 @@ function RoundTimeline({ rounds }: { rounds: CandidateRound[] }) {
     if (!rounds || rounds.length === 0) return null;
     const dot = (r: CandidateRound) =>
         r.status === 'completed'
-            ? (/not selected|did not attend/i.test(r.result) ? 'var(--text-subtle)' : 'var(--success-text)')
+            ? (/not selected|did not attend|declined/i.test(r.result) ? 'var(--text-subtle)' : 'var(--success-text)')
             : r.status === 'scheduled' ? 'var(--accent)' : 'var(--warning-text)';
     const linkBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', height: 32, padding: '0 12px', marginTop: 8, borderRadius: 8, fontSize: 13, fontWeight: 600, textDecoration: 'none' };
     return (
