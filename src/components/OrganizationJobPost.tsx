@@ -461,7 +461,7 @@ const ApplicantsModal = ({
     const formatDate = (dateString: string) => {
         // Always show times in IST (Asia/Kolkata)
         try {
-            return new Date(dateString).toLocaleString('en-IN', {
+            return parseServerDate(dateString).toLocaleString('en-IN', {
                 timeZone: 'Asia/Kolkata',
                 year: 'numeric',
                 month: 'short',

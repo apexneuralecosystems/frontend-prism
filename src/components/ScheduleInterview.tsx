@@ -122,7 +122,8 @@ export function ScheduleInterview() {
         
         setSubmitting(true);
         setError('');
-        
+        let booked = false; // keep the button disabled after success (until the redirect)
+
         try {
             // Find the selected slot details
             const slotsForDate = freeSlots[selectedDate] || [];
@@ -159,6 +160,7 @@ export function ScheduleInterview() {
             const data = await res.json();
             
             if (data.success) {
+                booked = true;
                 // Show success message
                 setError(''); // Clear any errors
                 alert('Interview scheduled successfully! You will receive a confirmation email shortly.');
@@ -172,7 +174,7 @@ export function ScheduleInterview() {
         } catch (err: any) {
             setError(err.message || 'Failed to submit form. Please try again.');
         } finally {
-            setSubmitting(false);
+            if (!booked) setSubmitting(false);
         }
     };
     
@@ -255,7 +257,7 @@ export function ScheduleInterview() {
                             <div style={{ border: '1px solid var(--border)', borderRadius: '10px', overflow: 'hidden' }}>
                                 {[
                                     { icon: <Calendar style={{ width: 16, height: 16, color: 'var(--text-subtle)' }} />, label: 'Date:', value: scheduledData.selected_date },
-                                    { icon: <Clock style={{ width: 16, height: 16, color: 'var(--text-subtle)' }} />, label: 'Time:', value: scheduledData.selected_time },
+                                    { icon: <Clock style={{ width: 16, height: 16, color: 'var(--text-subtle)' }} />, label: 'Time:', value: scheduledData.selected_time ? `${scheduledData.selected_time} IST` : scheduledData.selected_time },
                                     ...(scheduledData.location_type ? [{ icon: null, label: 'Location:', value: scheduledData.location_type === 'online' ? 'Online' : 'Offline' }] : []),
                                     ...(scheduledData.location ? [{ icon: null, label: 'Address:', value: scheduledData.location }] : []),
                                 ].map((row, i) => (
@@ -396,6 +398,9 @@ export function ScheduleInterview() {
                                     <label id="schedule-slot-label" style={fieldLabel}>
                                         Select Time Slot
                                     </label>
+                                    <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '-2px 0 8px 0' }}>
+                                        All times are in India Standard Time (IST).
+                                    </p>
                                     <div role="radiogroup" aria-labelledby="schedule-slot-label" style={{
                                         display: 'grid',
                                         gridTemplateColumns: 'repeat(auto-fill, minmax(146px, 1fr))',
