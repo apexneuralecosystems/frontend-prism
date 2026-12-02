@@ -1,11 +1,11 @@
 import { useState, useEffect, type CSSProperties } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Mail, Lock, User, Key, Loader2, Check, X, Building2 } from "lucide-react";
+import { Mail, Lock, User, Key, Loader2, Check, X, Building2, Eye, EyeOff } from "lucide-react";
 import { API_ENDPOINTS } from "../config/api";
 import { BrandMark } from "./BrandMark";
 import { ThemeToggle } from "./ThemeToggle";
 
-type AuthState = "signin" | "signup" | "otp";
+type AuthState = "signin" | "signup" | "otp" | "forgot" | "reset";
 
 interface PasswordValidation {
     minLength: boolean;
@@ -49,7 +49,29 @@ const inputStyle: CSSProperties = {
     boxSizing: "border-box"
 };
 
+const eyeBtn: CSSProperties = {
+    position: "absolute",
+    top: "50%",
+    right: "6px",
+    transform: "translateY(-50%)",
+    width: "30px",
+    height: "30px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    background: "none",
+    border: "none",
+    borderRadius: "7px",
+    cursor: "pointer",
+    color: "var(--text-subtle)"
+};
+
 const authCss = `
+.auth-eye:hover { background: var(--surface-3); color: var(--text) !important; }
+.auth-eye:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.auth-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.auth-small-link { font: inherit; font-size: 13px; font-weight: 500; color: var(--accent-text); background: none; border: none; padding: 0; cursor: pointer; margin-bottom: 6px; }
+.auth-small-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .auth-page { min-height: 100vh; display: grid; grid-template-columns: minmax(420px, 1fr) 1.15fr; background: var(--bg); }
 .auth-aside { position: relative; overflow: hidden; background: #1c1f24; color: #ffffff; border-right: 1px solid var(--border); }
 .auth-aside-grid { position: absolute; inset: 0; pointer-events: none;
@@ -105,8 +127,11 @@ export function Auth() {
         email: "",
         password: "",
         name: "",
-        otp: ""
+        otp: "",
+        confirmPassword: ""
     });
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
 
     const [passwordValidation, setPasswordValidation] = useState<PasswordValidation>({
         minLength: false,
@@ -150,8 +175,8 @@ export function Auth() {
         setFormData({ ...formData, [name]: value });
         setError("");
 
-        // Validate password in real-time (only for signup)
-        if (name === "password" && authState === "signup") {
+        // Validate password in real-time (signup and setting a new password)
+        if (name === "password" && (authState === "signup" || authState === "reset")) {
             const validation = validatePassword(value);
             setPasswordValidation(validation);
         }
@@ -349,6 +374,70 @@ export function Auth() {
         }
     };
 
+    const goTo = (state: AuthState) => {
+        setAuthState(state);
+        setError("");
+        setSuccessMsg("");
+        setShowPassword(false);
+        setShowConfirm(false);
+        setPasswordValidation({ minLength: false, hasUpperCase: false, hasLowerCase: false, hasNumber: false, hasSpecialChar: false });
+    };
+
+    const readJson = async (res: Response) => {
+        const text = await res.text();
+        try { return text ? JSON.parse(text) : {}; } catch { throw new Error(text || "Invalid response from server"); }
+    };
+
+    const handleForgot = async (e?: React.FormEvent) => {
+        e?.preventDefault();
+        const email = formData.email.trim();
+        if (!email) { setError("Enter the email address of your account"); return; }
+        setLoading(true);
+        setError("");
+        try {
+            const res = await fetch(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email })
+            });
+            const data = await readJson(res);
+            if (!res.ok) throw new Error(parseError(data));
+            setFormData({ ...formData, email, otp: "", password: "", confirmPassword: "" });
+            setAuthState("reset");
+            setPasswordValidation({ minLength: false, hasUpperCase: false, hasLowerCase: false, hasNumber: false, hasSpecialChar: false });
+            setSuccessMsg(`If an account exists for ${email}, a 6-digit code is on its way. It expires in 10 minutes.`);
+        } catch (err: any) {
+            setError(err.message || "Could not send the code. Please try again.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleReset = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError("");
+        if (!/^\d{6}$/.test(formData.otp.trim())) { setError("Enter the 6-digit code from the email"); return; }
+        if (!isPasswordValid(validatePassword(formData.password))) { setError("Please make sure the new password meets all requirements"); return; }
+        if (formData.password !== formData.confirmPassword) { setError("The two passwords do not match"); return; }
+        setLoading(true);
+        try {
+            const res = await fetch(API_ENDPOINTS.AUTH.RESET_PASSWORD, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: formData.email.trim(), otp: formData.otp.trim(), new_password: formData.password })
+            });
+            const data = await readJson(res);
+            if (!res.ok) throw new Error(parseError(data));
+            setFormData({ ...formData, otp: "", password: "", confirmPassword: "" });
+            goTo("signin");
+            setSuccessMsg("Password changed. Sign in with your new password.");
+        } catch (err: any) {
+            setError(err.message || "Could not change the password. Please try again.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const resetValidation = {
         minLength: false,
         hasUpperCase: false,
@@ -365,7 +454,13 @@ export function Auth() {
         [passwordValidation.hasSpecialChar, "At least one special character (@$!%*?&)"],
     ];
 
-    const submitBlocked = (authState === "signup" && formData.password && !isPasswordValid(passwordValidation)) || loading;
+    const needsStrongPassword = authState === "signup" || authState === "reset";
+    const submitBlocked = (needsStrongPassword && formData.password && !isPasswordValid(passwordValidation)) || loading;
+    const onSubmit = authState === "signin" ? handleSignin
+        : authState === "signup" ? handleSignup
+        : authState === "forgot" ? handleForgot
+        : authState === "reset" ? handleReset
+        : handleVerifyOTP;
 
     return (
         <div className="auth-page">
@@ -422,6 +517,8 @@ export function Auth() {
                         {authState === "signin" && "Sign in to your account"}
                         {authState === "signup" && "Create your account"}
                         {authState === "otp" && "Verify your email"}
+                        {authState === "forgot" && "Reset your password"}
+                        {authState === "reset" && "Set a new password"}
                     </h2>
 
                     <p className="auth-sub">
@@ -450,9 +547,15 @@ export function Auth() {
                         {authState === "otp" && (
                             <span>We sent a code to {formData.email}</span>
                         )}
+                        {authState === "forgot" && (
+                            <>Enter the email address of your account and we will email you a 6-digit code.</>
+                        )}
+                        {authState === "reset" && (
+                            <>Enter the code we sent to <b style={{ color: "var(--text)", fontWeight: 600 }}>{formData.email}</b> and choose a new password.</>
+                        )}
                     </p>
 
-                    {authState !== "otp" && (
+                    {(authState === "signin" || authState === "signup") && (
                         <div className="auth-seg" role="group" aria-label="Account type">
                             <button
                                 onClick={() => setUserType("user")}
@@ -503,7 +606,7 @@ export function Auth() {
                         </div>
                     )}
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+                    <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
 
                         {authState === "signup" && (
                             <div>
@@ -536,8 +639,7 @@ export function Auth() {
                             </div>
                         )}
 
-                        {(authState === "signin" || authState === "signup") && (
-                            <>
+                        {(authState === "signin" || authState === "signup" || authState === "forgot") && (
                                 <div>
                                     <label htmlFor="email" style={labelStyle}>
                                         Email address
@@ -566,11 +668,47 @@ export function Auth() {
                                         />
                                     </div>
                                 </div>
+                        )}
 
+                        {authState === "reset" && (
+                            <div>
+                                <label htmlFor="reset-otp" style={labelStyle}>
+                                    6-digit code from the email
+                                </label>
+                                <div style={{ position: "relative" }}>
+                                    <div style={iconWrap}>
+                                        <Key style={iconStyle} />
+                                    </div>
+                                    <input
+                                        id="reset-otp"
+                                        name="otp"
+                                        type="text"
+                                        inputMode="numeric"
+                                        autoComplete="one-time-code"
+                                        required
+                                        maxLength={6}
+                                        style={{ ...inputStyle, fontSize: "18px", letterSpacing: "0.25em", fontVariantNumeric: "tabular-nums" }}
+                                        placeholder="123456"
+                                        value={formData.otp}
+                                        onChange={handleInputChange}
+                                    />
+                                </div>
+                            </div>
+                        )}
+
+                        {(authState === "signin" || authState === "signup" || authState === "reset") && (
+                            <>
                                 <div>
-                                    <label htmlFor="password" style={labelStyle}>
-                                        Password
-                                    </label>
+                                    <div className="auth-label-row">
+                                        <label htmlFor="password" style={labelStyle}>
+                                            {authState === "reset" ? "New password" : "Password"}
+                                        </label>
+                                        {authState === "signin" && (
+                                            <button type="button" className="auth-small-link" onClick={() => goTo("forgot")}>
+                                                Forgot password?
+                                            </button>
+                                        )}
+                                    </div>
                                     <div style={{ position: "relative" }}>
                                         <div style={iconWrap}>
                                             <Lock style={iconStyle} />
@@ -578,11 +716,13 @@ export function Auth() {
                                         <input
                                             id="password"
                                             name="password"
-                                            type="password"
+                                            type={showPassword ? "text" : "password"}
+                                            autoComplete={authState === "signin" ? "current-password" : "new-password"}
                                             required
                                             style={{
                                                 ...inputStyle,
-                                                border: formData.password && authState === "signup" && !isPasswordValid(passwordValidation)
+                                                paddingRight: "42px",
+                                                border: formData.password && needsStrongPassword && !isPasswordValid(passwordValidation)
                                                     ? "1px solid var(--danger-border)"
                                                     : "1px solid var(--border-strong)",
                                             }}
@@ -594,7 +734,7 @@ export function Auth() {
                                                 e.target.style.boxShadow = "var(--focus-ring)";
                                             }}
                                             onBlur={(e) => {
-                                                if (authState === "signup" && !isPasswordValid(passwordValidation)) {
+                                                if (needsStrongPassword && !isPasswordValid(passwordValidation)) {
                                                     e.target.style.borderColor = "var(--danger-border)";
                                                 } else {
                                                     e.target.style.borderColor = "var(--border-strong)";
@@ -602,8 +742,19 @@ export function Auth() {
                                                 e.target.style.boxShadow = "none";
                                             }}
                                         />
+                                        <button
+                                            type="button"
+                                            className="auth-eye"
+                                            style={eyeBtn}
+                                            onClick={() => setShowPassword((v) => !v)}
+                                            aria-label={showPassword ? "Hide password" : "Show password"}
+                                            aria-pressed={showPassword}
+                                            title={showPassword ? "Hide password" : "Show password"}
+                                        >
+                                            {showPassword ? <EyeOff style={{ width: 16, height: 16 }} /> : <Eye style={{ width: 16, height: 16 }} />}
+                                        </button>
                                     </div>
-                                    {authState === "signup" && formData.password && (
+                                    {needsStrongPassword && formData.password && (
                                         <div style={{
                                             marginTop: "10px",
                                             padding: "12px 14px",
@@ -631,6 +782,50 @@ export function Auth() {
                                         </div>
                                     )}
                                 </div>
+
+                                {authState === "reset" && (
+                                    <div>
+                                        <label htmlFor="confirmPassword" style={labelStyle}>
+                                            Confirm new password
+                                        </label>
+                                        <div style={{ position: "relative" }}>
+                                            <div style={iconWrap}>
+                                                <Lock style={iconStyle} />
+                                            </div>
+                                            <input
+                                                id="confirmPassword"
+                                                name="confirmPassword"
+                                                type={showConfirm ? "text" : "password"}
+                                                autoComplete="new-password"
+                                                required
+                                                style={{
+                                                    ...inputStyle,
+                                                    paddingRight: "42px",
+                                                    border: formData.confirmPassword && formData.confirmPassword !== formData.password
+                                                        ? "1px solid var(--danger-border)"
+                                                        : "1px solid var(--border-strong)",
+                                                }}
+                                                placeholder="••••••••"
+                                                value={formData.confirmPassword}
+                                                onChange={handleInputChange}
+                                            />
+                                            <button
+                                                type="button"
+                                                className="auth-eye"
+                                                style={eyeBtn}
+                                                onClick={() => setShowConfirm((v) => !v)}
+                                                aria-label={showConfirm ? "Hide password" : "Show password"}
+                                                aria-pressed={showConfirm}
+                                                title={showConfirm ? "Hide password" : "Show password"}
+                                            >
+                                                {showConfirm ? <EyeOff style={{ width: 16, height: 16 }} /> : <Eye style={{ width: 16, height: 16 }} />}
+                                            </button>
+                                        </div>
+                                        {formData.confirmPassword && formData.confirmPassword !== formData.password && (
+                                            <p style={{ fontSize: "13px", color: "var(--danger-text)", margin: "6px 0 0" }}>The passwords do not match yet.</p>
+                                        )}
+                                    </div>
+                                )}
                             </>
                         )}
 
@@ -670,11 +865,7 @@ export function Auth() {
                         )}
 
                         <button
-                            onClick={
-                                authState === "signin" ? handleSignin :
-                                    authState === "signup" ? handleSignup :
-                                        handleVerifyOTP
-                            }
+                            type="submit"
                             style={{
                                 width: "100%",
                                 height: "40px",
@@ -693,7 +884,7 @@ export function Auth() {
                                 cursor: submitBlocked ? "not-allowed" : "pointer",
                                 opacity: loading ? 0.8 : 1,
                             }}
-                            disabled={loading || (authState === "signup" ? (formData.password ? !isPasswordValid(passwordValidation) : false) : false)}
+                            disabled={loading || (needsStrongPassword && !!formData.password && !isPasswordValid(passwordValidation))}
                             onMouseEnter={(e) => {
                                 if (!submitBlocked) e.currentTarget.style.background = "var(--primary-hover)";
                             }}
@@ -708,10 +899,24 @@ export function Auth() {
                                     {authState === "signin" && "Sign in"}
                                     {authState === "signup" && "Create account"}
                                     {authState === "otp" && "Verify & Continue"}
+                                    {authState === "forgot" && "Send code"}
+                                    {authState === "reset" && "Change password"}
                                 </>
                             )}
                         </button>
-                    </div>
+                    </form>
+
+                    {authState === "reset" && (
+                        <button type="button" onClick={() => handleForgot()} className="auth-ghost" disabled={loading}>
+                            Didn't get the code? Send a new one
+                        </button>
+                    )}
+
+                    {(authState === "forgot" || authState === "reset") && (
+                        <button type="button" onClick={() => goTo("signin")} className="auth-ghost" style={{ marginTop: 4 }}>
+                            Back to sign in
+                        </button>
+                    )}
 
                     {authState === "otp" && (
                         <button
@@ -725,7 +930,7 @@ export function Auth() {
                         </button>
                     )}
 
-                    {authState !== "otp" && (
+                    {(authState === "signin" || authState === "signup") && (
                         <p className="auth-foot">
                             {userType === "user"
                                 ? "Candidates can browse jobs, apply and track every interview round."
